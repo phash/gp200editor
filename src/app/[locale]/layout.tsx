@@ -9,6 +9,7 @@ import '../globals.css'; // globals.css stays in src/app/, so relative path goes
 import { Footer } from '@/components/Footer';
 import { Navbar } from '@/components/Navbar';
 import { MatomoRouteTracker } from '@/components/MatomoRouteTracker';
+import { WhatsNewDialog } from '@/components/WhatsNewDialog';
 import { ClientProviders } from './ClientProviders';
 import { buildAlternates, localeUrl, BASE_URL, type Locale } from '@/lib/hreflang';
 import { serializeJsonLd } from '@/lib/jsonLd';
@@ -118,6 +119,8 @@ export default async function LocaleLayout({ children, params }: Props) {
             <Footer />
           </ClientProviders>
           <MatomoRouteTracker />
+          {/* Client-only announcement; renders nothing on the server. */}
+          <WhatsNewDialog />
         </NextIntlClientProvider>
         {/* Matomo Analytics — Site ID 2 on musikersuche.org/matomo.
             Cookieless + DNT-respecting configuration so we can omit a cookie banner
