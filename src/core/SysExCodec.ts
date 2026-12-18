@@ -1,5 +1,6 @@
 import type { GP200Preset } from './types';
 import { GP200PresetSchema } from './types';
+import { controllerRegionFromDump } from './prstControllerDefaults';
 
 export const SysExCodec = {
   /**
@@ -162,7 +163,10 @@ export const SysExCodec = {
       effects.push({ slotIndex, enabled, effectId, params });
     }
 
-    return GP200PresetSchema.parse({ version: '1', patchName, author: author || undefined, effects, fxLoopSend, fxLoopReturn, checksum: 0 });
+    // The dump's trailer holds the slot's real controller/EXP assignments.
+    const controllerRegion = controllerRegionFromDump(decoded);
+
+    return GP200PresetSchema.parse({ version: '1', patchName, author: author || undefined, effects, fxLoopSend, fxLoopReturn, checksum: 0, controllerRegion });
   },
 
   parseReadChunks(chunks: Uint8Array[]): GP200Preset {
@@ -243,7 +247,7 @@ export const SysExCodec = {
       payload[base + 2] = 0x44; payload[base + 3] = 0x00;
       payload[base + 4] = eff.slotIndex;
       payload[base + 5] = eff.enabled ? 1 : 0;
-      payload[base + 6] = 0x00; payload[base + 7] = 0x0F;
+      payload[base + 6] = 0x0F; payload[base + 7] = 0x00; // LE u16 param count, as in device files
       view.setUint32(base + 8, eff.effectId, true);
       for (let p = 0; p < 15; p++) {
         view.setFloat32(base + 12 + p * 4, safeParam(eff.params[p]), true);
@@ -258,7 +262,7 @@ export const SysExCodec = {
       payload[base + 2] = 0x44; payload[base + 3] = 0x00;
       payload[base + 4] = eff.slotIndex;
       payload[base + 5] = eff.enabled ? 1 : 0;
-      payload[base + 6] = 0x00; payload[base + 7] = 0x0F;
+      payload[base + 6] = 0x0F; payload[base + 7] = 0x00; // LE u16 param count, as in device files
       view.setUint32(base + 8, eff.effectId, true);
       for (let p = 0; p < 15; p++) {
         view.setFloat32(base + 12 + p * 4, safeParam(eff.params[p]), true);
@@ -273,7 +277,7 @@ export const SysExCodec = {
       payload[base + 2] = 0x44; payload[base + 3] = 0x00;
       payload[base + 4] = eff.slotIndex;
       payload[base + 5] = eff.enabled ? 1 : 0;
-      payload[base + 6] = 0x00; payload[base + 7] = 0x0F;
+      payload[base + 6] = 0x0F; payload[base + 7] = 0x00; // LE u16 param count, as in device files
       view.setUint32(base + 8, eff.effectId, true);
       for (let p = 0; p < 15; p++) {
         view.setFloat32(base + 12 + p * 4, safeParam(eff.params[p]), true);
@@ -289,7 +293,7 @@ export const SysExCodec = {
       payload[base + 2] = 0x44; payload[base + 3] = 0x00;
       payload[base + 4] = eff.slotIndex;
       payload[base + 5] = eff.enabled ? 1 : 0;
-      payload[base + 6] = 0x00; payload[base + 7] = 0x0F;
+      payload[base + 6] = 0x0F; payload[base + 7] = 0x00; // LE u16 param count, as in device files
       view.setUint32(base + 8, eff.effectId, true);
       for (let p = 0; p < 4; p++) {
         view.setFloat32(base + 12 + p * 4, safeParam(eff.params[p]), true);
@@ -461,13 +465,18 @@ export const SysExCodec = {
   },
 
   buildEffectChange(blockIndex: number, effectId: number): Uint8Array {
-    // CMD=0x12, sub=0x14, 54 bytes — raw SysEx (not nibble-encoded)
+    // CMD=0x12, sub=0x14, 54 bytes — raw SysEx (not nibble-encoded envelope)
     // Confirmed: captures 134828 (COMP→COMP4→AC Boost) + 143107 (AMP→SnapTone)
-    // raw[38]=block, raw[45:47]=variant nibble-encoded, raw[52]=module type
-    // NOTE: Sub-category byte (bits 16-23, e.g. 0x10 for User IR) encoding position
-    // is unknown — only regular effects (sub-category=0x00) are confirmed via captures.
-    const moduleType = (effectId >> 24) & 0xFF;
-    const variant = effectId & 0xFF;
+    // raw[38]=block, raw[45:53]=effect id as 4 nibble pairs, little-endian:
+    //   [45,46]=byte0 (variant)  [47,48]=byte1  [49,50]=byte2 (sub-category,
+    //   0x10 = User IR)  [51,52]=byte3 (module type)
+    // The sub-category position is proven by the Valeton editor selecting User
+    // IR slots (captures 20260323-172452/-172728/-180104, 20260324-142321):
+    // 0x0A100002 → "00 02 00 00 01 00 00 0a", echoed by the device's sub=0x0C.
+    // For factory effects (byte1 = byte2 = 0, module < 0x10) the bytes are
+    // identical to the earlier variant+module-only encoding.
+    const id = effectId >>> 0;
+    const nib = (byte: number) => [(byte >> 4) & 0x0F, byte & 0x0F];
     return new Uint8Array([
       0xF0, 0x21, 0x25, 0x7E, 0x47, 0x50, 0x2D, 0x32, // [0-7]   header
       0x12, 0x14,                                        // [8-9]   CMD=SET, sub=EFFECT_CHANGE
@@ -481,12 +490,27 @@ export const SysExCodec = {
       blockIndex & 0x0F,                                 // [38]    block index
       0x00, 0x00,                                        // [39-40]
       0x07, 0x06, 0x00, 0x02,                            // [41-44] constant
-      (variant >> 4) & 0x0F,                             // [45]    variant high nibble
-      variant & 0x0F,                                    // [46]    variant low nibble
-      0x00, 0x00, 0x00, 0x00, 0x00,                     // [47-51]
-      moduleType & 0xFF,                                 // [52]    module type
+      ...nib(id & 0xFF),                                 // [45-46] byte0: variant
+      ...nib((id >>> 8) & 0xFF),                         // [47-48] byte1
+      ...nib((id >>> 16) & 0xFF),                        // [49-50] byte2: sub-category
+      ...nib((id >>> 24) & 0xFF),                        // [51-52] byte3: module type
       0xF7,                                              // [53]    end
     ]);
+  },
+
+  /**
+   * Device → host effect change notification (CMD=0x12, sub=0x0C, 38 bytes):
+   * the user turned the effect selector on the hardware (or the device
+   * confirms a host effect change). payload = raw[10:], payload[12] = block,
+   * payload[19:27] = effect id as 4 nibble pairs, little-endian — same layout
+   * as buildEffectChange, so User IR sub-categories survive (0x0A10xxxx).
+   */
+  parseEffectChangeResponse(data: Uint8Array): { blockIndex: number; effectId: number } | null {
+    if (data.length < 38 || data[0] !== 0xF0 || data[8] !== 0x12 || data[9] !== 0x0C) return null;
+    const p = data.subarray(10);
+    const byte = (i: number) => ((p[i] & 0x0F) << 4) | (p[i + 1] & 0x0F);
+    const effectId = (byte(19) | (byte(21) << 8) | (byte(23) << 16) | (byte(25) << 24)) >>> 0;
+    return { blockIndex: p[12], effectId };
   },
 
   buildParamChange(blockIndex: number, paramIndex: number, effectId: number, value: number): Uint8Array {

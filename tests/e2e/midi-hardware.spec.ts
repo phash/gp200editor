@@ -10,8 +10,12 @@ const PRST_FILE = 'prst/63-B American Idiot.prst';
 const TARGET_LABEL = '63C';
 const SCREENSHOTS = path.join(os.tmpdir(), 'gp200-hw-test');
 
+// A slot write uses the #80 timing (400 ms settle per effect change, >=40 ms
+// between params, two passes): ~19 s for 11 blocks before the save-commit.
+const SLOT_WRITE_TIMEOUT_MS = 60_000;
+
 test('Push preset to GP-200 via UI', async () => {
-  test.setTimeout(90_000);
+  test.setTimeout(150_000);
   fs.mkdirSync(SCREENSHOTS, { recursive: true });
 
   const browser = await chromium.launch({ channel: 'chrome', headless: false });
@@ -46,7 +50,7 @@ test('Push preset to GP-200 via UI', async () => {
     console.log('3. Connected');
 
     // Click Push
-    const pushBtn = page.getByRole('button', { name: 'Push →' });
+    const pushBtn = page.getByTestId('device-status-bar').getByRole('button', { name: 'Speichern', exact: true });
     await expect(pushBtn).toBeEnabled({ timeout: 3_000 });
     await pushBtn.click();
     console.log('4. Clicked Push');
@@ -81,24 +85,27 @@ test('Push preset to GP-200 via UI', async () => {
         console.log(`8. Selected ${TARGET_LABEL}`);
 
         // Confirm
-        const confirm = overlay.locator('button').filter({ hasText: /Push nach/ });
+        const confirm = overlay.locator('button').filter({ hasText: /Speichern nach/ });
         if (await confirm.count() > 0) {
           await confirm.click();
           console.log('9. Confirmed push');
-          await page.waitForTimeout(5_000); // wait for chunks to send
-          console.log('10. Done!');
+          // 'done' is reported only after the save-commit went out. Closing
+          // the browser earlier aborts the write and nothing is saved.
+          const status = page.getByTestId('device-status-bar');
+          await expect(page.getByTestId('push-progress')).toContainText('An Gerät gesendet', { timeout: SLOT_WRITE_TIMEOUT_MS });
+          await expect(status).toContainText('American Idiot');
+          console.log('10. Done — slot write committed');
           await page.screenshot({ path: path.join(SCREENSHOTS, '02-push-done.png') });
         } else {
-          console.log('8. No confirm button found');
+          throw new Error('No confirm button found');
         }
       } else {
-        console.log(`8. No slot button "${TARGET_LABEL}" found`);
+        throw new Error(`No slot button "${TARGET_LABEL}" found`);
       }
     } else {
-      console.log('   NO slot browser overlay found!');
       // Debug: dump all fixed/overlay elements
       const fixedEls = await page.locator('[class*="fixed"]').count();
-      console.log(`   Elements with "fixed" class: ${fixedEls}`);
+      throw new Error(`No slot browser overlay found (elements with "fixed" class: ${fixedEls})`);
     }
 
   } finally {

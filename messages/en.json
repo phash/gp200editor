@@ -203,7 +203,8 @@
       "ariaSend": "FX Loop Send position, currently between effects {prev} and {next}",
       "ariaReturn": "FX Loop Return position, currently between effects {prev} and {next}"
     },
-    "mobileNotice": "The editor works best on a desktop or large tablet — drag-and-drop reordering and the fine parameter sliders are tricky on small touch screens."
+    "mobileNotice": "The editor works best on a desktop or large tablet — drag-and-drop reordering and the fine parameter sliders are tricky on small touch screens.",
+    "slotWriteAborted": "Not saved: writing to {slots} was cancelled. The slot keeps its previous preset."
   },
   "editorAbout": {
     "metaTitle": "GP-200 Editor – Free Valeton GP200 Preset Editor | Preset Forge",
@@ -389,7 +390,8 @@
     "confirmSave": "Save",
     "cancelSave": "Cancel",
     "pushing": "Sending to device…",
-    "pushDone": "Sent to device"
+    "pushDone": "Sent to device",
+    "cancelSlotWrite": "Cancel write"
   },
   "help": {
     "title": "Help",
@@ -904,5 +906,8 @@
     "close": "Close",
     "closeLabel": "Close announcement",
     "openEditor": "Open editor"
+  },
+  "snapTone": {
+    "notice": "This preset uses SnapTone ({blocks}). A SnapTone block plays the capture stored in that slot on your own GP-200, so load your own SnapTone capture there first — otherwise the block may stay silent or sound completely different."
   }
 }

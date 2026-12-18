@@ -4,6 +4,7 @@ import { join } from 'path';
 import { PRSTEncoder } from '@/core/PRSTEncoder';
 import { PRSTDecoder, PRST_MAGIC } from '@/core/PRSTDecoder';
 import type { GP200Preset } from '@/core/types';
+import { SysExCodec } from '@/core/SysExCodec';
 
 function loadRealFixture(name: string): Uint8Array | null {
   const p = join(process.cwd(), 'planung', name);
@@ -193,5 +194,135 @@ describe('PRSTEncoder', () => {
     const reencoded = new Uint8Array(new PRSTEncoder().encode(edited));
     expect(reencoded[0x92]).toBe(3);
     expect(reencoded[0x93]).toBe(9);
+  });
+});
+
+// Silent-presets H4: without an original file to start from (HLX import,
+// preset pulled from the device, 1176-byte factory file) the encoder wrote the
+// per-block parameter count at +7 (reads as 0x0F00 = 3840) and left the whole
+// controller/EXP region zeroed. Device-written files carry '0f 00' at +6 and
+// a default controller block (EXP 1 → VOL Volume 0–100).
+describe('PRSTEncoder without rawSource writes device-like structure', () => {
+  const deviceFile = (): Uint8Array =>
+    new Uint8Array(readFileSync(join(process.cwd(), 'prst', "63-D It's GP-200.prst")));
+
+  function synthetic(): Uint8Array {
+    const preset = new PRSTDecoder(deviceFile()).decode();
+    // Drop the original bytes: this is what HLX import / device pull produce.
+    return new Uint8Array(new PRSTEncoder().encode({ ...preset, rawSource: undefined }));
+  }
+
+  it("writes the parameter count as '0f 00' at +6/+7 of every effect block", () => {
+    const bytes = synthetic();
+    for (let i = 0; i < 11; i++) {
+      const base = 0xA0 + i * 0x48;
+      expect([bytes[base + 6], bytes[base + 7]], `block ${i}`).toEqual([0x0F, 0x00]);
+    }
+  });
+
+  it('matches the device-written fixture in every effect block header', () => {
+    const dev = deviceFile();
+    const bytes = synthetic();
+    for (let i = 0; i < 11; i++) {
+      const base = 0xA0 + i * 0x48;
+      expect(Array.from(bytes.subarray(base, base + 12)), `block ${i}`)
+        .toEqual(Array.from(dev.subarray(base, base + 12)));
+    }
+  });
+
+  it('seeds the controller/EXP region (0x3B0-0x4C5) with the device default assignment', () => {
+    const dev = deviceFile();
+    const bytes = synthetic();
+    expect(Array.from(bytes.subarray(0x3B0, 0x4C6))).toEqual(Array.from(dev.subarray(0x3B0, 0x4C6)));
+    // EXP 1 → block 10 (VOL), param 0 (Volume), range 0..100
+    expect(bytes[0x3BD]).toBe(10);
+    expect(bytes[0x3BE]).toBe(0);
+  });
+
+  it('writes the device header constant at 0x20', () => {
+    expect(synthetic()[0x20]).toBe(0x28);
+  });
+
+  it('is stable across decode → encode → decode', () => {
+    // Both encodes run WITHOUT rawSource — otherwise the second one would
+    // just copy the first one's bytes back and could never fail.
+    const once = synthetic();
+    const decoded = new PRSTDecoder(once).decode();
+    const twice = new Uint8Array(new PRSTEncoder().encode({ ...decoded, rawSource: undefined }));
+    // 0x1C (timestamp) lies before 0x30 and is excluded.
+    expect(Array.from(twice.subarray(0x30, 0x4C6))).toEqual(Array.from(once.subarray(0x30, 0x4C6)));
+  });
+
+  it('does not overwrite the last VOL params (0x3B0-0x3B7 belong to block 10)', () => {
+    const preset = new PRSTDecoder(deviceFile()).decode();
+    const effects = preset.effects.map((e) =>
+      e.slotIndex === 10 ? { ...e, params: e.params.map((v, i) => (i >= 13 ? 1.5 : v)) } : e);
+    const bytes = new Uint8Array(new PRSTEncoder().encode({ ...preset, effects, rawSource: undefined }));
+    const vol = new PRSTDecoder(bytes).decode().effects.find((e) => e.slotIndex === 10)!;
+    expect(vol.params.slice(13)).toEqual([1.5, 1.5]);
+  });
+
+  it('keeps a rawSource-based encode byte-exact (controller region untouched)', () => {
+    const dev = deviceFile();
+    const preset = new PRSTDecoder(dev).decode();
+    const bytes = new Uint8Array(new PRSTEncoder().encode(preset));
+    expect(Array.from(bytes)).toEqual(Array.from(dev));
+  });
+  it('treats a 1176-byte rawSource (factory file) like no rawSource instead of writing a headerless file', () => {
+    const preset = new PRSTDecoder(deviceFile()).decode();
+    const short = new Uint8Array(1176);
+    const bytes = new Uint8Array(new PRSTEncoder().encode({ ...preset, rawSource: short }));
+    expect(String.fromCharCode(...bytes.subarray(0, 4))).toBe('TSRP');
+    expect(String.fromCharCode(...bytes.subarray(0x28, 0x2C))).toBe('MRAP');
+    expect([bytes[0xA0], bytes[0xA2], bytes[0xA6], bytes[0xA7]]).toEqual([0x14, 0x44, 0x0F, 0x00]);
+    expect(Array.from(bytes.subarray(0x3B0, 0x4C6))).toEqual(Array.from(deviceFile().subarray(0x3B0, 0x4C6)));
+    expect(new PRSTDecoder(bytes).decode().patchName).toBe(preset.patchName);
+  });
+});
+
+// A preset pulled from the device (parseReadChunks) has no .prst to start
+// from, but the 1176-byte dump carries the slot's real controller/EXP
+// assignments (dump[912..] = .prst[0x3B8..]; checked against 204 captured
+// dumps). Saving such a preset must keep them, not claim the factory default.
+describe('pulled preset keeps the device controller/EXP assignments', () => {
+  const deviceFile = (): Uint8Array =>
+    new Uint8Array(readFileSync(join(process.cwd(), 'prst', "63-D It's GP-200.prst")));
+
+  // Device dump layout = .prst shifted by 40 bytes (name at 28, blocks at 120).
+  function dumpFromFile(): Uint8Array {
+    const dump = new Uint8Array(1176);
+    dump.set(deviceFile().subarray(40, 40 + 1176));
+    return dump;
+  }
+
+  it('maps the dump trailer into 0x3B8.. so EXP 1 → AMP survives an encode', () => {
+    const dump = dumpFromFile();
+    dump[912 + 5] = 3;      // EXP entry 0: block 10 (VOL) → 3 (AMP)
+    dump[912 + 6] = 2;      //              param 0 → 2
+    dump[1080 + 6] = 0x19;  // volatile bytes the device leaves in the indexed entries
+    dump[1080 + 7] = 0x37;
+    const pulled = SysExCodec.parsePresetFromDecoded(dump);
+    expect(pulled.rawSource).toBeUndefined();
+
+    const bytes = new Uint8Array(new PRSTEncoder().encode(pulled));
+    expect(bytes[0x3BD]).toBe(3);
+    expect(bytes[0x3BE]).toBe(2);
+    // EXP + switch entries (0x3B8..0x45F) come from the device …
+    expect(Array.from(bytes.subarray(0x3B8, 0x460))).toEqual(Array.from(dump.subarray(912, 1080)));
+    // … the indexed entries and the tail keep the clean file layout
+    expect(Array.from(bytes.subarray(0x460, 0x4C6))).toEqual(Array.from(deviceFile().subarray(0x460, 0x4C6)));
+  });
+
+  it('falls back to the default assignment when the dump trailer is not the known layout', () => {
+    const dump = dumpFromFile();
+    dump.fill(0, 912);
+    const bytes = new Uint8Array(new PRSTEncoder().encode(SysExCodec.parsePresetFromDecoded(dump)));
+    expect(Array.from(bytes.subarray(0x3B8, 0x4C6))).toEqual(Array.from(deviceFile().subarray(0x3B8, 0x4C6)));
+  });
+
+  it('a short dump (no trailer) also gets the default assignment', () => {
+    const dump = dumpFromFile().subarray(0, 912);
+    const bytes = new Uint8Array(new PRSTEncoder().encode(SysExCodec.parsePresetFromDecoded(dump)));
+    expect(bytes[0x3BD]).toBe(10);
   });
 });

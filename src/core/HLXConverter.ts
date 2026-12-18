@@ -7,6 +7,9 @@
 
 import type { GP200Preset, EffectSlot } from './types';
 import { EFFECT_MAP, SLOT_MODULES, getSelectableEffectsByModule } from './effectNames';
+import { getEffectParams, type EffectParam } from './effectParams';
+import { defaultParamsFor, clampToParam } from './effectDefaults';
+import { isUserSlotEffect, type GP200Module } from './effectModules';
 
 // ── Default effect per GP-200 module (used when no better match found) ─
 const MODULE_DEFAULTS: Record<string, number> = {
@@ -24,7 +27,7 @@ const MODULE_DEFAULTS: Record<string, number> = {
 };
 
 // ── HLX model → GP-200 module classification ──────────────────────────
-interface HLXBlock {
+export interface HLXBlock {
   '@model': string;
   '@type': number;
   '@position': number;
@@ -33,7 +36,7 @@ interface HLXBlock {
   [key: string]: unknown;
 }
 
-function classifyHLXBlock(block: HLXBlock): string | null {
+function classifyHLXBlock(block: HLXBlock): GP200Module | null {
   const model = block['@model'] ?? '';
   const type = block['@type'];
   const m = model.toLowerCase();
@@ -64,13 +67,15 @@ function classifyHLXBlock(block: HLXBlock): string | null {
 }
 
 // ── Find closest GP-200 effect by module + keyword matching ────────────
-function findBestEffect(module: string, hlxModel: string): number {
+function findBestEffect(module: GP200Module, hlxModel: string): number {
   const m = hlxModel.toLowerCase();
   // Every effect the editor offers in this module (firmware membership minus
   // hardware-unverified placements such as boosts in DST). Home-module
   // effects come first so an unmatched model (and a score tie) lands on the
   // module's own effects — Green OD / V-Wah, not a shared overdrive.
+  // Never a SnapTone or User IR slot: they play the owner's own captures/IRs.
   const candidates = getSelectableEffectsByModule(module)
+    .filter(({ effectId }) => !isUserSlotEffect(effectId))
     .map(({ effectId, name }) => ({ id: effectId, name: name.toLowerCase(), home: EFFECT_MAP[effectId].module === module }))
     .sort((a, b) => Number(b.home) - Number(a.home) || a.id - b.id);
 
@@ -118,81 +123,127 @@ function findBestEffect(module: string, hlxModel: string): number {
   return bestId;
 }
 
-// ── Normalize HLX parameter value to GP-200 range (0-100) ─────────────
-function normalizeParam(value: unknown, hlxMin = 0, hlxMax = 1): number {
-  if (typeof value !== 'number') return 50;
-  const clamped = Math.max(hlxMin, Math.min(hlxMax, value));
-  return Math.round(((clamped - hlxMin) / (hlxMax - hlxMin)) * 100);
+// ── HLX value → GP-200 parameter value ─────────────────────────────────
+// Helix stores most knobs normalised 0..1, levels in dB, times in seconds and
+// cut filters in Hz. Each GP-200 parameter is looked up by NAME on the chosen
+// effect (its real slot comes from effectParams), so a value can never land in
+// an unrelated slot. Unmapped parameters keep the effect's default.
+
+function num(block: HLXBlock, ...keys: string[]): number | undefined {
+  for (const k of keys) {
+    const v = block[k];
+    if (typeof v === 'number' && Number.isFinite(v)) return v;
+  }
+  return undefined;
+}
+
+/** 0..1 → 0..100 */
+function unit(v: number | undefined): number | undefined {
+  if (v === undefined) return undefined;
+  return Math.max(0, Math.min(1, v)) * 100;
+}
+
+/** lo..hi → 0..100 */
+function scaled(v: number | undefined, lo: number, hi: number): number | undefined {
+  if (v === undefined) return undefined;
+  return ((Math.max(lo, Math.min(hi, v)) - lo) / (hi - lo)) * 100;
+}
+
+/**
+ * Helix output level → GP-200 volume knob, as dB around the GP-200 default as
+ * unity (±20 dB spans the knob). For blocks whose Level may also be a
+ * normalised knob (drives, comps, …) values in (0, 1] are read as that knob;
+ * Cab and EQ levels are always dB, so +1.0 dB stays near unity there instead
+ * of becoming full scale. Exactly 0 is ambiguous (0 dB = unity vs. a knob at
+ * zero) — it is read as unity, because a silent block is the worse failure.
+ */
+function level(v: number | undefined, unity: number, alwaysDb: boolean): number | undefined {
+  if (v === undefined) return undefined;
+  if (!alwaysDb && v > 0 && v <= 1) return v * 100;
+  return unity + v * 2.5;
+}
+
+/** Helix modules whose "Level" is always in dB. */
+const DB_LEVEL_MODULES: ReadonlySet<GP200Module> = new Set<GP200Module>(['CAB', 'EQ']);
+
+/** GP-200 cut knobs in Hz (CAB 19..2000 / 2000..20001); 0..100 cut knobs are not Hz. */
+const isHzKnob = (def: EffectParam) => def.type === 'knob' && def.max >= 1000;
+
+/** Seconds (Helix) or already-ms values → ms. */
+function ms(v: number | undefined): number | undefined {
+  if (v === undefined) return undefined;
+  return v <= 10 ? v * 1000 : v;
+}
+
+/** Exported for tests only. */
+export function hlxValueFor(def: EffectParam, block: HLXBlock, module: GP200Module): number | undefined {
+  switch (def.name.trim().toLowerCase()) {
+    case 'gain':
+    case 'drive':
+    case 'fuzz':
+      return unit(num(block, 'Drive', 'Gain'));
+    case 'sustain': {
+      if (module !== 'PRE') return unit(num(block, 'Sustain', 'Drive', 'Gain'));
+      // Compressor sustain: Helix sensitivity, else a lower threshold = more sustain.
+      const threshold = num(block, 'Threshold');
+      return unit(num(block, 'Sensitivity', 'Sustain'))
+        ?? (threshold === undefined ? undefined : scaled(-threshold, 0, 60));
+    }
+    case 'tone':
+      return unit(num(block, 'Tone'));
+    case 'presence':
+      return unit(num(block, 'Presence'));
+    case 'bass':
+      return unit(num(block, 'Bass'));
+    case 'middle':
+    case 'mid':
+      return unit(num(block, 'Mid', 'Middle'));
+    case 'treble':
+      return unit(num(block, 'Treble'));
+    case 'volume':
+    case 'level':
+    case 'output':
+      return module === 'AMP'
+        ? unit(num(block, 'ChVol', 'Master'))
+        : level(num(block, 'Level', 'Volume'), def.default, DB_LEVEL_MODULES.has(module));
+    case 'mix':
+      return unit(num(block, 'Mix'));
+    case 'feedback':
+      return unit(num(block, 'Feedback'));
+    case 'time':
+      return ms(num(block, 'Time'));
+    case 'pre delay':
+      return ms(num(block, 'Predelay', 'PreDelay'));
+    case 'decay':
+      return scaled(num(block, 'Decay'), 0, 10);
+    case 'depth':
+      return unit(num(block, 'Depth'));
+    case 'rate':
+      return scaled(num(block, 'Rate', 'Speed'), 0, 10);
+    case 'threshold':
+      return module === 'NR'
+        ? scaled(num(block, 'Threshold'), -96, 0)
+        : scaled(num(block, 'Threshold'), -60, 0);
+    case 'ratio':
+      return scaled(num(block, 'Ratio'), 1, 20);
+    case 'low cut':
+      return isHzKnob(def) ? num(block, 'LowCut') : undefined;
+    case 'high cut':
+      return isHzKnob(def) ? num(block, 'HighCut') : undefined;
+    default:
+      return undefined;
+  }
 }
 
 // ── Extract params from HLX block → 15 float32 array ──────────────────
-function extractParams(block: HLXBlock, module: string): number[] {
-  const params = new Array(15).fill(0);
-
-  // Common param mapping based on module type
-  switch (module) {
-    case 'AMP': {
-      params[0] = normalizeParam(block['Drive'] ?? block['Gain'], 0, 1);    // Gain
-      params[1] = normalizeParam(block['Presence'], 0, 1);                  // Presence
-      params[2] = normalizeParam(block['ChVol'] ?? block['Master'], 0, 1);  // Volume
-      params[3] = normalizeParam(block['Bass'], 0, 1);                      // Bass
-      params[4] = normalizeParam(block['Mid'] ?? block['Middle'], 0, 1);    // Middle
-      params[5] = normalizeParam(block['Treble'], 0, 1);                    // Treble
-      break;
-    }
-    case 'DST': {
-      params[0] = normalizeParam(block['Gain'] ?? block['Drive'], 0, 1);
-      params[1] = normalizeParam(block['Tone'], 0, 1);
-      params[2] = normalizeParam(block['Level'] ?? block['Volume'], -60, 0);
-      break;
-    }
-    case 'DLY': {
-      params[0] = normalizeParam(block['Mix'], 0, 1);
-      // Time: HLX uses seconds (0-2+), GP-200 uses ms or enum
-      const time = typeof block['Time'] === 'number' ? block['Time'] : 0.5;
-      params[1] = Math.round(Math.min(time * 1000, 2000)); // ms, capped at 2000
-      params[2] = normalizeParam(block['Feedback'], 0, 1);
-      break;
-    }
-    case 'RVB': {
-      params[0] = normalizeParam(block['Mix'], 0, 1);
-      const predelay = typeof block['Predelay'] === 'number' ? block['Predelay'] : 0;
-      params[1] = Math.round(predelay * 1000); // ms
-      params[2] = normalizeParam(block['Decay'], 0, 10);
-      break;
-    }
-    case 'PRE': {
-      params[0] = normalizeParam(block['Threshold'] ?? block['Gain'] ?? block['Range'], 0, 1);
-      params[1] = normalizeParam(block['Ratio'] ?? block['Tone'] ?? block['Q'], 0, 1);
-      params[2] = normalizeParam(block['Level'] ?? block['Volume'], 0, 1);
-      break;
-    }
-    case 'MOD': {
-      params[0] = normalizeParam(block['Depth'], 0, 1);
-      params[1] = normalizeParam(block['Rate'] ?? block['Speed'], 0, 10);
-      params[2] = normalizeParam(block['Mix'] ?? block['Volume'] ?? block['Level'], 0, 1);
-      break;
-    }
-    case 'CAB': {
-      params[0] = normalizeParam(block['Level'] ?? block['Volume'], -60, 0);
-      const lowCut = typeof block['LowCut'] === 'number' ? block['LowCut'] : 80;
-      params[1] = Math.round(Math.min(lowCut, 500));
-      const highCut = typeof block['HighCut'] === 'number' ? block['HighCut'] : 12000;
-      params[2] = Math.round(Math.min(highCut, 20000));
-      break;
-    }
-    case 'NR': {
-      params[0] = normalizeParam(block['Threshold'], -96, 0);
-      break;
-    }
-    default: {
-      // Generic: try common parameter names
-      params[0] = normalizeParam(block['Gain'] ?? block['Drive'] ?? block['Level'], 0, 1);
-      params[1] = normalizeParam(block['Tone'] ?? block['Rate'], 0, 1);
-      params[2] = normalizeParam(block['Mix'] ?? block['Volume'], 0, 1);
-    }
+function extractParams(block: HLXBlock, module: GP200Module, effectId: number): number[] {
+  const params = defaultParamsFor(effectId);
+  for (const def of getEffectParams(effectId)) {
+    if (def.type !== 'knob' || def.idx < 0 || def.idx >= params.length) continue;
+    const value = hlxValueFor(def, block, module);
+    if (value === undefined || !Number.isFinite(value)) continue;
+    params[def.idx] = clampToParam(def, Math.round(value));
   }
-
   return params;
 }
 
@@ -234,7 +285,7 @@ export function convertHLX(hlx: HLXPreset): GP200Preset {
   const classified = blocks.map(({ block }) => ({
     block,
     module: classifyHLXBlock(block),
-  })).filter(({ module }) => module !== null) as { block: HLXBlock; module: string }[];
+  })).filter(({ module }) => module !== null) as { block: HLXBlock; module: GP200Module }[];
 
   // Build 11 GP-200 effect slots — one per module, in fixed order
   const effects: EffectSlot[] = SLOT_MODULES.map((module, slotIndex) => {
@@ -244,16 +295,18 @@ export function convertHLX(hlx: HLXPreset): GP200Preset {
     if (match) {
       const effectId = findBestEffect(module, match.block['@model']);
       const enabled = match.block['@enabled'] !== false;
-      const params = extractParams(match.block, module);
+      const params = extractParams(match.block, module, effectId);
       return { slotIndex, effectId, enabled, params };
     }
 
-    // No match — use default, disabled
+    // No match — default effect, disabled, but with its default parameters so
+    // switching it on later is not silent.
+    const effectId = MODULE_DEFAULTS[module] ?? 0;
     return {
       slotIndex,
-      effectId: MODULE_DEFAULTS[module] ?? 0,
+      effectId,
       enabled: false,
-      params: new Array(15).fill(0),
+      params: defaultParamsFor(effectId),
     };
   });
 

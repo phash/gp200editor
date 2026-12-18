@@ -292,6 +292,15 @@ describe('SysExCodec: buildWriteChunks', () => {
     expect(view.getUint16(112, true)).toBe(0x25);
   });
 
+  it("writes each block's parameter count as '0f 00' at +6/+7 like device files", () => {
+    const chunks = SysExCodec.buildWriteChunks(samplePreset, 0);
+    const nibbles = chunks.flatMap(c => Array.from(c.slice(13, c.length - 1)));
+    const decoded = SysExCodec.nibbleDecode(new Uint8Array(nibbles));
+    for (const base of [128, 128 + 72, 128 + 7 * 72, 704, 776, 848]) {
+      expect([decoded[base], decoded[base + 6], decoded[base + 7]], `block at ${base}`).toEqual([0x14, 0x0F, 0x00]);
+    }
+  });
+
   it('preset name appears at write offset 36', () => {
     const chunks = SysExCodec.buildWriteChunks(samplePreset, 0);
     const nibbles = chunks.flatMap(c => Array.from(c.slice(13, c.length - 1)));
@@ -899,6 +908,55 @@ describe('SysExCodec: buildEffectChange', () => {
     const variant = (msg[45] << 4) | msg[46];
     expect(variant).toBe(3);
     expect(msg[52]).toBe(0x04); // MOD module
+  });
+});
+
+// The effect id travels as 4 nibble pairs, little-endian, at raw[45..52]
+// (byte0 = variant, byte1, byte2 = sub-category, byte3 = module). Proven by the
+// Valeton editor selecting User IR slots (captures 20260323-172452/-172728/
+// -180104, 20260324-142321): User IR 2 = 0x0A100002 goes out as
+// "00 02 00 00 01 00 00 0a" and the device echoes the same id in its sub=0x0C
+// response. Sending only variant + module turned a User IR into factory cab
+// 0x0A0000xx (silent-presets H5).
+describe('SysExCodec: effect change carries the full effect id', () => {
+  it('encodes User IR 0x0A100002 exactly like the Valeton editor capture', () => {
+    const msg = SysExCodec.buildEffectChange(5, 0x0A100002);
+    expect(Array.from(msg.subarray(45, 53))).toEqual([0x00, 0x02, 0x00, 0x00, 0x01, 0x00, 0x00, 0x0A]);
+    expect(msg[38]).toBe(5);
+  });
+
+  it('round-trips every nibble of the id', () => {
+    const msg = SysExCodec.buildEffectChange(3, 0x0F123456);
+    expect(Array.from(msg.subarray(45, 53))).toEqual([0x05, 0x06, 0x03, 0x04, 0x01, 0x02, 0x00, 0x0F]);
+  });
+
+  it('keeps factory effects byte-identical to the hardware-verified format', () => {
+    // capture 172728: factory CAB 0x0A000041 → "04 01 00 00 00 00 00 0a"
+    const msg = SysExCodec.buildEffectChange(5, 0x0A000041);
+    expect(Array.from(msg.subarray(45, 53))).toEqual([0x04, 0x01, 0x00, 0x00, 0x00, 0x00, 0x00, 0x0A]);
+  });
+});
+
+describe('SysExCodec: parseEffectChangeResponse', () => {
+  const hex = (s: string) => new Uint8Array(s.trim().split(/\s+/).map((b) => parseInt(b, 16)));
+
+  it('decodes a User IR selection with its sub-category (capture 20260323-172728)', () => {
+    const raw = hex('f0 21 25 7e 47 50 2d 32 12 0c 00 00 00 01 06 00 00 00 08 00 00 00 05 00 00 09 08 04 01 00 02 00 00 01 00 00 0a f7');
+    expect(SysExCodec.parseEffectChangeResponse(raw)).toEqual({ blockIndex: 5, effectId: 0x0A100002 });
+  });
+
+  it('decodes a factory cab selection (capture 20260323-172728)', () => {
+    const raw = hex('f0 21 25 7e 47 50 2d 32 12 0c 00 00 00 01 06 00 00 00 08 00 00 00 05 00 00 09 08 04 01 04 01 00 00 00 00 00 0a f7');
+    expect(SysExCodec.parseEffectChangeResponse(raw)).toEqual({ blockIndex: 5, effectId: 0x0A000041 });
+  });
+
+  it('decodes a SnapTone selection on the AMP block (capture 20260323-172728)', () => {
+    const raw = hex('f0 21 25 7e 47 50 2d 32 12 0c 00 00 00 01 06 00 00 00 08 00 00 00 03 00 00 00 00 00 00 00 00 00 00 00 00 00 0f f7');
+    expect(SysExCodec.parseEffectChangeResponse(raw)).toEqual({ blockIndex: 3, effectId: 0x0F000000 });
+  });
+
+  it('returns null for messages that are not a 38-byte effect change response', () => {
+    expect(SysExCodec.parseEffectChangeResponse(new Uint8Array(20))).toBeNull();
   });
 });
 

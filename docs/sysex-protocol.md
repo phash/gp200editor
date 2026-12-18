@@ -218,10 +218,13 @@ payload = raw[10:-1]  (27 bytes)
 [4]       06                  Constant
 [8]       08                  Constant
 [12]      Block index         0-10 (PRE..VOL)
-[19]      Variant high nibble  \  effectId = (module << 24) | (p[19] << 4) | p[20]
-[20]      Variant low nibble   /
-[26]      Module type          High byte of effect ID (0x00=PRE, 0x03=DST, 0x07=AMP, 0x0A=CAB...)
+[19:27]   Effect ID           4 nibble pairs, little-endian (same layout as Effect Change raw[45:53]):
+          [19,20]=byte0 (variant)  [21,22]=byte1  [23,24]=byte2 (sub-category, 0x10 = User IR)
+          [25,26]=byte3 (module type: 0x00=PRE, 0x03=DST, 0x07=AMP, 0x0A=CAB, 0x0F=SnapTone…)
 ```
+
+Parsed by `SysExCodec.parseEffectChangeResponse`. Example (capture 20260323-172728, User IR 2 on the CAB block):
+`… 05 00 00 09 08 04 01 | 00 02 00 00 01 00 00 0a` → block 5, effect `0x0A100002`.
 
 Verified (2026-03-23) against 6 known changes across CAB, NR, AMP, DST modules.
 
@@ -399,9 +402,11 @@ Typical flow after live edits: Save Commit -> Preset Change (re-select slot to c
 
 Swap an effect in a slot to a different algorithm. Also used for Controller/EXP assignments.
 
-**Status: Implemented and hardware-verified** (`buildEffectChange`, captures 134828 COMP→COMP4→AC Boost + 143107 AMP→SnapTone). The format is 54 bytes raw (not nibble-encoded): raw[38]=block, raw[45:46]=variant nibble pair, raw[52]=module type. Sub-category byte (bits 16-23, e.g. 0x10 for User IR) position is still unknown — only regular effects (sub-category=0x00) are confirmed. Byte[28] distinguishes effect change (0x00) from controller assignment (0x01).
+**Status: Implemented and hardware-verified** (`buildEffectChange`, captures 134828 COMP→COMP4→AC Boost + 143107 AMP→SnapTone). The format is 54 bytes raw: raw[38]=block, raw[45:53]=the full effect ID as 4 nibble pairs, little-endian — [45,46]=byte0 (variant), [47,48]=byte1, [49,50]=byte2 (sub-category, 0x10 = User IR), [51,52]=byte3 (module type). Byte[28] distinguishes effect change (0x00) from controller assignment (0x01).
 
-Sent per block (before params + toggle) when syncing a full preset to the device — both for live preview on load (`sendPresetToDevice`) and on save (`writePresetToSlot`). Device responds with sub=0x0C (38 bytes) confirming the change.
+Sub-category position confirmed 2026-12-18 from the Valeton editor selecting User IR slots (captures 20260323-172452, -172728, -180104, 20260324-142321): User IR 2 = `0x0A100002` goes out as raw[45:53] = `00 02 00 00 01 00 00 0a` and the device echoes the same ID in its sub=0x0C response. Before that fix only variant + module were sent, so a User IR turned into factory cab `0x0A0000xx`. For factory effects (byte1 = byte2 = 0) the bytes are unchanged. raw[39:44] differ between Valeton-editor messages (e.g. `08 07 00 01 00 02`, `0f 0f 0f 0f 0f 0f`); the device accepts our fixed `00 00 07 06 00 02`. Not yet re-verified on hardware: selecting a User IR via `buildEffectChange` itself.
+
+Sent per block (before params + toggle) when syncing a full preset to the device — both for live preview on load (`sendPresetToDevice`) and on save (`writePresetToSlot`). Both paths run the same sequence (`src/core/devicePush.ts`: `pushPresetToDevice`, and `writePresetToDeviceSlot` = slot select → that sequence → save-commit; #80 timing, never commits after an abort). Device responds with sub=0x0C (38 bytes) confirming the change.
 
 ### 6.20 Reorder Response (CMD=0x12, sub=0x14, 54 bytes, D->H)
 
@@ -852,7 +857,7 @@ python scripts/build-capture-catalog.py
 
 ## 16. Known Gaps / TODO
 
-- [x] ~~**Effect Change (sub=0x14, H->D):**~~ Implemented + hardware-verified (`buildEffectChange`, captures 134828/143107) and now sent per block when syncing a full preset to the device (load + save). Sub-category byte (bits 16-23, e.g. User IR 0x10) position still unconfirmed.
+- [x] ~~**Effect Change (sub=0x14, H->D):**~~ Implemented + hardware-verified (`buildEffectChange`, captures 134828/143107) and now sent per block when syncing a full preset to the device (load + save). Sub-category byte (bits 16-23, e.g. User IR 0x10) sits at raw[49:50] (confirmed from captures 2026-12-18).
 - [ ] **State Dump slot decoding:** sub=0x4E chunks received during handshake. Byte[10]=0x06 is NOT the slot. Actual slot position in nibble payload unknown. Currently defaults to slot 0.
 - [ ] **Header metadata bytes [14:28]:** Exact semantics in read format (BPM? Scene? Category?).
 - [ ] **Pre-name metadata bytes [24:36]:** Category/subcategory fields in write format.

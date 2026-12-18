@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { pushPresetToDevice, type PresetPushSender } from '@/core/devicePush';
+import { pushPresetToDevice, writePresetToDeviceSlot, type PresetPushSender, type SlotWriteSender } from '@/core/devicePush';
 import type { GP200Preset } from '@/core/types';
 
 // Minimal recorder: logs every send and every sleep into one ordered array
@@ -201,5 +201,133 @@ describe('pushPresetToDevice', () => {
       'finalizing:4/4',
       'done:4/4',
     ]);
+  });
+});
+
+// "Push to slot" / bank save. Before this, useMidiDevice.writePresetToSlot had
+// its own copy of the sequence with the pre-#80 timing (30ms settle, 8ms param
+// bursts, one pass, no param-0 re-send), which #80 showed drops params on the
+// device. The slot write must reuse the hardware-verified live-push sequence
+// and only add the slot select before and the save-commit after.
+describe('writePresetToDeviceSlot', () => {
+  function makeSlotRecorder() {
+    const base = makeRecorder();
+    const sender: SlotWriteSender = {
+      ...base.sender,
+      sendPresetChange: (slot) => base.events.push(`slot:${slot}`),
+      sendSaveCommit: (name, slot) => base.events.push(`commit:${name}:${slot}`),
+    };
+    return { ...base, sender };
+  }
+
+  function namedPreset(): GP200Preset {
+    return { ...twoBlockPreset(), patchName: 'Slot Test', fxLoopSend: 4, fxLoopReturn: 4 } as GP200Preset;
+  }
+
+  it('selects the slot, runs the full #80 push sequence, then save-commits', async () => {
+    const slotRec = makeSlotRecorder();
+    const committed = await writePresetToDeviceSlot(namedPreset(), 9, slotRec.sender, { sleep: slotRec.sleep });
+
+    const liveRec = makeRecorder();
+    await pushPresetToDevice(namedPreset(), liveRec.sender, { sleep: liveRec.sleep });
+
+    expect(committed).toBe(true);
+    // slot select + settle first
+    expect(slotRec.events[0]).toBe('slot:9');
+    expect(slotRec.events[1]).toMatch(/^sleep:\d+$/);
+    // the block writes are exactly the hardware-verified live-push sequence
+    const inner = slotRec.events.slice(2, 2 + liveRec.events.length);
+    expect(inner).toEqual(liveRec.events);
+    // save-commit comes last, after a settle, carrying name + slot
+    const commitIdx = slotRec.events.indexOf('commit:Slot Test:9');
+    expect(commitIdx).toBeGreaterThan(2 + liveRec.events.length - 1);
+    expect(slotRec.events[commitIdx - 1]).toMatch(/^sleep:\d+$/);
+    expect(slotRec.events.filter((e) => e.startsWith('commit:'))).toHaveLength(1);
+  });
+
+  it('uses the #80 timing: 400ms settle after effect changes, >=40ms between params, two passes', async () => {
+    const { events, sender, sleep } = makeSlotRecorder();
+    await writePresetToDeviceSlot(namedPreset(), 0, sender, { sleep });
+    events.forEach((e, i) => {
+      if (e.startsWith('fx:')) expect(events[i + 1]).toBe('sleep:400');
+      if (e.startsWith('param:')) {
+        const ms = Number(events[i + 1].split(':')[1]);
+        expect(ms).toBeGreaterThanOrEqual(40);
+      }
+    });
+    // two passes + param-0 re-send per pass: block 0 has 2 params → 3 writes/pass
+    expect(events.filter((e) => e.startsWith('param:0:'))).toHaveLength(6);
+  });
+
+  it('never save-commits a partially written preset when aborted', async () => {
+    const { events, sender } = makeSlotRecorder();
+    const ac = new AbortController();
+    let sleeps = 0;
+    const sleep = async () => {
+      sleeps += 1;
+      if (sleeps === 3) ac.abort();
+    };
+    const committed = await writePresetToDeviceSlot(namedPreset(), 2, sender, { sleep, signal: ac.signal });
+    expect(committed).toBe(false);
+    expect(events.some((e) => e.startsWith('commit:'))).toBe(false);
+  });
+
+  it('does not even select the slot when already aborted', async () => {
+    const { events, sender, sleep } = makeSlotRecorder();
+    const ac = new AbortController();
+    ac.abort();
+    const committed = await writePresetToDeviceSlot(namedPreset(), 2, sender, { sleep, signal: ac.signal });
+    expect(committed).toBe(false);
+    expect(events).toEqual([]);
+  });
+
+  it('addresses blocks by slotIndex for a reordered preset (#90)', async () => {
+    const { events, sender, sleep } = makeSlotRecorder();
+    const p = { ...reorderedPreset(), patchName: 'RO' } as GP200Preset;
+    await writePresetToDeviceSlot(p, 1, sender, { sleep });
+    expect(events.filter((e) => e.startsWith('fx:')).map((e) => e.split(':')[1])).toEqual(['3', '0']);
+    expect(events).toContain('reorder:3,0:4:4');
+  });
+
+  it('forwards progress from the push sequence', async () => {
+    const { sender, sleep } = makeSlotRecorder();
+    const seen: string[] = [];
+    await writePresetToDeviceSlot(namedPreset(), 0, sender, { sleep, onProgress: (p) => seen.push(p.phase) });
+    expect(seen[seen.length - 1]).toBe('done');
+    expect(seen).toContain('configuring');
+    expect(seen).toContain('finalizing');
+  });
+
+  // The status bar turns green on 'done'. For a slot write that must mean
+  // "saved", not "blocks sent, commit still pending (and still abortable)".
+  it("reports 'done' only after the save-commit went out, exactly once", async () => {
+    const { events, sender, sleep } = makeSlotRecorder();
+    await writePresetToDeviceSlot(namedPreset(), 0, sender, {
+      sleep,
+      onProgress: (p) => events.push(`progress:${p.phase}`),
+    });
+    const doneIdx = events.indexOf('progress:done');
+    const commitIdx = events.findIndex((e) => e.startsWith('commit:'));
+    expect(events.filter((e) => e === 'progress:done')).toHaveLength(1);
+    expect(commitIdx).toBeGreaterThanOrEqual(0);
+    expect(doneIdx).toBeGreaterThan(commitIdx);
+  });
+
+  it("never reports 'done' when aborted between the push and the save-commit", async () => {
+    const { events, sender } = makeSlotRecorder();
+    const ac = new AbortController();
+    const seen: string[] = [];
+    // Abort on the first sleep after the routing/author messages (pre-commit settle).
+    const sleep = async () => {
+      if (events.some((e) => e.startsWith('author:'))) ac.abort();
+    };
+    const committed = await writePresetToDeviceSlot(namedPreset(), 0, sender, {
+      sleep,
+      signal: ac.signal,
+      onProgress: (p) => seen.push(p.phase),
+    });
+    expect(committed).toBe(false);
+    expect(events.some((e) => e.startsWith('commit:'))).toBe(false);
+    expect(seen).not.toContain('done');
   });
 });

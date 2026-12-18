@@ -203,7 +203,8 @@
     "audioSnippet": "Extrait audio (optionnel)",
     "audioHint": "MP3 ou M4A, max 30 s et 2 Mo. Peut être ajouté/modifié plus tard sur la page de partage.",
     "audioFailedRetryOnSharePage": "Preset enregistré, mais l'audio a échoué. Réessaie sur la page de partage.",
-    "mobileNotice": "L'éditeur fonctionne mieux sur ordinateur ou grande tablette — le glisser-déposer et les réglages fins sont difficiles sur les petits écrans tactiles."
+    "mobileNotice": "L'éditeur fonctionne mieux sur ordinateur ou grande tablette — le glisser-déposer et les réglages fins sont difficiles sur les petits écrans tactiles.",
+    "slotWriteAborted": "Non enregistré : l’écriture sur {slots} a été annulée. Le slot garde son preset précédent."
   },
   "editorAbout": {
     "metaTitle": "Éditeur GP-200 – éditeur de presets Valeton GP200 gratuit | Preset Forge",
@@ -389,7 +390,8 @@
     "confirmSave": "Enregistrer",
     "cancelSave": "Annuler",
     "pushing": "Envoi vers l'appareil…",
-    "pushDone": "Envoyé à l'appareil"
+    "pushDone": "Envoyé à l'appareil",
+    "cancelSlotWrite": "Annuler l’écriture"
   },
   "help": {
     "title": "Aide",
@@ -904,5 +906,8 @@
     "close": "Fermer",
     "closeLabel": "Fermer l'annonce",
     "openEditor": "Ouvrir l'éditeur"
+  },
+  "snapTone": {
+    "notice": "Ce preset utilise SnapTone ({blocks}). Un bloc SnapTone joue la capture enregistrée dans cet emplacement de ton propre GP-200 : charges-y d'abord ta propre capture SnapTone, sinon le bloc risque de rester muet ou de sonner complètement différemment."
   }
 }

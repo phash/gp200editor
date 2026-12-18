@@ -100,6 +100,14 @@ describe('usePreset', () => {
     expect(result.current.preset?.effects[0].effectId).toBe(0x03000000);
   });
 
+  it('changeEffect to a cab writes the device defaults for every CAB slot', () => {
+    const { result } = renderHook(() => usePreset());
+    act(() => { result.current.loadPreset(samplePreset); });
+    act(() => { result.current.changeEffect(0, 0x0A000000); });
+    // Matches an untouched cab in a device-written preset (prst/63-D)
+    expect(result.current.preset?.effects[0].params.slice(0, 7)).toEqual([1, 50, 30, 15, 60, 19, 20001]);
+  });
+
   it('changeEffect does nothing for non-matching slotIndex', () => {
     const { result } = renderHook(() => usePreset());
     act(() => { result.current.loadPreset(samplePreset); });
