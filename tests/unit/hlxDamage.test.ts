@@ -3,10 +3,13 @@ import { existsSync, readFileSync, readdirSync } from 'fs';
 import { join } from 'path';
 import {
   findHlxDamage,
+  findHlxNotes,
   applyHlxRepairs,
   isOldHlxConverterOutput,
   hasOldEncoderMarks,
   assessHlxPreset,
+  fingerprintScore,
+  hlxSilenceRisks,
 } from '@/core/hlxDamage';
 import { defaultParamsFor } from '@/core/effectDefaults';
 import { getEffectParams, type KnobParam } from '@/core/effectParams';
@@ -39,11 +42,20 @@ const summary = (p: GP200Preset) =>
 const knobsOf = (effectId: number) =>
   getEffectParams(effectId).filter((d): d is KnobParam => d.type === 'knob');
 
+/** Writes one float param straight into a copy of the bytes (keeps the old encoder marks). */
+function withParam(bytes: Uint8Array, slotIndex: number, idx: number, value: number): Uint8Array {
+  const out = new Uint8Array(bytes);
+  new DataView(out.buffer).setFloat32(0xa0 + slotIndex * 0x48 + 0x0c + idx * 4, value, true);
+  return out;
+}
+
+const ALL_FIXTURES = ['warm-cab', 'acoustic', 'vol-gain'];
+
 describe('old HLX converter fixtures', () => {
   // tests/fixtures/hlx-old-converter/*.prst were written by the converter and
   // encoder of d205c13 (the last state before the 2026-12-18 rewrite) from
   // the .hlx files next to them — the exact bytes the gallery presets carry.
-  it.each(['warm-cab', 'acoustic'])('%s carries the converter fingerprint and the old encoder marks', (name) => {
+  it.each(ALL_FIXTURES)('%s carries the converter fingerprint and the old encoder marks', (name) => {
     const bytes = fixture(name);
     expect(isOldHlxConverterOutput(decode(bytes))).toBe(true);
     expect(hasOldEncoderMarks(bytes)).toBe(true);
@@ -96,7 +108,7 @@ describe('old HLX converter fixtures', () => {
     for (const s of [2, 3, 7, 9, 10]) expect(wTouched.has(s), `slot ${s}`).toBe(false);
   });
 
-  it.each(['warm-cab', 'acoustic'])('%s: no knob out of range and no silent enabled block after the repair', (name) => {
+  it.each(ALL_FIXTURES)('%s: no knob out of range and no silent enabled block after the repair', (name) => {
     const p = decode(fixture(name));
     const repaired = applyHlxRepairs(p, findHlxDamage(p));
     for (const eff of repaired.effects) {
@@ -108,7 +120,7 @@ describe('old HLX converter fixtures', () => {
     }
   });
 
-  it.each(['warm-cab', 'acoustic'])('%s: repaired bytes decode, re-encode identically, look device-written and are no longer flagged', (name) => {
+  it.each(ALL_FIXTURES)('%s: repaired bytes decode, re-encode identically, look device-written and are no longer flagged', (name) => {
     const result = assessHlxPreset(fixture(name));
     expect(result.status).toBe('repair');
     const out = result.output!;
@@ -131,6 +143,118 @@ describe('old HLX converter fixtures', () => {
 
     expect(isOldHlxConverterOutput(decoded)).toBe(false);
     expect(assessHlxPreset(out).status).toBe('not-old-hlx');
+  });
+
+  it.each(ALL_FIXTURES)('%s: keeps the original file timestamp and is deterministic', (name) => {
+    const bytes = fixture(name);
+    const out = assessHlxPreset(bytes).output!;
+    expect([...out.subarray(0x1c, 0x20)]).toEqual([...bytes.subarray(0x1c, 0x20)]);
+    expect(assessHlxPreset(bytes).output).toEqual(out);
+    // checksum still matches the bytes
+    let sum = 0;
+    for (let i = 0; i < 0x4c6; i++) sum += out[i];
+    expect((out[0x4c6] << 8) | out[0x4c7]).toBe(sum & 0xffff);
+  });
+});
+
+describe('VOL block', () => {
+  it('a Helix gain block at 0 dB (old converter: VOL Volume 0, enabled) is set to the default 100', () => {
+    const p = decode(fixture('vol-gain'));
+    const vol = block(p, 10);
+    expect(vol.enabled).toBe(true);
+    expect(vol.params.slice(0, 3)).toEqual([0, 50, 50]);
+    expect(summary(p)).toContain('VOL:0:Volume:0->100');
+    expect(block(applyHlxRepairs(p, findHlxDamage(p)), 10).params[0]).toBe(100);
+  });
+
+  it('the converter fallback Volume 50 (Helix volume pedal) is left alone and reported as a note', () => {
+    const p = decode(fixture('warm-cab'));
+    expect(block(p, 10).params.slice(0, 3)).toEqual([50, 50, 50]);
+    expect(summary(p).filter((s) => s.startsWith('VOL:'))).toEqual([]);
+    const notes = findHlxNotes(p).filter((n) => n.slotIndex === 10);
+    expect(notes).toHaveLength(1);
+    expect(notes[0].message).toMatch(/fallback.*default is 100/);
+    expect(assessHlxPreset(fixture('warm-cab')).notes).toEqual(findHlxNotes(p));
+  });
+
+  it('no note for a disabled fallback VOL block or a VOL with a real value', () => {
+    const p = decode(fixture('warm-cab'));
+    block(p, 10).enabled = false;
+    expect(findHlxNotes(p).filter((n) => n.slotIndex === 10)).toEqual([]);
+    const q = decode(fixture('warm-cab'));
+    block(q, 10).params[0] = 70;
+    expect(findHlxNotes(q).filter((n) => n.slotIndex === 10)).toEqual([]);
+  });
+});
+
+describe('CAB volume and cuts', () => {
+  it('takes the Volume from the Helix level in slot 0 like the current converter (−12 dB → 20)', () => {
+    const p = decode(fixture('vol-gain'));
+    expect(block(p, 5).params.slice(0, 3)).toEqual([80, 80, 6500]);
+    const cab = block(applyHlxRepairs(p, findHlxDamage(p)), 5);
+    expect(cab.params.slice(0, 7)).toEqual([1, 20, 30, 15, 60, 80, 6500]);
+    expect(findHlxNotes(p).filter((n) => n.slotIndex === 5)).toEqual([]);
+  });
+
+  it('slot 0 = 50 (the converter fallback for a missing Level) → default 50 with a note', () => {
+    const p = decode(fixture('warm-cab'));
+    block(p, 5).params[0] = 50;
+    expect(block(applyHlxRepairs(p, findHlxDamage(p)), 5).params[1]).toBe(50);
+    expect(findHlxNotes(p).find((n) => n.slotIndex === 5)?.message).toMatch(/fallback/);
+  });
+
+  it('a level that would map to a silent Volume → default 50 with a note', () => {
+    const p = decode(fixture('warm-cab'));
+    block(p, 5).params[0] = 30; // −42 dB → 50 − 105 < 0
+    expect(block(applyHlxRepairs(p, findHlxDamage(p)), 5).params[1]).toBe(50);
+    expect(findHlxNotes(p).find((n) => n.slotIndex === 5)?.message).toMatch(/silent/);
+  });
+
+  it('High Cut 0 Hz → default 20001; a real low High Cut is clamped to the 2 kHz minimum', () => {
+    const p = decode(fixture('warm-cab'));
+    block(p, 5).params[2] = 0;
+    expect(block(applyHlxRepairs(p, findHlxDamage(p)), 5).params[6]).toBe(20001);
+    const q = decode(fixture('warm-cab'));
+    block(q, 5).params[2] = 1500;
+    expect(block(applyHlxRepairs(q, findHlxDamage(q)), 5).params[6]).toBe(2000);
+  });
+});
+
+describe('review list (near misses, never written)', () => {
+  it('an old-encoder file one block off the fingerprint is listed for review', () => {
+    const bytes = withParam(fixture('warm-cab'), 7, 3, 1); // knob past slot 2 changed in the editor
+    expect(isOldHlxConverterOutput(decode(bytes))).toBe(false);
+    expect(fingerprintScore(decode(bytes))).toBe(10);
+    const r = assessHlxPreset(bytes);
+    expect(r.status).toBe('review');
+    expect(r.repairs).toEqual([]);
+    expect(r.output).toBeUndefined();
+    if (r.status === 'review') expect(r.reasons[0]).toMatch(/10\/11 blocks/);
+  });
+
+  it('far off the fingerprint but with a silent enabled block → review with the reason', () => {
+    let bytes = fixture('acoustic');
+    for (const slot of [7, 8, 9]) bytes = withParam(bytes, slot, 4, 7);
+    expect(fingerprintScore(decode(bytes))).toBeLessThan(9);
+    const r = assessHlxPreset(bytes);
+    expect(r.status).toBe('review');
+    if (r.status === 'review') expect(r.reasons.join('\n')).toMatch(/block 6 EQ .*Volume 0/);
+  });
+
+  it('far off the fingerprint and nothing silent → not listed', () => {
+    let bytes = withParam(fixture('acoustic'), 6, 5, 50); // EQ volume set
+    bytes = withParam(bytes, 0, 1, 50); // COMP volume set
+    for (const slot of [7, 8, 9]) bytes = withParam(bytes, slot, 4, 7);
+    expect(hlxSilenceRisks(decode(bytes))).toEqual([]);
+    expect(assessHlxPreset(bytes).status).toBe('not-old-hlx');
+  });
+
+  it('without the old encoder marks nothing is listed, even with silent blocks', () => {
+    const p = decode(fixture('warm-cab'));
+    block(p, 7).params[3] = 1;
+    const bytes = new Uint8Array(new PRSTEncoder().encode({ ...p, rawSource: undefined }));
+    expect(hasOldEncoderMarks(bytes)).toBe(false);
+    expect(assessHlxPreset(bytes).status).toBe('not-old-hlx');
   });
 });
 

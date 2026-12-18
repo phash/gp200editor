@@ -6,16 +6,23 @@
  * Safety rules:
  *  - only presets that assessHlxPreset() marks 'repair' are touched (old HLX
  *    converter fingerprint + old encoder bytes, see src/core/hlxDamage.ts)
- *  - every original is written to the backup dir and the manifest is on disk
- *    before the first upload
- *  - an object is only overwritten when it still has the backed-up sha256,
- *    and every upload is read back and checked
- *  - restore only overwrites objects that still hold the repaired bytes
- *    (or with force)
+ *  - the backup dir is an absolute path; every original is written there and
+ *    the manifest is on disk before the first upload
+ *  - right before each upload the DB row is read again: it must still exist,
+ *    point at the same presetKey (and still be public unless private presets
+ *    are included), and the object must still have the backed-up sha256;
+ *    every upload is read back and checked. There is no conditional PUT, so a
+ *    replace between that check and the upload is not caught — the window is
+ *    one request long.
+ *  - derived DB fields are only written WHERE id AND presetKey still match,
+ *    and exactly one row must change
+ *  - restore skips entries the repair never wrote ('skipped-changed') and
+ *    rows whose presetKey changed, and only overwrites objects that still
+ *    hold the repaired bytes (or with force)
  */
 import { createHash } from 'crypto';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'fs';
-import { dirname, join } from 'path';
+import { dirname, isAbsolute, join, resolve, sep } from 'path';
 import { z } from 'zod';
 import { assessHlxPreset, type HlxAssessment } from '@/core/hlxDamage';
 import { PRSTDecoder } from '@/core/PRSTDecoder';
@@ -45,8 +52,37 @@ export interface DerivedFields {
   contentHash: string | null;
 }
 
+export interface CurrentRow {
+  presetKey: string;
+  public: boolean;
+}
+
 export interface PresetDb {
-  updateDerived(id: string, fields: DerivedFields): Promise<void>;
+  /** The row as it is now, or null when it is gone. */
+  currentRow(id: string): Promise<CurrentRow | null>;
+  /** Writes the derived fields only WHERE id AND presetKey match; returns the number of rows changed. */
+  updateDerived(id: string, presetKey: string, fields: DerivedFields): Promise<number>;
+}
+
+/** Minimal Prisma surface used by prismaPresetDb (kept structural so tests need no client). */
+export interface PrismaLike {
+  preset: {
+    findUnique(args: { where: { id: string }; select: { presetKey: true; public: true } }): Promise<CurrentRow | null>;
+  };
+  $executeRaw(query: TemplateStringsArray, ...values: unknown[]): Promise<number>;
+}
+
+/**
+ * PresetDb on Prisma. Raw SQL so `updatedAt` (sitemap lastmod) stays as it is;
+ * text[] and NULL parameters are covered by tests/unit/hlxRepairDb.test.ts
+ * against a real Postgres (HLX_REPAIR_PG_URL).
+ */
+export function prismaPresetDb(prisma: PrismaLike): PresetDb {
+  return {
+    currentRow: (id) => prisma.preset.findUnique({ where: { id }, select: { presetKey: true, public: true } }),
+    updateDerived: (id, presetKey, f) =>
+      prisma.$executeRaw`UPDATE "Preset" SET "modules" = ${f.modules}, "effects" = ${f.effects}, "contentHash" = ${f.contentHash} WHERE "id" = ${id} AND "presetKey" = ${presetKey}`,
+  };
 }
 
 export type Log = (line: string) => void;
@@ -62,6 +98,8 @@ export interface ScanResult {
   candidates: Candidate[];
   /** Old-converter fingerprint, but the bytes are not the old encoder's: reported, never written. */
   mismatches: Array<{ row: PresetRow; assessment: HlxAssessment }>;
+  /** Old encoder bytes, near-fingerprint or silent blocks: reported for a human, never written. */
+  review: Array<{ row: PresetRow; reasons: string[] }>;
   failed: Array<{ row: PresetRow; error: string }>;
 }
 
@@ -70,7 +108,7 @@ export const sha256Hex = (bytes: Uint8Array) => createHash('sha256').update(byte
 const errMsg = (err: unknown) => (err instanceof Error ? err.message : String(err));
 
 export async function scanPresets(rows: readonly PresetRow[], store: PresetStore, log: Log): Promise<ScanResult> {
-  const result: ScanResult = { scanned: 0, candidates: [], mismatches: [], failed: [] };
+  const result: ScanResult = { scanned: 0, candidates: [], mismatches: [], review: [], failed: [] };
   for (const row of rows) {
     result.scanned++;
     try {
@@ -78,6 +116,7 @@ export async function scanPresets(rows: readonly PresetRow[], store: PresetStore
       const assessment = assessHlxPreset(original);
       if (assessment.status === 'repair') result.candidates.push({ row, original, assessment });
       else if (assessment.status === 'bytes-mismatch') result.mismatches.push({ row, assessment });
+      else if (assessment.status === 'review') result.review.push({ row, reasons: assessment.reasons });
     } catch (err) {
       result.failed.push({ row, error: errMsg(err) });
       log(`  ! ${row.id} "${row.name}": ${errMsg(err)}`);
@@ -133,6 +172,40 @@ export type Manifest = z.infer<typeof ManifestSchema>;
 
 const MANIFEST_FILE = 'manifest.json';
 
+/**
+ * Mount point and filesystem type of the mount that holds `path`, from
+ * /proc/self/mountinfo text (longest matching mount point wins).
+ */
+export function mountFor(path: string, mountinfo: string): { mountPoint: string; fsType: string } | null {
+  const target = resolve(path);
+  let best: { mountPoint: string; fsType: string } | null = null;
+  for (const line of mountinfo.split('\n')) {
+    const [pre, post] = line.split(' - ');
+    if (!post) continue;
+    const mountPoint = pre.split(' ')[4]?.replace(/\\([0-7]{3})/g, (_, o: string) => String.fromCharCode(parseInt(o, 8)));
+    const fsType = post.split(' ')[0];
+    if (!mountPoint || !fsType) continue;
+    const covers = mountPoint === '/' || target === mountPoint || target.startsWith(mountPoint + sep);
+    if (covers && (!best || mountPoint.length >= best.mountPoint.length)) best = { mountPoint, fsType };
+  }
+  return best;
+}
+
+/**
+ * Why a backup dir is unsafe, or null. Must be absolute; inside a container
+ * (root filesystem = overlay) it must sit on a bind mount, else the originals
+ * vanish with the container (Garage has no object versioning).
+ */
+export function backupDirProblem(dir: string, mountinfo: string | null): string | null {
+  if (!isAbsolute(dir)) return `--backup-dir must be an absolute path (got "${dir}")`;
+  if (mountinfo === null) return null;
+  const mount = mountFor(dir, mountinfo);
+  if (mount && mount.mountPoint === '/' && mount.fsType === 'overlay') {
+    return `${dir} is on the container's own filesystem (overlay /) and is lost when the container exits — mount a host directory (docker run -v /host/dir:${dir}) or pass --allow-ephemeral-backup`;
+  }
+  return null;
+}
+
 function writeManifest(dir: string, manifest: Manifest): void {
   writeFileSync(join(dir, MANIFEST_FILE), `${JSON.stringify(manifest, null, 2)}\n`);
 }
@@ -163,9 +236,10 @@ async function readBack(store: PresetStore, key: string): Promise<string> {
  */
 export async function applyRepairs(
   candidates: readonly Candidate[],
-  opts: { store: PresetStore; db: PresetDb; backupDir: string; log: Log; now?: Date },
+  opts: { store: PresetStore; db: PresetDb; backupDir: string; log: Log; now?: Date; includePrivate?: boolean },
 ): Promise<Manifest> {
   const { store, db, backupDir, log } = opts;
+  if (!isAbsolute(backupDir)) throw new Error(`backup dir must be an absolute path (got "${backupDir}")`);
   if (existsSync(join(backupDir, MANIFEST_FILE))) {
     throw new Error(`${join(backupDir, MANIFEST_FILE)} already exists — pick a new --backup-dir`);
   }
@@ -204,22 +278,28 @@ export async function applyRepairs(
     });
   }
   writeManifest(backupDir, manifest);
-  log(`Backup: ${manifest.entries.length} original(s) + ${join(backupDir, MANIFEST_FILE)}`);
+  log(`Backup: ${manifest.entries.length} original(s) + manifest ${join(backupDir, MANIFEST_FILE)}`);
 
   // 2. repair
   for (const entry of manifest.entries) {
+    const skip = (reason: string) => {
+      entry.status = 'skipped-changed';
+      entry.error = reason;
+      log(`  SKIP ${entry.id} "${entry.name}": ${reason}`);
+    };
     try {
+      const now = await db.currentRow(entry.id);
+      if (!now) { skip('preset row is gone'); continue; }
+      if (now.presetKey !== entry.presetKey) { skip(`presetKey changed to ${now.presetKey} (file replaced)`); continue; }
+      if (!now.public && !opts.includePrivate) { skip('preset is no longer public'); continue; }
       const current = await readBack(store, entry.presetKey);
-      if (current !== entry.sha256) {
-        entry.status = 'skipped-changed';
-        log(`  SKIP ${entry.id} "${entry.name}": object changed since the backup`);
-        continue;
-      }
+      if (current !== entry.sha256) { skip('object changed since the backup'); continue; }
       await store.upload(entry.presetKey, repairedBytes.get(entry.id)!);
       const written = await readBack(store, entry.presetKey);
       if (written !== entry.repairedSha256) throw new Error(`read-back sha256 ${written} ≠ ${entry.repairedSha256}`);
       if (!sameDerived(entry.derivedBefore, entry.derivedAfter)) {
-        await db.updateDerived(entry.id, entry.derivedAfter);
+        const n = await db.updateDerived(entry.id, entry.presetKey, entry.derivedAfter);
+        if (n !== 1) throw new Error(`derived DB fields: ${n} rows changed, expected 1 (object is repaired, row not)`);
       }
       entry.status = 'repaired';
       log(`  REPAIRED ${entry.id} "${entry.name}" (${entry.owner})`);
@@ -234,7 +314,16 @@ export async function applyRepairs(
   return manifest;
 }
 
-export type RestoreStatus = 'restored' | 'already-original' | 'changed-since-repair' | 'bad-backup' | 'failed';
+export type RestoreStatus =
+  | 'restored'
+  | 'already-original'
+  /** The repair never wrote this one (skipped-changed): nothing to undo. */
+  | 'not-repaired'
+  /** Row gone or presetKey changed: the key is no longer the preset's file. */
+  | 'row-changed'
+  | 'changed-since-repair'
+  | 'bad-backup'
+  | 'failed';
 
 export async function restoreFromManifest(
   manifestPath: string,
@@ -250,7 +339,16 @@ export async function restoreFromManifest(
       report.push({ id: entry.id, name: entry.name, status, ...(error ? { error } : {}) });
       log(`  ${status.toUpperCase()} ${entry.id} "${entry.name}"${error ? `: ${error}` : ''}`);
     };
+    if (entry.status === 'skipped-changed') {
+      done('not-repaired');
+      continue;
+    }
     try {
+      const now = await db.currentRow(entry.id);
+      if (!now || now.presetKey !== entry.presetKey) {
+        done('row-changed', now ? `presetKey is now ${now.presetKey}` : 'preset row is gone');
+        continue;
+      }
       const original = new Uint8Array(readFileSync(join(dir, entry.file)));
       if (sha256Hex(original) !== entry.sha256) {
         done('bad-backup', `backup file sha256 does not match the manifest`);
@@ -269,7 +367,8 @@ export async function restoreFromManifest(
       const written = await readBack(store, entry.presetKey);
       if (written !== entry.sha256) throw new Error(`read-back sha256 ${written} ≠ ${entry.sha256}`);
       if (!sameDerived(entry.derivedBefore, entry.derivedAfter)) {
-        await db.updateDerived(entry.id, entry.derivedBefore);
+        const n = await db.updateDerived(entry.id, entry.presetKey, entry.derivedBefore);
+        if (n !== 1) throw new Error(`derived DB fields: ${n} rows changed, expected 1 (object is restored, row not)`);
       }
       done('restored');
     } catch (err) {

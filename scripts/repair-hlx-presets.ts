@@ -12,26 +12,35 @@
  * private; downloadPresetBuffer does not count downloads) and prints what a
  * repair would change. Nothing is written.
  *
- * --apply first writes every original object plus manifest.json (id, key,
- * sha256, DB fields before/after) to the backup dir, then overwrites the S3
- * object under the same key and reads it back. Public presets only, unless
- * --include-private. Derived DB fields (modules, effects, contentHash) are
- * updated via raw SQL only if the repair changes them (updatedAt untouched).
+ * --apply needs --backup-dir <absolute path>. It first writes every original
+ * object plus manifest.json (id, key, sha256, DB fields before/after) there,
+ * then overwrites the S3 object under the same key and reads it back. Inside
+ * a container the backup dir must be a bind mount (checked via
+ * /proc/self/mountinfo), else the backups die with the container. Public
+ * presets only, unless --include-private. Derived DB fields (modules,
+ * effects, contentHash) are updated via raw SQL only if the repair changes
+ * them (updatedAt untouched).
  *
- * Usage:
+ * The dry run also lists NOTES (values the repair leaves for a human, e.g. a
+ * VOL Volume 50 from the converter's fallback) and REVIEW presets (old
+ * encoder bytes, near-fingerprint or silent blocks) — those are never written.
+ *
+ * Usage (prod: see docs/library-ingest.md for the docker run wrapper):
  *   tsx scripts/repair-hlx-presets.ts                          # dry run, all presets
- *   tsx scripts/repair-hlx-presets.ts --apply [--include-private] [--only id1,id2] [--backup-dir dir]
- *   tsx scripts/repair-hlx-presets.ts --restore backups/hlx-repair-…/manifest.json [--force]
+ *   tsx scripts/repair-hlx-presets.ts --apply --backup-dir /abs/dir [--include-private] [--only id1,id2]
+ *   tsx scripts/repair-hlx-presets.ts --restore /abs/dir/manifest.json [--force]
  *   tsx scripts/repair-hlx-presets.ts --file a.prst … [--out dir]   # local files, no DB/S3
  */
-import { mkdirSync, readFileSync, writeFileSync } from 'fs';
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'fs';
 import { basename, join } from 'path';
-import { assessHlxPreset, type HlxRepair } from '../src/core/hlxDamage';
+import { assessHlxPreset, type HlxNote, type HlxRepair } from '../src/core/hlxDamage';
 import {
   scanPresets,
   selectForRepair,
   applyRepairs,
   restoreFromManifest,
+  backupDirProblem,
+  prismaPresetDb,
   type PresetRow,
   type PresetStore,
   type PresetDb,
@@ -52,10 +61,11 @@ function option(name: string): string | undefined {
 
 const fmt = (v: number) => (Number.isInteger(v) ? String(v) : v.toPrecision(4));
 
-function printRepairs(repairs: readonly HlxRepair[]): void {
+function printRepairs(repairs: readonly HlxRepair[], notes: readonly HlxNote[] = []): void {
   for (const r of repairs) {
     console.log(`    block ${r.slotIndex} ${r.module} ${r.effectName}: ${r.param} [${r.idx}] ${fmt(r.current)} → ${fmt(r.proposed)}`);
   }
+  for (const n of notes) console.log(`    NOTE block ${n.slotIndex} ${n.module} ${n.effectName}: ${n.message}`);
 }
 
 const toBytes = (buf: Buffer) => new Uint8Array(buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength));
@@ -69,9 +79,14 @@ async function runFiles(): Promise<void> {
     try {
       const r = assessHlxPreset(toBytes(readFileSync(p)));
       if (r.status === 'not-old-hlx') continue;
+      if (r.status === 'review') {
+        console.log(`REVIEW (never written) ${p}`);
+        for (const reason of r.reasons) console.log(`    ${reason}`);
+        continue;
+      }
       hits++;
       console.log(`${r.status === 'repair' ? 'WOULD REPAIR' : 'FINGERPRINT, BYTES DIFFER (skip)'} ${p}`);
-      printRepairs(r.repairs);
+      printRepairs(r.repairs, r.notes);
       if (out && r.status === 'repair') {
         writeFileSync(join(out, basename(p)), r.output);
         console.log(`    → ${join(out, basename(p))}`);
@@ -93,13 +108,14 @@ async function backends(): Promise<{ store: PresetStore; db: PresetDb; disconnec
       download: async (key) => toBytes(await downloadPresetBuffer(key)),
       upload: (key, bytes) => uploadPreset(key, Buffer.from(bytes)),
     },
-    db: {
-      updateDerived: async (id, f) => {
-        await prisma.$executeRaw`UPDATE "Preset" SET "modules" = ${f.modules}, "effects" = ${f.effects}, "contentHash" = ${f.contentHash} WHERE "id" = ${id}`;
-      },
-    },
+    db: prismaPresetDb(prisma),
     disconnect: () => prisma.$disconnect(),
   };
+}
+
+function readMountinfo(): string | null {
+  const p = '/proc/self/mountinfo';
+  return existsSync(p) ? readFileSync(p, 'utf8') : null;
 }
 
 async function runRestore(manifestPath: string): Promise<void> {
@@ -109,7 +125,7 @@ async function runRestore(manifestPath: string): Promise<void> {
     const report = await restoreFromManifest(manifestPath, { store, db, log: console.log, force: flag('--force') });
     const counts = report.reduce<Record<string, number>>((acc, r) => ({ ...acc, [r.status]: (acc[r.status] ?? 0) + 1 }), {});
     console.log(`\nRestore summary: ${JSON.stringify(counts)}`);
-    if (report.some((r) => r.status !== 'restored' && r.status !== 'already-original')) process.exitCode = 1;
+    if (report.some((r) => !['restored', 'already-original', 'not-repaired'].includes(r.status))) process.exitCode = 1;
   } finally {
     await disconnect();
   }
@@ -119,6 +135,17 @@ async function runGallery(): Promise<void> {
   const apply = flag('--apply');
   const includePrivate = flag('--include-private');
   const only = option('--only')?.split(',').map((s) => s.trim()).filter(Boolean);
+  const backupRoot = option('--backup-dir');
+  if (apply) {
+    // fail before touching DB/S3: a backup that dies with the container is no backup
+    const problem = backupRoot === undefined
+      ? '--apply needs --backup-dir <absolute path on a host mount>'
+      : backupDirProblem(backupRoot, flag('--allow-ephemeral-backup') ? null : readMountinfo());
+    if (problem) {
+      console.error(problem);
+      process.exit(2);
+    }
+  }
   const { store, db, disconnect, prisma } = await backends();
   try {
     const dbRows = await prisma.preset.findMany({
@@ -137,11 +164,15 @@ async function runGallery(): Promise<void> {
       const tag = selected.includes(c) ? (apply ? 'REPAIR' : 'WOULD REPAIR') : reportOnly.includes(c) ? 'REPORT ONLY (private)' : 'NOT SELECTED (--only)';
       const r = c.row;
       console.log(`\n${tag} ${r.owner}/${r.name} · ${r.public ? 'public' : 'private'} · id ${r.id} · share ${r.shareToken} · ${r.downloadCount} downloads`);
-      printRepairs(c.assessment.repairs);
+      printRepairs(c.assessment.repairs, c.assessment.notes);
     }
     for (const m of scan.mismatches) {
       console.log(`\nSKIP (fingerprint, but not the old encoder's bytes) ${m.row.owner}/${m.row.name} · id ${m.row.id}`);
       printRepairs(m.assessment.repairs);
+    }
+    for (const v of scan.review) {
+      console.log(`\nREVIEW (never written) ${v.row.owner}/${v.row.name} · ${v.row.public ? 'public' : 'private'} · id ${v.row.id} · share ${v.row.shareToken}`);
+      for (const reason of v.reasons) console.log(`    ${reason}`);
     }
 
     console.log('\n── Summary ──');
@@ -149,18 +180,22 @@ async function runGallery(): Promise<void> {
     console.log(`Old HLX converter presets: ${scan.candidates.length} (public ${scan.candidates.filter((c) => c.row.public).length}, private ${scan.candidates.filter((c) => !c.row.public).length})`);
     console.log(`Selected for repair: ${selected.length}${reportOnly.length ? ` · private, report only: ${reportOnly.length} (--include-private)` : ''}`);
     if (scan.mismatches.length) console.log(`Fingerprint without old encoder bytes (never written): ${scan.mismatches.length}`);
+    if (scan.review.length) console.log(`Review only (old encoder bytes, near-fingerprint or silent block; never written): ${scan.review.length}`);
+    const noted = scan.candidates.filter((c) => c.assessment.notes.length > 0).length;
+    if (noted) console.log(`Presets with NOTES to check by hand: ${noted}`);
     if (selected.length) console.log(`Ids: ${selected.map((c) => c.row.id).join(' ')}`);
 
     if (!apply) {
-      console.log('DRY RUN — nothing was written. Re-run with --apply to back up and repair.');
+      console.log('DRY RUN — nothing was written. Re-run with --apply --backup-dir <absolute dir> to back up and repair.');
       return;
     }
     if (selected.length === 0) {
       console.log('Nothing to repair.');
       return;
     }
-    const backupDir = option('--backup-dir') ?? join('backups', `hlx-repair-${new Date().toISOString().replace(/[:.]/g, '-')}`);
-    const manifest = await applyRepairs(selected, { store, db, backupDir, log: console.log });
+    const backupDir = join(backupRoot!, `hlx-repair-${new Date().toISOString().replace(/[:.]/g, '-')}`);
+    console.log(`\nBackups + manifest go to ${backupDir} (check that it exists on the host before trusting the restore).`);
+    const manifest = await applyRepairs(selected, { store, db, backupDir, log: console.log, includePrivate });
     const counts = manifest.entries.reduce<Record<string, number>>((acc, e) => ({ ...acc, [e.status]: (acc[e.status] ?? 0) + 1 }), {});
     console.log(`\nApply summary: ${JSON.stringify(counts)}`);
     console.log(`Undo: tsx scripts/repair-hlx-presets.ts --restore ${join(backupDir, 'manifest.json')}`);

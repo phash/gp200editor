@@ -1,0 +1,5 @@
+{"schema":"L6Preset","data":{"meta":{"name":"Vol Gain Test","author":"fixture"},"tone":{"dsp0":{
+"block0":{"@model":"HD2_AmpBritPlexiBrt","@type":1,"@position":0,"@enabled":true,"Drive":0.6,"Presence":0.4,"ChVol":0.7,"Bass":0.5,"Mid":0.6,"Treble":0.55},
+"block1":{"@model":"HD2_Cab4x12Greenback25","@type":2,"@position":1,"@enabled":true,"Level":-12,"LowCut":80,"HighCut":6500},
+"block2":{"@model":"HD2_VolPanGain","@type":0,"@position":2,"@enabled":true,"Gain":0}
+}}}}

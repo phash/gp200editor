@@ -8,6 +8,10 @@ import {
   applyRepairs,
   restoreFromManifest,
   sha256Hex,
+  mountFor,
+  backupDirProblem,
+  prismaPresetDb,
+  type CurrentRow,
   type PresetRow,
   type PresetStore,
   type PresetDb,
@@ -44,9 +48,19 @@ class MemStore implements PresetStore {
 }
 
 class FakeDb implements PresetDb {
-  updates: Array<{ id: string; fields: DerivedFields }> = [];
-  async updateDerived(id: string, fields: DerivedFields) {
-    this.updates.push({ id, fields });
+  updates: Array<{ id: string; key: string; fields: DerivedFields }> = [];
+  /** Rows as the DB holds them now; unknown ids default to the row() helper's key, public. */
+  rows = new Map<string, CurrentRow | null>();
+  onCurrentRow?: (id: string) => void;
+  async currentRow(id: string) {
+    this.onCurrentRow?.(id);
+    return this.rows.has(id) ? this.rows.get(id)! : { presetKey: `preset-${id}.prst`, public: true };
+  }
+  async updateDerived(id: string, key: string, fields: DerivedFields) {
+    const now = await this.currentRow(id);
+    if (!now || now.presetKey !== key) return 0;
+    this.updates.push({ id, key, fields });
+    return 1;
   }
 }
 
@@ -158,6 +172,7 @@ describe('applyRepairs', () => {
     const manifest = await applyRepairs(scan.candidates, { store, db, backupDir: dir, log: quiet });
     expect(db.updates).toHaveLength(1);
     expect(db.updates[0].id).toBe('a');
+    expect(db.updates[0].key).toBe('preset-a.prst');
     expect(db.updates[0].fields.modules).toEqual(['PRE', 'DST', 'AMP', 'CAB', 'MOD', 'RVB', 'VOL']);
     expect(db.updates[0].fields.contentHash).toBe(manifest.entries[0].repairedSha256);
     expect(manifest.entries[0].derivedBefore).toMatchObject({ modules: ['PRE'], contentHash: 'old' });
@@ -170,6 +185,37 @@ describe('applyRepairs', () => {
     };
     const manifest = await applyRepairs(list, { store, db, backupDir: dir, log: quiet });
     expect(manifest.entries[0].status).toBe('skipped-changed');
+    expect(store.uploads).toEqual([]);
+  });
+
+  it('skips a preset whose file was replaced (presetKey changed) — no upload, no DB write', async () => {
+    const scan = await scanPresets([row('a', { modules: ['PRE'] })], store, quiet);
+    db.rows.set('a', { presetKey: 'preset-a-new.prst', public: true });
+    const manifest = await applyRepairs(scan.candidates, { store, db, backupDir: dir, log: quiet });
+    expect(manifest.entries[0]).toMatchObject({ status: 'skipped-changed', error: expect.stringMatching(/presetKey changed/) });
+    expect(store.uploads).toEqual([]);
+    expect(db.updates).toEqual([]);
+  });
+
+  it('skips a deleted preset and one that went private (unless private presets are included)', async () => {
+    const list = await selected();
+    db.rows.set('a', null);
+    expect((await applyRepairs(list, { store, db, backupDir: join(dir, '1'), log: quiet })).entries[0].status).toBe('skipped-changed');
+    db.rows.set('a', { presetKey: 'preset-a.prst', public: false });
+    expect((await applyRepairs(list, { store, db, backupDir: join(dir, '2'), log: quiet })).entries[0].status).toBe('skipped-changed');
+    expect(store.uploads).toEqual([]);
+    expect((await applyRepairs(list, { store, db, backupDir: join(dir, '3'), log: quiet, includePrivate: true })).entries[0].status).toBe('repaired');
+  });
+
+  it('marks the entry failed when the conditional DB update hits no row', async () => {
+    const scan = await scanPresets([row('a', { modules: ['PRE'] })], store, quiet);
+    db.updateDerived = async () => 0;
+    const manifest = await applyRepairs(scan.candidates, { store, db, backupDir: dir, log: quiet });
+    expect(manifest.entries[0]).toMatchObject({ status: 'failed', error: expect.stringMatching(/0 rows/) });
+  });
+
+  it('refuses a relative backup directory before writing anything', async () => {
+    await expect(applyRepairs(await selected(), { store, db, backupDir: 'backups/x', log: quiet })).rejects.toThrow(/absolute/);
     expect(store.uploads).toEqual([]);
   });
 
@@ -197,8 +243,8 @@ describe('restoreFromManifest', () => {
     // a: stale modules + contentHash were refreshed by the repair and go back;
     // c: its row carried wrong effect names (the acoustic fixture), refreshed, and go back too
     expect(db.updates).toEqual([
-      { id: 'a', fields: { modules: ['PRE'], effects: row('a').effects, contentHash: 'old' } },
-      { id: 'c', fields: { modules: row('c').modules, effects: row('c').effects, contentHash: null } },
+      { id: 'a', key: 'preset-a.prst', fields: { modules: ['PRE'], effects: row('a').effects, contentHash: 'old' } },
+      { id: 'c', key: 'preset-c.prst', fields: { modules: row('c').modules, effects: row('c').effects, contentHash: null } },
     ]);
   });
 
@@ -223,6 +269,30 @@ describe('restoreFromManifest', () => {
     expect(store.objects.get('preset-a.prst')).toEqual(OLD);
   });
 
+  it('never restores an entry the repair skipped, not even with --force', async () => {
+    const scan = await scanPresets([row('a')], store, quiet);
+    store.onDownload = (key, n) => {
+      if (key === 'preset-a.prst' && n === 2) store.objects.set(key, DEVICE); // owner edit before the repair
+    };
+    await applyRepairs(scan.candidates, { store, db, backupDir: dir, log: quiet });
+    store.onDownload = undefined;
+    const manifest = join(dir, 'manifest.json');
+    for (const force of [false, true]) {
+      const report = await restoreFromManifest(manifest, { store, db, log: quiet, force });
+      expect(report.map((r) => r.status)).toEqual(['not-repaired']);
+    }
+    expect(store.objects.get('preset-a.prst')).toEqual(DEVICE);
+  });
+
+  it('does not restore to a key the preset no longer uses', async () => {
+    const manifest = await applied();
+    db.rows.set('a', { presetKey: 'preset-a-new.prst', public: true });
+    const report = await restoreFromManifest(manifest, { store, db, log: quiet, force: true });
+    expect(report.find((r) => r.id === 'a')!.status).toBe('row-changed');
+    expect(store.uploads).not.toContain('preset-a.prst');
+    expect(db.updates.find((u) => u.id === 'a')).toBeUndefined();
+  });
+
   it('refuses a backup file whose checksum does not match the manifest', async () => {
     const manifest = await applied();
     const entry = JSON.parse(readFileSync(manifest, 'utf8')).entries[0];
@@ -230,5 +300,63 @@ describe('restoreFromManifest', () => {
     const report = await restoreFromManifest(manifest, { store, db, log: quiet });
     expect(report.find((r) => r.id === 'a')!.status).toBe('bad-backup');
     expect(store.uploads).not.toContain('preset-a.prst');
+  });
+});
+
+describe('backup dir checks', () => {
+  // /proc/self/mountinfo of `docker run -v /home/musikersuche/hlx-repair-backups:/backups node:24-alpine`
+  const CONTAINER = [
+    '1201 1050 0:312 / / rw,relatime master:500 - overlay overlay rw,lowerdir=/var/lib/docker/overlay2/l/X',
+    '1202 1201 0:315 / /proc rw,nosuid,nodev,noexec,relatime - proc proc rw',
+    '1210 1201 8:2 /home/musikersuche/hlx-repair-backups /backups rw,relatime - ext4 /dev/sda2 rw',
+    '1211 1201 8:2 /opt/gp200editor /src ro,relatime - ext4 /dev/sda2 rw',
+    '1212 1201 8:2 /a\\040b /with\\040space rw - ext4 /dev/sda2 rw',
+  ].join('\n');
+  const HOST = '22 1 8:2 / / rw,relatime shared:1 - ext4 /dev/sda2 rw';
+
+  it('finds the mount that holds a path (longest mount point, octal escapes decoded)', () => {
+    expect(mountFor('/backups/hlx-repair-1', CONTAINER)).toEqual({ mountPoint: '/backups', fsType: 'ext4' });
+    expect(mountFor('/backupsX/y', CONTAINER)).toEqual({ mountPoint: '/', fsType: 'overlay' });
+    expect(mountFor('/with space/x', CONTAINER)).toEqual({ mountPoint: '/with space', fsType: 'ext4' });
+  });
+
+  it('accepts an absolute dir on a bind mount or on a host filesystem', () => {
+    expect(backupDirProblem('/backups', CONTAINER)).toBeNull();
+    expect(backupDirProblem('/home/musikersuche/hlx-repair-backups', HOST)).toBeNull();
+    expect(backupDirProblem('/anything', null)).toBeNull();
+  });
+
+  it('refuses a relative dir and a dir on the container overlay', () => {
+    expect(backupDirProblem('backups', HOST)).toMatch(/absolute/);
+    expect(backupDirProblem('/w/backups', CONTAINER)).toMatch(/overlay/);
+  });
+});
+
+describe('scan review list', () => {
+  it('lists old-encoder near misses for review and never as candidates', async () => {
+    const near = new Uint8Array(OLD);
+    new DataView(near.buffer).setFloat32(0xa0 + 7 * 0x48 + 0x0c + 3 * 4, 1, true);
+    store.objects.set('preset-a.prst', near);
+    const scan = await scanPresets(rows(), store, quiet);
+    expect(scan.review.map((r) => r.row.id)).toEqual(['a']);
+    expect(scan.candidates.map((c) => c.row.id)).toEqual(['c']);
+  });
+});
+
+describe('prismaPresetDb', () => {
+  it('reads presetKey/public and makes the derived update conditional on the key', async () => {
+    const calls: Array<{ sql: string; values: unknown[] }> = [];
+    const prisma = {
+      preset: { findUnique: async () => ({ presetKey: 'k', public: true }) },
+      $executeRaw: async (q: TemplateStringsArray, ...values: unknown[]) => {
+        calls.push({ sql: q.join('?'), values });
+        return 1;
+      },
+    };
+    const pdb = prismaPresetDb(prisma);
+    expect(await pdb.currentRow('x')).toEqual({ presetKey: 'k', public: true });
+    expect(await pdb.updateDerived('x', 'k', { modules: ['CAB'], effects: [], contentHash: null })).toBe(1);
+    expect(calls[0].sql).toMatch(/WHERE "id" = \? AND "presetKey" = \?$/);
+    expect(calls[0].values).toEqual([['CAB'], [], null, 'x', 'k']);
   });
 });
