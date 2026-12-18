@@ -33,6 +33,7 @@ export default async function HelpPage({ params }: { params: Promise<{ locale: s
       items: [
         t('gettingStartedLoad'),
         t('gettingStartedEdit'),
+        t('gettingStartedSharedEffects'),
         t('gettingStartedSave'),
         t('gettingStartedReorder'),
         t('gettingStartedAuthor'),
@@ -131,6 +132,7 @@ export default async function HelpPage({ params }: { params: Promise<{ locale: s
     { q: t('faqFormatQ'), a: t('faqFormatA') },
     { q: t('faqOfflineQ'), a: t('faqOfflineA') },
     { q: t('faqHxStompQ'), a: t('faqHxStompA') },
+    { q: t('faqSnapToneQ'), a: t('faqSnapToneA') },
   ];
 
   // Pointer sections to standalone pages (guides, changelog) — rendered after
