@@ -16,6 +16,9 @@
 - **Erzeugte .prst-Dateien sehen aus wie vom Gerät.** Ohne Originaldatei (HLX-Import, vom Gerät geladenes Preset) stand die Parameteranzahl jedes Blocks an der falschen Stelle, und die Expression-Pedal-Belegung war leer. Jetzt steht die Anzahl wie beim Gerät. Ein vom Gerät geladenes Preset behält die EXP-Belegung, die das Gerät mitschickt. Ein HLX-Import bekommt die Werksbelegung: EXP 1 steuert die Lautstärke.
 - **User IRs sollen User IRs bleiben.** Beim Senden ans Gerät ging die Kennung für „User IR“ verloren, und das Gerät bekam stattdessen eine Werks-Box. Jetzt wird die vollständige Effekt-Kennung gesendet. Das Format entspricht den USB-Mitschnitten des Valeton-Editors, ist am Gerät aber noch nicht nachgeprüft. Wählt man am Gerät eine User IR, erkennt der Editor sie ebenfalls richtig.
 
+### Betrieb
+- **Werkzeug für stumme HLX-Importe.** Ein Wartungsskript findet Presets, die der alte HLX-Konverter erzeugt hat, und kann ihnen hörbare Werte geben: Cab mit gültigem Low/High Cut und Lautstärke aus dem Helix-Level, EQ, Kompressor und Volume-Block nicht mehr auf Lautstärke 0, leere ausgeschaltete Blöcke mit den Standardwerten des Effekts. Reparierte Dateien bekommen wie jeder neue HLX-Import die Werksbelegung des Expression-Pedals (EXP 1 steuert die Lautstärke). Vom Gerät gespeicherte Presets erkennt es nicht als Treffer und lässt sie unverändert. Die Galerie-Presets sind noch nicht repariert; das passiert erst nach Freigabe, mit Sicherung der Originale. Private Presets werden nur auf Wunsch repariert.
+
 ### Hinweis
 - **SnapTone-Presets brauchen eigene Captures.** Editor und Share-Seite zeigen einen Hinweis, wenn ein Preset SnapTone-Blöcke nutzt. Diese spielen die Capture, die im jeweiligen Slot des eigenen GP-200 liegt. Ist der Slot leer, bleibt der Block womöglich stumm.
 

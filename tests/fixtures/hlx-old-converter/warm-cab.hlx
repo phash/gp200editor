@@ -1,0 +1,9 @@
+{"schema":"L6Preset","data":{"meta":{"name":"Warm Cab Test","author":"fixture"},"tone":{"dsp0":{
+"block0":{"@model":"HD2_DistMinotaur","@type":0,"@position":0,"@enabled":true,"Gain":0.17,"Tone":0.66,"Level":0},
+"block1":{"@model":"HD2_CompressorDeluxeComp","@type":0,"@position":1,"@enabled":true,"Threshold":0.5,"Ratio":1.0,"Level":0.5},
+"block2":{"@model":"HD2_AmpUSDeluxeNrm","@type":1,"@position":2,"@enabled":true,"Drive":0.15,"Presence":0.24,"ChVol":0.55,"Bass":0.22,"Mid":0.52,"Treble":0.51},
+"block3":{"@model":"HD2_Cab1x12USDeluxe","@type":2,"@position":3,"@enabled":true,"Level":0,"LowCut":20,"HighCut":12000},
+"block4":{"@model":"HD2_FlangerCreatureFlanger","@type":0,"@position":4,"@enabled":true,"Depth":0.5,"Rate":0.3,"Mix":0.54},
+"block5":{"@model":"HD2_ReverbSpring","@type":7,"@position":5,"@enabled":true,"Mix":0.36,"Decay":0.6},
+"block6":{"@model":"HD2_VolPanVol","@type":0,"@position":6,"@enabled":true,"Volume":0.5}
+}}}}

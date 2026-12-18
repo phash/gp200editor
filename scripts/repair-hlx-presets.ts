@@ -1,91 +1,219 @@
 #!/usr/bin/env tsx
 /**
- * DRY RUN ONLY — lists gallery presets carrying the parameter damage of the
- * old HLX converter (knobs outside their range, the CAB low/high-cut values in
- * the Volume/hidden slots with 0 Hz cuts, Guitar EQ bands at +50 with volume
- * 0, COMP volume holding the ratio; enabled blocks only — see
- * src/core/hlxDamage.ts) and what a repair would change.
+ * Repairs stored presets written by the old HLX converter (before
+ * 2026-12-18): silent CAB/EQ/COMP blocks, zeroed switched-off blocks.
  *
- * This script never writes: no DB update, no S3 upload, no counter change
- * (downloadPresetBuffer reads the object directly, it does not go through the
- * download API). Repairing user presets changes their sound and needs the
- * owner's / admin's explicit decision plus an S3 backup of the originals — do
- * that in a separate, reviewed step.
+ * Only presets with the old converter's fingerprint AND the old encoder's
+ * bytes are touched (src/core/hlxDamage.ts). Device-written presets are never
+ * flagged, whatever values they hold (tempo-synced delay Time 4/6/7, junk in
+ * CAB slots the DSP ignores).
  *
- * Usage:
- *   tsx scripts/repair-hlx-presets.ts                  # all public presets (DB + S3)
- *   tsx scripts/repair-hlx-presets.ts --file a.prst …  # local .prst files, no DB/S3
+ * Default is a dry run: it reads DB + preset storage (all presets, public and
+ * private; downloadPresetBuffer does not count downloads) and prints what a
+ * repair would change. Nothing is written.
+ *
+ * --apply needs --backup-dir <absolute path>. It first writes every original
+ * object plus manifest.json (id, key, sha256, DB fields before/after) there,
+ * then overwrites the S3 object under the same key and reads it back. Inside
+ * a container the backup dir must be a bind mount (checked via
+ * /proc/self/mountinfo), else the backups die with the container. Public
+ * presets only, unless --include-private. Derived DB fields (modules,
+ * effects, contentHash) are updated via raw SQL only if the repair changes
+ * them (updatedAt untouched).
+ *
+ * The dry run also lists NOTES (values the repair leaves for a human, e.g. a
+ * VOL Volume 50 from the converter's fallback) and REVIEW presets (old
+ * encoder bytes, near-fingerprint or silent blocks) — those are never written.
+ *
+ * Usage (prod: see docs/library-ingest.md for the docker run wrapper):
+ *   tsx scripts/repair-hlx-presets.ts                          # dry run, all presets
+ *   tsx scripts/repair-hlx-presets.ts --apply --backup-dir /abs/dir [--include-private] [--only id1,id2]
+ *   tsx scripts/repair-hlx-presets.ts --restore /abs/dir/manifest.json [--force]
+ *   tsx scripts/repair-hlx-presets.ts --file a.prst … [--out dir]   # local files, no DB/S3
  */
-import { readFileSync } from 'fs';
-import { PRSTDecoder } from '../src/core/PRSTDecoder';
-import { findHlxDamage, type HlxRepair } from '../src/core/hlxDamage';
-import type { GP200Preset } from '../src/core/types';
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'fs';
+import { basename, join } from 'path';
+import { assessHlxPreset, type HlxNote, type HlxRepair } from '../src/core/hlxDamage';
+import {
+  scanPresets,
+  selectForRepair,
+  applyRepairs,
+  restoreFromManifest,
+  backupDirProblem,
+  prismaPresetDb,
+  type PresetRow,
+  type PresetStore,
+  type PresetDb,
+} from './lib/hlxRepairRun';
 
-function decode(buf: Buffer): GP200Preset {
-  return new PRSTDecoder(new Uint8Array(buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength))).decode();
-}
-
-function report(label: string, repairs: HlxRepair[]): void {
-  console.log(`DRY [${label}]`);
-  for (const r of repairs) {
-    console.log(
-      `  block ${r.slotIndex} ${r.module} ${r.effectName}: ${r.param} (slot ${r.idx}) ${r.current} → would set ${r.proposed}`,
-    );
+const args = process.argv.slice(2);
+const flag = (name: string) => args.includes(name);
+function option(name: string): string | undefined {
+  const i = args.indexOf(name);
+  if (i < 0) return undefined;
+  const v = args[i + 1];
+  if (!v || v.startsWith('--')) {
+    console.error(`${name} needs a value`);
+    process.exit(2);
   }
+  return v;
 }
 
-async function scanFiles(paths: string[]): Promise<number> {
+const fmt = (v: number) => (Number.isInteger(v) ? String(v) : v.toPrecision(4));
+
+function printRepairs(repairs: readonly HlxRepair[], notes: readonly HlxNote[] = []): void {
+  for (const r of repairs) {
+    console.log(`    block ${r.slotIndex} ${r.module} ${r.effectName}: ${r.param} [${r.idx}] ${fmt(r.current)} → ${fmt(r.proposed)}`);
+  }
+  for (const n of notes) console.log(`    NOTE block ${n.slotIndex} ${n.module} ${n.effectName}: ${n.message}`);
+}
+
+const toBytes = (buf: Buffer) => new Uint8Array(buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength));
+
+async function runFiles(): Promise<void> {
+  const out = option('--out');
+  const files = args.slice(args.indexOf('--file') + 1).filter((a, i, all) => !a.startsWith('--') && all[i - 1] !== '--out');
   let hits = 0;
-  for (const p of paths) {
-    const repairs = findHlxDamage(decode(readFileSync(p)));
-    if (repairs.length > 0) {
+  if (out) mkdirSync(out, { recursive: true });
+  for (const p of files) {
+    try {
+      const r = assessHlxPreset(toBytes(readFileSync(p)));
+      if (r.status === 'not-old-hlx') continue;
+      if (r.status === 'review') {
+        console.log(`REVIEW (never written) ${p}`);
+        for (const reason of r.reasons) console.log(`    ${reason}`);
+        continue;
+      }
       hits++;
-      report(p, repairs);
+      console.log(`${r.status === 'repair' ? 'WOULD REPAIR' : 'FINGERPRINT, BYTES DIFFER (skip)'} ${p}`);
+      printRepairs(r.repairs, r.notes);
+      if (out && r.status === 'repair') {
+        writeFileSync(join(out, basename(p)), r.output);
+        console.log(`    → ${join(out, basename(p))}`);
+      }
+    } catch (err) {
+      console.warn(`  ! ${p}: ${err instanceof Error ? err.message : String(err)}`);
     }
   }
-  return hits;
+  console.log(`${hits} of ${files.length} file(s) from the old HLX converter.${out ? '' : ' Nothing written.'}`);
 }
 
-async function scanGallery(): Promise<number> {
+async function backends(): Promise<{ store: PresetStore; db: PresetDb; disconnect: () => Promise<void>; prisma: typeof import('../src/lib/prisma').prisma }> {
   // Imported lazily so --file mode needs neither DB nor S3 configuration.
   const { prisma } = await import('../src/lib/prisma');
-  const { downloadPresetBuffer } = await import('../src/lib/storage');
-  const rows = await prisma.preset.findMany({
-    where: { public: true },
-    select: {
-      name: true,
-      presetKey: true,
-      shareToken: true,
-      downloadCount: true,
-      user: { select: { username: true } },
+  const { downloadPresetBuffer, uploadPreset } = await import('../src/lib/storage');
+  return {
+    prisma,
+    store: {
+      download: async (key) => toBytes(await downloadPresetBuffer(key)),
+      upload: (key, bytes) => uploadPreset(key, Buffer.from(bytes)),
     },
-    orderBy: { createdAt: 'desc' },
-  });
-  console.log(`Scanning ${rows.length} public presets (read-only)…`);
-  let hits = 0;
-  let failed = 0;
-  for (const row of rows) {
-    try {
-      const repairs = findHlxDamage(decode(await downloadPresetBuffer(row.presetKey)));
-      if (repairs.length === 0) continue;
-      hits++;
-      report(`${row.user.username}/${row.name} · ${row.downloadCount} downloads · share ${row.shareToken}`, repairs);
-    } catch (err) {
-      failed++;
-      console.warn(`  skip ${row.name}: ${err instanceof Error ? err.message : String(err)}`);
+    db: prismaPresetDb(prisma),
+    disconnect: () => prisma.$disconnect(),
+  };
+}
+
+function readMountinfo(): string | null {
+  const p = '/proc/self/mountinfo';
+  return existsSync(p) ? readFileSync(p, 'utf8') : null;
+}
+
+async function runRestore(manifestPath: string): Promise<void> {
+  const { store, db, disconnect } = await backends();
+  try {
+    console.log(`Restoring from ${manifestPath}${flag('--force') ? ' (--force)' : ''}`);
+    const report = await restoreFromManifest(manifestPath, { store, db, log: console.log, force: flag('--force') });
+    const counts = report.reduce<Record<string, number>>((acc, r) => ({ ...acc, [r.status]: (acc[r.status] ?? 0) + 1 }), {});
+    console.log(`\nRestore summary: ${JSON.stringify(counts)}`);
+    if (report.some((r) => !['restored', 'already-original', 'not-repaired'].includes(r.status))) process.exitCode = 1;
+  } finally {
+    await disconnect();
+  }
+}
+
+async function runGallery(): Promise<void> {
+  const apply = flag('--apply');
+  const includePrivate = flag('--include-private');
+  const only = option('--only')?.split(',').map((s) => s.trim()).filter(Boolean);
+  const backupRoot = option('--backup-dir');
+  if (apply) {
+    // fail before touching DB/S3: a backup that dies with the container is no backup
+    const problem = backupRoot === undefined
+      ? '--apply needs --backup-dir <absolute path on a host mount>'
+      : backupDirProblem(backupRoot, flag('--allow-ephemeral-backup') ? null : readMountinfo());
+    if (problem) {
+      console.error(problem);
+      process.exit(2);
     }
   }
-  if (failed > 0) console.log(`${failed} presets could not be read`);
-  await prisma.$disconnect();
-  return hits;
+  const { store, db, disconnect, prisma } = await backends();
+  try {
+    const dbRows = await prisma.preset.findMany({
+      select: {
+        id: true, name: true, presetKey: true, public: true, shareToken: true, downloadCount: true,
+        modules: true, effects: true, contentHash: true, user: { select: { username: true } },
+      },
+      orderBy: { createdAt: 'asc' },
+    });
+    const rows: PresetRow[] = dbRows.map(({ user, ...r }) => ({ ...r, owner: user.username }));
+    console.log(`Scanning ${rows.length} presets (public + private, read-only)…`);
+    const scan = await scanPresets(rows, store, console.log);
+    const { selected, reportOnly } = selectForRepair(scan.candidates, { includePrivate, only });
+
+    for (const c of scan.candidates) {
+      const tag = selected.includes(c) ? (apply ? 'REPAIR' : 'WOULD REPAIR') : reportOnly.includes(c) ? 'REPORT ONLY (private)' : 'NOT SELECTED (--only)';
+      const r = c.row;
+      console.log(`\n${tag} ${r.owner}/${r.name} · ${r.public ? 'public' : 'private'} · id ${r.id} · share ${r.shareToken} · ${r.downloadCount} downloads`);
+      printRepairs(c.assessment.repairs, c.assessment.notes);
+    }
+    for (const m of scan.mismatches) {
+      console.log(`\nSKIP (fingerprint, but not the old encoder's bytes) ${m.row.owner}/${m.row.name} · id ${m.row.id}`);
+      printRepairs(m.assessment.repairs);
+    }
+    for (const v of scan.review) {
+      console.log(`\nREVIEW (never written) ${v.row.owner}/${v.row.name} · ${v.row.public ? 'public' : 'private'} · id ${v.row.id} · share ${v.row.shareToken}`);
+      for (const reason of v.reasons) console.log(`    ${reason}`);
+    }
+
+    console.log('\n── Summary ──');
+    console.log(`Scanned: ${scan.scanned} · unreadable: ${scan.failed.length}`);
+    console.log(`Old HLX converter presets: ${scan.candidates.length} (public ${scan.candidates.filter((c) => c.row.public).length}, private ${scan.candidates.filter((c) => !c.row.public).length})`);
+    console.log(`Selected for repair: ${selected.length}${reportOnly.length ? ` · private, report only: ${reportOnly.length} (--include-private)` : ''}`);
+    if (scan.mismatches.length) console.log(`Fingerprint without old encoder bytes (never written): ${scan.mismatches.length}`);
+    if (scan.review.length) console.log(`Review only (old encoder bytes, near-fingerprint or silent block; never written): ${scan.review.length}`);
+    const noted = scan.candidates.filter((c) => c.assessment.notes.length > 0).length;
+    if (noted) console.log(`Presets with NOTES to check by hand: ${noted}`);
+    if (selected.length) console.log(`Ids: ${selected.map((c) => c.row.id).join(' ')}`);
+
+    if (!apply) {
+      console.log('DRY RUN — nothing was written. Re-run with --apply --backup-dir <absolute dir> to back up and repair.');
+      return;
+    }
+    if (selected.length === 0) {
+      console.log('Nothing to repair.');
+      return;
+    }
+    const backupDir = join(backupRoot!, `hlx-repair-${new Date().toISOString().replace(/[:.]/g, '-')}`);
+    console.log(`\nBackups + manifest go to ${backupDir} (check that it exists on the host before trusting the restore).`);
+    const manifest = await applyRepairs(selected, { store, db, backupDir, log: console.log, includePrivate });
+    const counts = manifest.entries.reduce<Record<string, number>>((acc, e) => ({ ...acc, [e.status]: (acc[e.status] ?? 0) + 1 }), {});
+    console.log(`\nApply summary: ${JSON.stringify(counts)}`);
+    console.log(`Undo: tsx scripts/repair-hlx-presets.ts --restore ${join(backupDir, 'manifest.json')}`);
+    if (manifest.entries.some((e) => e.status !== 'repaired')) process.exitCode = 1;
+  } finally {
+    await disconnect();
+  }
 }
 
 async function main() {
-  const fileIdx = process.argv.indexOf('--file');
-  const hits = fileIdx >= 0
-    ? await scanFiles(process.argv.slice(fileIdx + 1))
-    : await scanGallery();
-  console.log(`${hits} preset(s) with HLX-converter damage. DRY RUN — nothing was written.`);
+  if (flag('--apply') && flag('--restore')) {
+    console.error('Pass either --apply or --restore, not both.');
+    process.exit(2);
+  }
+  if (flag('--file')) return runFiles();
+  const manifest = option('--restore');
+  if (manifest) return runRestore(manifest);
+  return runGallery();
 }
 
 main().catch((err) => {

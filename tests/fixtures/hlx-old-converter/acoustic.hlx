@@ -1,0 +1,7 @@
+{"schema":"L6Preset","data":{"meta":{"name":"Acoustic Test","author":"fixture"},"tone":{"dsp0":{
+"block0":{"@model":"HD2_CompressorRedSqueeze","@type":0,"@position":0,"@enabled":true,"Ratio":0,"Level":0.6},
+"block1":{"@model":"HD2_EQParametric","@type":0,"@position":1,"@enabled":true,"Level":1.0},
+"block2":{"@model":"HD2_ChorusPlastiChorus","@type":0,"@position":2,"@enabled":true,"Depth":0.5,"Rate":0.2,"Mix":1.0},
+"block3":{"@model":"HD2_DelaySimpleDelay","@type":7,"@position":3,"@enabled":false,"Mix":0.2,"Time":0.4,"Feedback":0.3},
+"block4":{"@model":"HD2_ReverbSpring","@type":7,"@position":4,"@enabled":true,"Mix":0.3,"Decay":0.5}
+}}}}
