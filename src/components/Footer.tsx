@@ -1,6 +1,7 @@
 import { useTranslations } from 'next-intl';
 import { Link } from '@/i18n/routing';
 import { BUY_ME_A_COFFEE_URL, PAYPAL_ME_URL, EXTERNAL_LINK_ATTRS } from '@/lib/externalLinks';
+import { trackAttrs } from '@/lib/analytics';
 
 export function Footer() {
   const t = useTranslations('footer');
@@ -21,6 +22,7 @@ export function Footer() {
           href={BUY_ME_A_COFFEE_URL}
           {...EXTERNAL_LINK_ATTRS}
           data-testid="footer-support-cta"
+          {...trackAttrs('Support', 'BuyMeACoffee', 'footer')}
           className="inline-flex items-center gap-2 font-mono-display text-sm font-bold px-5 py-2 rounded transition-all bg-[rgba(255,221,51,0.08)] hover:bg-[rgba(255,221,51,0.2)] hover:shadow-[0_0_12px_rgba(255,221,51,0.4)]"
           style={{
             border: '1px solid rgba(255,221,51,0.4)',
@@ -36,6 +38,7 @@ export function Footer() {
           href={PAYPAL_ME_URL}
           {...EXTERNAL_LINK_ATTRS}
           data-testid="footer-paypal-cta"
+          {...trackAttrs('Support', 'PayPal', 'footer')}
           className="inline-flex items-center gap-2 font-mono-display text-sm font-bold px-5 py-2 rounded transition-all bg-[rgba(0,156,222,0.08)] hover:bg-[rgba(0,156,222,0.2)] hover:shadow-[0_0_12px_rgba(0,156,222,0.4)]"
           style={{
             border: '1px solid rgba(0,156,222,0.4)',

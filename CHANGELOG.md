@@ -18,6 +18,7 @@
 
 ### Betrieb
 - **Werkzeug für stumme HLX-Importe.** Ein Wartungsskript findet Presets, die der alte HLX-Konverter erzeugt hat, und kann ihnen hörbare Werte geben: Cab mit gültigem Low/High Cut und Lautstärke aus dem Helix-Level, EQ, Kompressor und Volume-Block nicht mehr auf Lautstärke 0, leere ausgeschaltete Blöcke mit den Standardwerten des Effekts. Reparierte Dateien bekommen wie jeder neue HLX-Import die Werksbelegung des Expression-Pedals (EXP 1 steuert die Lautstärke). Vom Gerät gespeicherte Presets erkennt es nicht als Treffer und lässt sie unverändert. Sechs öffentliche Galerie-Presets aus alten HLX-Importen sind damit repariert, die Originale gesichert. Private Presets werden nur auf Wunsch repariert.
+- **Statistik zählt Galerie-Downloads und Spenden-Klicks.** Der Download-Button auf den Galerie-Karten wurde bisher nicht gezählt, nur der auf der Share-Seite. Jetzt melden beide Buttons und die Liste „Meine Presets“ einen anonymen Download-Zähler mit der Quelle (Galerie, Share-Seite, Liste). Klicks auf PayPal und „Buy me a guitar“ zählen jetzt getrennt nach Ort (Kopfzeile, Handy-Leiste, Footer, Startseite). Es bleibt cookielos und ohne personenbezogene Daten.
 
 ### Hinweis
 - **SnapTone-Presets brauchen eigene Captures.** Editor und Share-Seite zeigen einen Hinweis, wenn ein Preset SnapTone-Blöcke nutzt. Diese spielen die Capture, die im jeweiligen Slot des eigenen GP-200 liegt. Ist der Slot leer, bleibt der Block womöglich stumm.

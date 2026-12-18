@@ -16,6 +16,7 @@ import { slugifyAmpName } from '@/core/ampCategories';
 import { Link } from '@/i18n/routing';
 import { buildAlternates, localeUrl } from '@/lib/hreflang';
 import { serializeJsonLd } from '@/lib/jsonLd';
+import { trackAttrs } from '@/lib/analytics';
 import { buildShareMeta } from '@/lib/presetMeta';
 import type { Locale } from '@/i18n/locales';
 
@@ -353,6 +354,7 @@ export default async function SharePage({ params }: Props) {
         <a
           href={`/api/share/${token}/download`}
           data-testid="share-download-button"
+          {...trackAttrs('Preset', 'Download', 'share')}
           className="matomo_download inline-block font-mono-display text-sm font-bold tracking-wider uppercase px-8 py-3 rounded-lg transition-all duration-150 bg-[var(--glow-amber)] text-[var(--accent-amber)] border border-[var(--accent-amber)] [box-shadow:0_0_12px_var(--glow-amber)] hover:!bg-[var(--accent-amber)] hover:!text-[var(--bg-primary)] hover:[box-shadow:0_0_20px_var(--glow-amber)]"
         >
           {t('download')}

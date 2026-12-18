@@ -24,7 +24,14 @@ function push(command: MatomoCommand): void {
   window._paq.push(command);
 }
 
-export type AnalyticsCategory = 'Editor' | 'Device' | 'Preset' | 'Account' | 'Feedback' | 'Announcement';
+export type AnalyticsCategory =
+  | 'Editor'
+  | 'Device'
+  | 'Preset'
+  | 'Account'
+  | 'Feedback'
+  | 'Announcement'
+  | 'Support';
 
 export function trackEvent(category: AnalyticsCategory, action: string, name?: string): void {
   push(name === undefined ? ['trackEvent', category, action] : ['trackEvent', category, action, name]);
@@ -41,4 +48,27 @@ export function trackPageView(url: string, title: string, referrer: string): voi
   push(['trackPageView']);
   // Make the link/download tracker pick up links rendered by the new page.
   push(['enableLinkTracking']);
+}
+
+/**
+ * Data attributes that make a link report an event when it is clicked.
+ * Works in Server Components too: <AnalyticsClickTracker /> in the layout
+ * listens for clicks on the whole document and reads these attributes.
+ */
+export function trackAttrs(category: AnalyticsCategory, action: string, name?: string): Record<string, string> {
+  const attrs: Record<string, string> = {
+    'data-track-category': category,
+    'data-track-action': action,
+  };
+  if (name !== undefined) attrs['data-track-name'] = name;
+  return attrs;
+}
+
+/** Send the event declared by `trackAttrs()` on the element at or above `target`, if any. */
+export function trackClickTarget(target: EventTarget | null): void {
+  if (!(target instanceof Element)) return;
+  const el = target.closest<HTMLElement>('[data-track-category][data-track-action]');
+  if (!el) return;
+  const { trackCategory, trackAction, trackName } = el.dataset;
+  trackEvent(trackCategory as AnalyticsCategory, trackAction as string, trackName);
 }

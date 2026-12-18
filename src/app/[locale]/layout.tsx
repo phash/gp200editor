@@ -9,6 +9,7 @@ import '../globals.css'; // globals.css stays in src/app/, so relative path goes
 import { Footer } from '@/components/Footer';
 import { Navbar } from '@/components/Navbar';
 import { MatomoRouteTracker } from '@/components/MatomoRouteTracker';
+import { AnalyticsClickTracker } from '@/components/AnalyticsClickTracker';
 import { WhatsNewDialog } from '@/components/WhatsNewDialog';
 import { ClientProviders } from './ClientProviders';
 import { buildAlternates, localeUrl, BASE_URL, type Locale } from '@/lib/hreflang';
@@ -119,6 +120,7 @@ export default async function LocaleLayout({ children, params }: Props) {
             <Footer />
           </ClientProviders>
           <MatomoRouteTracker />
+          <AnalyticsClickTracker />
           {/* Client-only announcement; renders nothing on the server. */}
           <WhatsNewDialog />
         </NextIntlClientProvider>

@@ -7,6 +7,7 @@ import { MODULE_COLORS, getEffectsByModule } from '@/core/effectNames';
 import { RateableGuitarRating } from '@/components/RateableGuitarRating';
 import { AdminActions } from '@/components/AdminActions';
 import { AudioPlayer } from '@/components/audio/AudioPlayer';
+import { trackAttrs } from '@/lib/analytics';
 
 type GalleryPreset = {
   id: string;
@@ -388,7 +389,8 @@ export function GalleryClient() {
                     </Link>
                     <a
                       href={`/api/share/${preset.shareToken}/download`}
-                      className="font-mono-display text-[10px] font-bold tracking-wider uppercase px-3 py-1 rounded transition-all duration-150 hover:!bg-[var(--accent-amber)] hover:!text-[var(--bg-primary)]"
+                      {...trackAttrs('Preset', 'Download', 'gallery')}
+                      className="matomo_download font-mono-display text-[10px] font-bold tracking-wider uppercase px-3 py-1 rounded transition-all duration-150 hover:!bg-[var(--accent-amber)] hover:!text-[var(--bg-primary)]"
                       style={{
                         border: '1px solid var(--accent-amber)',
                         color: 'var(--accent-amber)',
