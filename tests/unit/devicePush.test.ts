@@ -297,4 +297,37 @@ describe('writePresetToDeviceSlot', () => {
     expect(seen).toContain('configuring');
     expect(seen).toContain('finalizing');
   });
+
+  // The status bar turns green on 'done'. For a slot write that must mean
+  // "saved", not "blocks sent, commit still pending (and still abortable)".
+  it("reports 'done' only after the save-commit went out, exactly once", async () => {
+    const { events, sender, sleep } = makeSlotRecorder();
+    await writePresetToDeviceSlot(namedPreset(), 0, sender, {
+      sleep,
+      onProgress: (p) => events.push(`progress:${p.phase}`),
+    });
+    const doneIdx = events.indexOf('progress:done');
+    const commitIdx = events.findIndex((e) => e.startsWith('commit:'));
+    expect(events.filter((e) => e === 'progress:done')).toHaveLength(1);
+    expect(commitIdx).toBeGreaterThanOrEqual(0);
+    expect(doneIdx).toBeGreaterThan(commitIdx);
+  });
+
+  it("never reports 'done' when aborted between the push and the save-commit", async () => {
+    const { events, sender } = makeSlotRecorder();
+    const ac = new AbortController();
+    const seen: string[] = [];
+    // Abort on the first sleep after the routing/author messages (pre-commit settle).
+    const sleep = async () => {
+      if (events.some((e) => e.startsWith('author:'))) ac.abort();
+    };
+    const committed = await writePresetToDeviceSlot(namedPreset(), 0, sender, {
+      sleep,
+      signal: ac.signal,
+      onProgress: (p) => seen.push(p.phase),
+    });
+    expect(committed).toBe(false);
+    expect(events.some((e) => e.startsWith('commit:'))).toBe(false);
+    expect(seen).not.toContain('done');
+  });
 });

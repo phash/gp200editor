@@ -188,7 +188,14 @@ export async function writePresetToDeviceSlot(
   await sleep(options.slotSelectSettleMs ?? 200);
   if (signal?.aborted) return false;
 
-  await pushPresetToDevice(preset, sender, options);
+  // The push's own 'done' means "blocks sent"; for a slot write the job is
+  // only done once the save-commit is out (it can still be aborted before),
+  // so hold 'done' back and report it after the commit.
+  const { onProgress } = options;
+  await pushPresetToDevice(preset, sender, {
+    ...options,
+    onProgress: (p) => { if (p.phase !== 'done') onProgress?.(p); },
+  });
   if (signal?.aborted) return false;
 
   // Routing + author were the last messages of the push; give the device a
@@ -198,5 +205,7 @@ export async function writePresetToDeviceSlot(
 
   sender.sendSaveCommit(preset.patchName, slot);
   await sleep(options.postCommitSettleMs ?? 300);
+  const total = preset.effects.length * 2;
+  onProgress?.({ completed: total, total, phase: 'done' });
   return true;
 }

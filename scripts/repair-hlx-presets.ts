@@ -1,8 +1,10 @@
 #!/usr/bin/env tsx
 /**
  * DRY RUN ONLY — lists gallery presets carrying the parameter damage of the
- * old HLX converter (CAB High/Low Cut 0 Hz, EQ volume 0, COMP volume 0 in
- * enabled blocks; see src/core/hlxDamage.ts) and what a repair would change.
+ * old HLX converter (knobs outside their range, the CAB low/high-cut values in
+ * the Volume/hidden slots with 0 Hz cuts, Guitar EQ bands at +50 with volume
+ * 0, COMP volume holding the ratio; enabled blocks only — see
+ * src/core/hlxDamage.ts) and what a repair would change.
  *
  * This script never writes: no DB update, no S3 upload, no counter change
  * (downloadPresetBuffer reads the object directly, it does not go through the

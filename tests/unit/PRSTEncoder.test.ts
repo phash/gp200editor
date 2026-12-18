@@ -4,6 +4,7 @@ import { join } from 'path';
 import { PRSTEncoder } from '@/core/PRSTEncoder';
 import { PRSTDecoder, PRST_MAGIC } from '@/core/PRSTDecoder';
 import type { GP200Preset } from '@/core/types';
+import { SysExCodec } from '@/core/SysExCodec';
 
 function loadRealFixture(name: string): Uint8Array | null {
   const p = join(process.cwd(), 'planung', name);
@@ -243,10 +244,22 @@ describe('PRSTEncoder without rawSource writes device-like structure', () => {
   });
 
   it('is stable across decode → encode → decode', () => {
+    // Both encodes run WITHOUT rawSource — otherwise the second one would
+    // just copy the first one's bytes back and could never fail.
     const once = synthetic();
     const decoded = new PRSTDecoder(once).decode();
-    const twice = new Uint8Array(new PRSTEncoder().encode(decoded));
+    const twice = new Uint8Array(new PRSTEncoder().encode({ ...decoded, rawSource: undefined }));
+    // 0x1C (timestamp) lies before 0x30 and is excluded.
     expect(Array.from(twice.subarray(0x30, 0x4C6))).toEqual(Array.from(once.subarray(0x30, 0x4C6)));
+  });
+
+  it('does not overwrite the last VOL params (0x3B0-0x3B7 belong to block 10)', () => {
+    const preset = new PRSTDecoder(deviceFile()).decode();
+    const effects = preset.effects.map((e) =>
+      e.slotIndex === 10 ? { ...e, params: e.params.map((v, i) => (i >= 13 ? 1.5 : v)) } : e);
+    const bytes = new Uint8Array(new PRSTEncoder().encode({ ...preset, effects, rawSource: undefined }));
+    const vol = new PRSTDecoder(bytes).decode().effects.find((e) => e.slotIndex === 10)!;
+    expect(vol.params.slice(13)).toEqual([1.5, 1.5]);
   });
 
   it('keeps a rawSource-based encode byte-exact (controller region untouched)', () => {
@@ -264,5 +277,52 @@ describe('PRSTEncoder without rawSource writes device-like structure', () => {
     expect([bytes[0xA0], bytes[0xA2], bytes[0xA6], bytes[0xA7]]).toEqual([0x14, 0x44, 0x0F, 0x00]);
     expect(Array.from(bytes.subarray(0x3B0, 0x4C6))).toEqual(Array.from(deviceFile().subarray(0x3B0, 0x4C6)));
     expect(new PRSTDecoder(bytes).decode().patchName).toBe(preset.patchName);
+  });
+});
+
+// A preset pulled from the device (parseReadChunks) has no .prst to start
+// from, but the 1176-byte dump carries the slot's real controller/EXP
+// assignments (dump[912..] = .prst[0x3B8..]; checked against 204 captured
+// dumps). Saving such a preset must keep them, not claim the factory default.
+describe('pulled preset keeps the device controller/EXP assignments', () => {
+  const deviceFile = (): Uint8Array =>
+    new Uint8Array(readFileSync(join(process.cwd(), 'prst', "63-D It's GP-200.prst")));
+
+  // Device dump layout = .prst shifted by 40 bytes (name at 28, blocks at 120).
+  function dumpFromFile(): Uint8Array {
+    const dump = new Uint8Array(1176);
+    dump.set(deviceFile().subarray(40, 40 + 1176));
+    return dump;
+  }
+
+  it('maps the dump trailer into 0x3B8.. so EXP 1 → AMP survives an encode', () => {
+    const dump = dumpFromFile();
+    dump[912 + 5] = 3;      // EXP entry 0: block 10 (VOL) → 3 (AMP)
+    dump[912 + 6] = 2;      //              param 0 → 2
+    dump[1080 + 6] = 0x19;  // volatile bytes the device leaves in the indexed entries
+    dump[1080 + 7] = 0x37;
+    const pulled = SysExCodec.parsePresetFromDecoded(dump);
+    expect(pulled.rawSource).toBeUndefined();
+
+    const bytes = new Uint8Array(new PRSTEncoder().encode(pulled));
+    expect(bytes[0x3BD]).toBe(3);
+    expect(bytes[0x3BE]).toBe(2);
+    // EXP + switch entries (0x3B8..0x45F) come from the device …
+    expect(Array.from(bytes.subarray(0x3B8, 0x460))).toEqual(Array.from(dump.subarray(912, 1080)));
+    // … the indexed entries and the tail keep the clean file layout
+    expect(Array.from(bytes.subarray(0x460, 0x4C6))).toEqual(Array.from(deviceFile().subarray(0x460, 0x4C6)));
+  });
+
+  it('falls back to the default assignment when the dump trailer is not the known layout', () => {
+    const dump = dumpFromFile();
+    dump.fill(0, 912);
+    const bytes = new Uint8Array(new PRSTEncoder().encode(SysExCodec.parsePresetFromDecoded(dump)));
+    expect(Array.from(bytes.subarray(0x3B8, 0x4C6))).toEqual(Array.from(deviceFile().subarray(0x3B8, 0x4C6)));
+  });
+
+  it('a short dump (no trailer) also gets the default assignment', () => {
+    const dump = dumpFromFile().subarray(0, 912);
+    const bytes = new Uint8Array(new PRSTEncoder().encode(SysExCodec.parsePresetFromDecoded(dump)));
+    expect(bytes[0x3BD]).toBe(10);
   });
 });

@@ -27,6 +27,12 @@ export const GP200PresetSchema = z.object({
    * import, tests); the encoder then builds a buffer from scratch.
    */
   rawSource: z.instanceof(Uint8Array).optional(),
+  /**
+   * Controller/EXP region (.prst 0x3B8–0x4C5) for presets without a
+   * rawSource, taken from the device dump when the preset was pulled from
+   * the GP-200. Absent → the encoder writes the default assignment.
+   */
+  controllerRegion: z.instanceof(Uint8Array).optional(),
 });
 
 export type EffectSlot = z.infer<typeof EffectSlotSchema>;

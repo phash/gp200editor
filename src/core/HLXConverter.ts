@@ -27,7 +27,7 @@ const MODULE_DEFAULTS: Record<string, number> = {
 };
 
 // ── HLX model → GP-200 module classification ──────────────────────────
-interface HLXBlock {
+export interface HLXBlock {
   '@model': string;
   '@type': number;
   '@position': number;
@@ -150,16 +150,24 @@ function scaled(v: number | undefined, lo: number, hi: number): number | undefin
 }
 
 /**
- * Helix output level → GP-200 volume knob. Values in (0, 1] are a normalised
- * knob; anything else is dB around the GP-200 default as unity (±20 dB spans
- * the knob). Exactly 0 is ambiguous (0 dB = unity vs. a knob at zero) — it is
- * read as unity, because a silent block is the worse failure.
+ * Helix output level → GP-200 volume knob, as dB around the GP-200 default as
+ * unity (±20 dB spans the knob). For blocks whose Level may also be a
+ * normalised knob (drives, comps, …) values in (0, 1] are read as that knob;
+ * Cab and EQ levels are always dB, so +1.0 dB stays near unity there instead
+ * of becoming full scale. Exactly 0 is ambiguous (0 dB = unity vs. a knob at
+ * zero) — it is read as unity, because a silent block is the worse failure.
  */
-function level(v: number | undefined, unity: number): number | undefined {
+function level(v: number | undefined, unity: number, alwaysDb: boolean): number | undefined {
   if (v === undefined) return undefined;
-  if (v > 0 && v <= 1) return v * 100;
+  if (!alwaysDb && v > 0 && v <= 1) return v * 100;
   return unity + v * 2.5;
 }
+
+/** Helix modules whose "Level" is always in dB. */
+const DB_LEVEL_MODULES: ReadonlySet<GP200Module> = new Set<GP200Module>(['CAB', 'EQ']);
+
+/** GP-200 cut knobs in Hz (CAB 19..2000 / 2000..20001); 0..100 cut knobs are not Hz. */
+const isHzKnob = (def: EffectParam) => def.type === 'knob' && def.max >= 1000;
 
 /** Seconds (Helix) or already-ms values → ms. */
 function ms(v: number | undefined): number | undefined {
@@ -167,7 +175,8 @@ function ms(v: number | undefined): number | undefined {
   return v <= 10 ? v * 1000 : v;
 }
 
-function hlxValueFor(def: EffectParam, block: HLXBlock, module: GP200Module): number | undefined {
+/** Exported for tests only. */
+export function hlxValueFor(def: EffectParam, block: HLXBlock, module: GP200Module): number | undefined {
   switch (def.name.trim().toLowerCase()) {
     case 'gain':
     case 'drive':
@@ -196,7 +205,7 @@ function hlxValueFor(def: EffectParam, block: HLXBlock, module: GP200Module): nu
     case 'output':
       return module === 'AMP'
         ? unit(num(block, 'ChVol', 'Master'))
-        : level(num(block, 'Level', 'Volume'), def.default);
+        : level(num(block, 'Level', 'Volume'), def.default, DB_LEVEL_MODULES.has(module));
     case 'mix':
       return unit(num(block, 'Mix'));
     case 'feedback':
@@ -218,9 +227,9 @@ function hlxValueFor(def: EffectParam, block: HLXBlock, module: GP200Module): nu
     case 'ratio':
       return scaled(num(block, 'Ratio'), 1, 20);
     case 'low cut':
-      return num(block, 'LowCut');
+      return isHzKnob(def) ? num(block, 'LowCut') : undefined;
     case 'high cut':
-      return num(block, 'HighCut');
+      return isHzKnob(def) ? num(block, 'HighCut') : undefined;
     default:
       return undefined;
   }

@@ -203,7 +203,8 @@
     "audioSnippet": "Snippet audio (opzionale)",
     "audioHint": "MP3 o M4A, max 30 s e 2 MB. Si può aggiungere/modificare dopo nella pagina di condivisione.",
     "audioFailedRetryOnSharePage": "Preset salvato, ma l'audio non è stato caricato. Riprova nella pagina di condivisione.",
-    "mobileNotice": "L'editor funziona meglio su desktop o tablet grande: trascinare per riordinare e i cursori fini sono difficili su piccoli schermi touch."
+    "mobileNotice": "L'editor funziona meglio su desktop o tablet grande: trascinare per riordinare e i cursori fini sono difficili su piccoli schermi touch.",
+    "slotWriteAborted": "Non salvato: la scrittura su {slots} è stata annullata. Lo slot mantiene il preset precedente."
   },
   "editorAbout": {
     "metaTitle": "Editor GP-200 – editor gratuito di preset Valeton GP200 | Preset Forge",
@@ -389,7 +390,8 @@
     "confirmSave": "Salva",
     "cancelSave": "Annulla",
     "pushing": "Invio al dispositivo…",
-    "pushDone": "Inviato al dispositivo"
+    "pushDone": "Inviato al dispositivo",
+    "cancelSlotWrite": "Annulla scrittura"
   },
   "help": {
     "title": "Aiuto",

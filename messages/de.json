@@ -203,7 +203,8 @@
     "audioSnippet": "Audio-Schnipsel (optional)",
     "audioHint": "MP3 oder M4A, max 30 s und 2 MB. Kann später auf der Share-Seite bearbeitet werden.",
     "audioFailedRetryOnSharePage": "Preset gespeichert, aber Audio-Upload fehlgeschlagen. Auf der Share-Seite erneut versuchen.",
-    "mobileNotice": "Der Editor funktioniert am besten auf Desktop oder großem Tablet — Drag-and-drop und die feinen Regler sind auf kleinen Touchscreens schwierig zu bedienen."
+    "mobileNotice": "Der Editor funktioniert am besten auf Desktop oder großem Tablet — Drag-and-drop und die feinen Regler sind auf kleinen Touchscreens schwierig zu bedienen.",
+    "slotWriteAborted": "Nicht gespeichert: Das Schreiben auf {slots} wurde abgebrochen. Der Slot behält sein bisheriges Preset."
   },
   "editorAbout": {
     "metaTitle": "GP-200 Editor – kostenloser Valeton GP200 Preset-Editor | Preset Forge",
@@ -389,7 +390,8 @@
     "confirmSave": "Speichern",
     "cancelSave": "Abbrechen",
     "pushing": "Sende an Gerät…",
-    "pushDone": "An Gerät gesendet"
+    "pushDone": "An Gerät gesendet",
+    "cancelSlotWrite": "Schreiben abbrechen"
   },
   "help": {
     "title": "Hilfe",

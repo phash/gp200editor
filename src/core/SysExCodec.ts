@@ -1,5 +1,6 @@
 import type { GP200Preset } from './types';
 import { GP200PresetSchema } from './types';
+import { controllerRegionFromDump } from './prstControllerDefaults';
 
 export const SysExCodec = {
   /**
@@ -162,7 +163,10 @@ export const SysExCodec = {
       effects.push({ slotIndex, enabled, effectId, params });
     }
 
-    return GP200PresetSchema.parse({ version: '1', patchName, author: author || undefined, effects, fxLoopSend, fxLoopReturn, checksum: 0 });
+    // The dump's trailer holds the slot's real controller/EXP assignments.
+    const controllerRegion = controllerRegionFromDump(decoded);
+
+    return GP200PresetSchema.parse({ version: '1', patchName, author: author || undefined, effects, fxLoopSend, fxLoopReturn, checksum: 0, controllerRegion });
   },
 
   parseReadChunks(chunks: Uint8Array[]): GP200Preset {

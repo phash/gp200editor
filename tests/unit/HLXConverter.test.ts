@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { readFileSync, existsSync } from 'fs';
 import { join } from 'path';
-import { convertHLX } from '@/core/HLXConverter';
+import { convertHLX, hlxValueFor } from '@/core/HLXConverter';
 import { PRSTEncoder } from '@/core/PRSTEncoder';
 import { PRSTDecoder } from '@/core/PRSTDecoder';
 import { GP200PresetSchema } from '@/core/types';
@@ -325,6 +325,32 @@ describe('HLXConverter parameter mapping (silent-presets)', () => {
     expect(comp.params[vol.idx]).toBe(vol.default);
     expect(comp.params[vol.idx]).toBeGreaterThan(0);
     expectAllParamsInRange(comp.effectId, comp.params);
+  });
+
+  // Helix Low/High Cut are Hz. Only Hz-scaled GP-200 knobs (the CAB cuts,
+  // 19..2000 / 2000..20001) may take them; a 0..100 "High Cut" knob such as
+  // PRE Saturate's would otherwise be clamped to its maximum.
+  it('Hz cut values only reach Hz-scaled knobs (a 0..100 High Cut keeps its default)', () => {
+    // PRE Saturate is the only factory effect with a 0..100 "High Cut" knob.
+    // The classifier never routes a Helix block to it today ("saturate"
+    // contains "rat" → DST), so check the value mapping directly.
+    const saturate = 0x01000033;
+    const hc = paramByName(saturate, 'High Cut');
+    expect(hlxValueFor(hc, { '@model': 'x', '@type': 0, '@position': 0, '@enabled': true, HighCut: 8000 }, 'PRE')).toBeUndefined();
+    const cabHc = paramByName(0x0A000000, 'High Cut');
+    expect(hlxValueFor(cabHc, { '@model': 'x', '@type': 2, '@position': 0, '@enabled': true, HighCut: 8000 }, 'CAB')).toBe(8000);
+  });
+
+  // Cab and EQ "Level" in Helix is dB (e.g. +1.0 dB). Reading values in
+  // (0, 1] as a normalised knob turned +1 dB into a full-scale volume of 100.
+  it('CAB/EQ level is always dB: +1 dB stays near unity, not 100', () => {
+    const cab = convertHLX(hlxWith({ '@model': 'HD2_Cab4x12Greenback25', '@type': 2, Level: 1 })).effects[5];
+    const cabVol = paramByName(cab.effectId, 'Volume');
+    expect(cab.params[cabVol.idx]).toBe(Math.round(cabVol.default + 2.5));
+
+    const eq = convertHLX(hlxWith({ '@model': 'HD2_EQGraphic10Band', '@type': 0, Level: 1 })).effects[6];
+    const eqVol = paramByName(eq.effectId, 'Volume');
+    expect(eq.params[eqVol.idx]).toBe(Math.round(eqVol.default + 2.5));
   });
 
   it('AMP: Helix tone stack maps by name to the AMP knobs', () => {

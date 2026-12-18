@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { render, screen, fireEvent } from '@testing-library/react';
 import { DeviceStatusBar } from '@/components/DeviceStatusBar';
 import type { UseMidiDeviceReturn } from '@/hooks/useMidiDevice';
 import type { PushProgress } from '@/core/devicePush';
@@ -54,5 +54,63 @@ describe('DeviceStatusBar push indicator', () => {
     wrap({ completed: 22, total: 22, phase: 'done' });
     const el = screen.getByTestId('push-progress');
     expect(el.textContent).toContain('Sent to device');
+  });
+});
+
+// A slot write (Push to slot / bank save) takes ~19 s per slot with the #80
+// timing. While it runs, the editing buffer holds a half-written preset:
+// "Save to active slot" would commit it, Pull/Push would start name reads
+// that interleave with the write. The bar must lock those actions and offer
+// a cancel instead.
+describe('DeviceStatusBar during a slot write', () => {
+  function wrapBusy(props: { onSave: () => Promise<void>; onPull: () => void; onPush: () => void; onCancel: () => void }) {
+    return render(
+      <NextIntlClientProvider locale="en" messages={messages}>
+        <DeviceStatusBar
+          midiDevice={connectedDevice()}
+          currentPresetName="Test"
+          hasPreset
+          onPullRequest={props.onPull}
+          onPushRequest={props.onPush}
+          onSaveToActiveSlot={props.onSave}
+          pushProgress={{ completed: 3, total: 22, phase: 'configuring' }}
+          slotWriteBusy
+          onCancelSlotWrite={props.onCancel}
+        />
+      </NextIntlClientProvider>,
+    );
+  }
+
+  it('disables Load, Save and Save-to-slot so nothing commits or reads mid-write', () => {
+    const onSave = vi.fn(async () => {});
+    const onPull = vi.fn();
+    const onPush = vi.fn();
+    wrapBusy({ onSave, onPull, onPush, onCancel: vi.fn() });
+
+    const load = screen.getByRole('button', { name: messages.device.pull });
+    const push = screen.getByRole('button', { name: messages.device.push });
+    const saveActive = screen.getByRole('button', { name: /Save to/ });
+    for (const b of [load, push, saveActive]) expect(b).toHaveProperty('disabled', true);
+
+    fireEvent.click(saveActive);
+    fireEvent.click(load);
+    fireEvent.click(push);
+    // No confirm dialog, no commit, no browser (→ no loadPresetNames)
+    expect(screen.queryByText(/»Test« to slot/)).toBeNull();
+    expect(onSave).not.toHaveBeenCalled();
+    expect(onPull).not.toHaveBeenCalled();
+    expect(onPush).not.toHaveBeenCalled();
+  });
+
+  it('offers a cancel button that aborts the write', () => {
+    const onCancel = vi.fn();
+    wrapBusy({ onSave: vi.fn(async () => {}), onPull: vi.fn(), onPush: vi.fn(), onCancel });
+    fireEvent.click(screen.getByRole('button', { name: messages.device.cancelSlotWrite }));
+    expect(onCancel).toHaveBeenCalledTimes(1);
+  });
+
+  it('shows no cancel button when no slot write runs', () => {
+    wrap({ completed: 3, total: 22, phase: 'configuring' });
+    expect(screen.queryByRole('button', { name: messages.device.cancelSlotWrite })).toBeNull();
   });
 });

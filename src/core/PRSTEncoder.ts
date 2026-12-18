@@ -1,6 +1,6 @@
 import { BufferGenerator } from './BufferGenerator';
 import { GP200PresetSchema, type GP200Preset } from './types';
-import { buildDefaultControllerRegion, CONTROLLER_REGION_OFFSET } from './prstControllerDefaults';
+import { buildDefaultControllerRegion, CONTROLLER_REGION_OFFSET, CONTROLLER_REGION_LENGTH } from './prstControllerDefaults';
 
 // Mirror of PRSTDecoder offsets — confirmed against real .prst files from GP-200
 const PRST_MAGIC         = 'TSRP';
@@ -150,9 +150,13 @@ export class PRSTEncoder {
         gen.writeUint8(base + 4, i);
         gen.writeUint16LE(base + 6, PARAMS_COUNT);
       }
-      // Controller/EXP region: device default assignment instead of zeros
-      // (EXP 1 → VOL Volume 0–100), see prstControllerDefaults.
-      gen.writeBytes(CONTROLLER_REGION_OFFSET, buildDefaultControllerRegion());
+      // Controller/EXP region: the device's own assignments for a pulled
+      // preset, else the device default (EXP 1 → VOL Volume 0–100) instead
+      // of zeros — see prstControllerDefaults.
+      const region = preset.controllerRegion?.byteLength === CONTROLLER_REGION_LENGTH
+        ? preset.controllerRegion
+        : buildDefaultControllerRegion();
+      gen.writeBytes(CONTROLLER_REGION_OFFSET, region);
     }
 
 

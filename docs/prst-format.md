@@ -36,12 +36,14 @@
 
 **Wichtig:** Blockgröße = **72 Bytes (0x48)**, nicht 64 (0x40).
 
-## Controller-/EXP-Bereich (0x3B0–0x4C5, 278 Bytes)
+## Controller-/EXP-Bereich (0x3B8–0x4C5, 270 Bytes)
 
-Vom Editor noch nicht modelliert; bei Dateien mit Original-Bytes (`rawSource`) wird er unverändert übernommen. Ohne Original (HLX-Import, vom Gerät gezogenes Preset, 1176-Byte-Datei) schreibt der Encoder die Standardbelegung, die das Gerät für ein Preset mit unberührten Controllern speichert (`src/core/prstControllerDefaults.ts`, abgeleitet aus `prst/63-C`, `prst/63-D` und weiteren eigenen Geräte-Presets):
+Liegt direkt hinter den 11 Effekt-Blöcken (0x3B0–0x3B7 sind noch VOL-Parameter 13/14). Vom Editor noch nicht modelliert; bei Dateien mit Original-Bytes (`rawSource`) wird er unverändert übernommen. Ohne Original gilt (`src/core/prstControllerDefaults.ts`):
+
+- **Vom Gerät gezogenes Preset:** Der 1176-Byte-Dump enthält denselben Bereich ab Dump-Offset 912 (Dump = .prst um 40 Bytes verschoben). Die EXP- und Schalter-Einträge (0x3B8–0x45F) werden übernommen, sofern das Layout stimmt; geprüft an 204 Dumps aus eigenen Mitschnitten. Die indizierten Einträge ab 0x460 enthalten im Dump an +6/+7 wechselnde Bytes (zwei Lesevorgänge desselben Presets unterscheiden sich), in Dateien stehen dort Nullen. Diese Einträge schreibt der Encoder daher im Datei-Layout.
+- **HLX-Import, 1176-Byte-Datei:** die Standardbelegung, die das Gerät für ein Preset mit unberührten Controllern speichert (abgeleitet aus `prst/63-C`, `prst/63-D` und weiteren eigenen Geräte-Presets).
 
 ```
-0x3B0  8 × 00
 0x3B8  9 × 16 B  0c 00 0c 00 | id | block | param | 00 | f32 100.0 | f32 0.0   (block 0xFF = frei)
                  id 0x00 → Block 10 (VOL) Param 0 (Volume) = EXP 1 → Lautstärke
                  id 0x10 → Block 1 (WAH) Param 3

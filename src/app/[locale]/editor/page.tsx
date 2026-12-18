@@ -35,6 +35,12 @@ const PRESET_STYLES = [
   'Pop', 'Punk', 'Ambient', 'Clean', 'Acoustic', 'Experimental',
 ];
 
+// `inert` blocks pointer + keyboard input for a whole subtree. React 19 renders
+// it as a boolean attribute; @types/react 18 does not declare it yet.
+function inertWhile(on: boolean): Record<string, unknown> {
+  return on ? { inert: true } : {};
+}
+
 export default function EditorPage() {
   const t = useTranslations('editor');
   const router = useRouter();
@@ -71,6 +77,11 @@ export default function EditorPage() {
   // pushes would interleave their param writes and corrupt the device).
   const [pushProgress, setPushProgress] = useState<PushProgress | null>(null);
   const pushAbortRef = useRef<AbortController | null>(null);
+  // Set while a slot write (Push to slot / bank save) runs: the device's
+  // editing buffer then holds a half-written preset, so every other device
+  // action (save-commit, name reads, live edits) is locked until it ends.
+  const slotWriteRef = useRef<AbortController | null>(null);
+  const [slotWriting, setSlotWriting] = useState(false);
   // Track source preset when loaded from gallery (for update vs save-as-new)
   const [sourcePreset, setSourcePreset] = useState<{ id: string; username: string; author: string; style: string; description: string } | null>(null);
   const [importedFromHLX, setImportedFromHLX] = useState(false);
@@ -435,12 +446,18 @@ export default function EditorPage() {
     pushAbortRef.current?.abort();
     const ac = new AbortController();
     pushAbortRef.current = ac;
+    slotWriteRef.current = ac;
+    setSlotWriting(true);
     setPushProgress({ completed: 0, total: totalBlocks * 2, phase: 'configuring' });
     return ac;
   }
 
   function endSlotWrite(ac: AbortController) {
     if (pushAbortRef.current === ac) pushAbortRef.current = null;
+    if (slotWriteRef.current === ac) {
+      slotWriteRef.current = null;
+      setSlotWriting(false);
+    }
     // Aborted and not superseded by a newer push → hide the stale indicator.
     if (ac.signal.aborted && pushAbortRef.current === null) setPushProgress(null);
   }
@@ -456,7 +473,8 @@ export default function EditorPage() {
         signal: ac.signal,
         onProgress: (p: PushProgress) => { if (!ac.signal.aborted) setPushProgress(p); },
       });
-      if (committed) setLoadError(null);
+      // An aborted write is never committed — say so instead of ending silently.
+      setLoadError(committed ? null : t('slotWriteAborted', { slots: SysExCodec.slotToLabel(slot) }));
     } catch {
       setLoadError(t('pushError'));
       if (!ac.signal.aborted) setPushProgress(null);
@@ -466,7 +484,8 @@ export default function EditorPage() {
   }
 
   async function handleSaveToActiveSlot() {
-    if (!preset) return;
+    // Mid-write the editing buffer is half-written: a save-commit would persist it.
+    if (!preset || slotWriteRef.current) return;
     const slot = bankBaseSlot !== null ? bankBaseSlot + activeTab : midiDevice.currentSlot ?? 0;
     await midiDevice.saveToSlot(preset.patchName, slot);
     // Update bank cache so tab-switching loads the saved state
@@ -564,7 +583,13 @@ export default function EditorPage() {
         if (committed) saved.add(tabIdx);
       }
       // Slots that were not committed (abort) stay dirty so they can be saved again.
-      setBankDirtySlots(new Set(dirty.filter((tabIdx) => !saved.has(tabIdx))));
+      const unsaved = dirty.filter((tabIdx) => !saved.has(tabIdx));
+      setBankDirtySlots(new Set(unsaved));
+      if (unsaved.length > 0) {
+        setLoadError(t('slotWriteAborted', {
+          slots: unsaved.map((tabIdx) => SysExCodec.slotToLabel(bankBaseSlot + tabIdx)).join(', '),
+        }));
+      }
       // Switch device to the active tab's slot
       if (!ac.signal.aborted) midiDevice.sendSlotChange(bankBaseSlot + activeTab);
     } catch {
@@ -577,6 +602,8 @@ export default function EditorPage() {
   }
 
   function handleOpenBrowser(mode: 'pull' | 'push') {
+    // No slot browser (and no name reads) while a slot write is in flight.
+    if (slotWriteRef.current) return;
     setSlotBrowserMode(mode);
     if (midiDevice.namesLoadProgress < 256) {
       midiDevice.loadPresetNames();
@@ -700,10 +727,14 @@ export default function EditorPage() {
           onSaveToActiveSlot={midiDevice.status === 'connected' ? handleSaveToActiveSlot : undefined}
           onPresetNameChange={preset ? (name: string) => setPatchName(name) : undefined}
           pushProgress={pushProgress}
+          slotWriteBusy={slotWriting}
+          onCancelSlotWrite={() => slotWriteRef.current?.abort()}
         />
       </div>
 
-      <div className="p-8 pt-2">
+      {/* Locked (inert) while a slot write runs, like the modal write used to
+          be: knob/effect/toggle edits would go live into the slot being written. */}
+      <div className="p-8 pt-2" aria-busy={slotWriting} {...inertWhile(slotWriting)}>
       {/* Experimental HLX import badge */}
       {importedFromHLX && (
         <div className="mb-4 px-3 py-1.5 rounded-lg font-mono-display text-[11px] tracking-wider uppercase inline-flex items-center gap-2"

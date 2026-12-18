@@ -16,6 +16,15 @@ interface DeviceStatusBarProps {
   onPresetNameChange?: (name: string) => void;
   /** Live-push progress while a freshly loaded preset is sent to the device. */
   pushProgress?: PushProgress | null;
+  /**
+   * A slot write (Push to slot / bank save) is in flight. Load, Save and
+   * Save-to-slot are locked meanwhile: the device's editing buffer holds a
+   * half-written preset that a save-commit would persist, and the name reads
+   * behind Load/Save would interleave with the write.
+   */
+  slotWriteBusy?: boolean;
+  /** Abort the running slot write (nothing is committed). */
+  onCancelSlotWrite?: () => void;
 }
 
 export function DeviceStatusBar({
@@ -27,6 +36,8 @@ export function DeviceStatusBar({
   onSaveToActiveSlot,
   onPresetNameChange,
   pushProgress,
+  slotWriteBusy = false,
+  onCancelSlotWrite,
 }: DeviceStatusBarProps) {
   const t = useTranslations('device');
   const { status, errorMessage, currentSlot, connect, disconnect } = midiDevice;
@@ -204,9 +215,19 @@ export function DeviceStatusBar({
         )}
         {status === 'connected' && (
           <>
+            {slotWriteBusy && onCancelSlotWrite && (
+              <button
+                onClick={onCancelSlotWrite}
+                className="font-mono-display text-xs font-bold px-3 py-1 rounded"
+                style={{ border: '1px solid rgba(255,80,80,0.4)', color: 'var(--accent-red)', background: 'transparent' }}
+              >
+                {t('cancelSlotWrite')}
+              </button>
+            )}
             <button
               onClick={onPullRequest}
-              className="font-mono-display text-xs font-bold px-3 py-1 rounded"
+              disabled={slotWriteBusy}
+              className="font-mono-display text-xs font-bold px-3 py-1 rounded disabled:opacity-40"
               style={{ border: '1px solid rgba(212,162,78,0.4)', color: 'var(--accent-amber)', background: 'rgba(212,162,78,0.06)' }}
             >
               {t('pull')}
@@ -214,7 +235,8 @@ export function DeviceStatusBar({
             {onSaveToActiveSlot && currentSlot !== null && hasPreset && (
               <button
                 onClick={() => setSaveConfirm(true)}
-                className="font-mono-display text-xs font-bold px-3 py-1 rounded"
+                disabled={slotWriteBusy}
+                className="font-mono-display text-xs font-bold px-3 py-1 rounded disabled:opacity-40"
                 style={{ border: '1px solid rgba(74,222,128,0.4)', color: 'var(--accent-green)', background: 'rgba(74,222,128,0.06)' }}
               >
                 {t('saveToActiveSlot', { slot: slotLabel })}
@@ -222,7 +244,7 @@ export function DeviceStatusBar({
             )}
             <button
               onClick={onPushRequest}
-              disabled={!hasPreset}
+              disabled={!hasPreset || slotWriteBusy}
               className="font-mono-display text-xs font-bold px-3 py-1 rounded disabled:opacity-40"
               style={{ border: '1px solid rgba(212,162,78,0.4)', color: 'var(--accent-amber)', background: 'rgba(212,162,78,0.06)' }}
             >
