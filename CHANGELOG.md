@@ -8,6 +8,9 @@
 - **Empire OD Mode** schreibt die Werte 1–3 wie das Gerät, statt 0–2. Der Wert 0 entsprach am Gerät keinem gültigen Modus.
 - **Tape Delay S** zeigt den Regler „Wow &“ statt „Wow &amp;amp;“.
 
+### Features
+- **Hinweis auf Neuerungen.** Ein Hinweisfenster erklärt die Neuerungen, wie man sie mit dem GP-200 testet und wo man Feedback geben kann (Feedback-Formular, Discord, GitHub-Issues). Mit „Nicht wieder anzeigen“ bleibt es dauerhaft weg.
+
 ## 2026-11-01
 
 ### Betrieb

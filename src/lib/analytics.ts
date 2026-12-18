@@ -24,7 +24,7 @@ function push(command: MatomoCommand): void {
   window._paq.push(command);
 }
 
-export type AnalyticsCategory = 'Editor' | 'Device' | 'Preset' | 'Account' | 'Feedback';
+export type AnalyticsCategory = 'Editor' | 'Device' | 'Preset' | 'Account' | 'Feedback' | 'Announcement';
 
 export function trackEvent(category: AnalyticsCategory, action: string, name?: string): void {
   push(name === undefined ? ['trackEvent', category, action] : ['trackEvent', category, action, name]);

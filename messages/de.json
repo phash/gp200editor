@@ -875,5 +875,32 @@
       "bugChip": "Bug melden",
       "ideaChip": "Idee vorschlagen"
     }
+  },
+  "whatsNew": {
+    "title": "Neu: Effekt-Parameter stimmen jetzt – bitte testen!",
+    "intro": "Preset Forge hat ein wichtiges Update bekommen. Hast du ein GP-200? Dann probier es bitte aus und sag mir, ob am Gerät alles so ankommt, wie es soll.",
+    "newHeading": "Was ist neu",
+    "paramsTitle": "Effekt-Regler sitzen jetzt an der richtigen Stelle",
+    "paramsBody": "Bei 12 Effekten saßen 26 Regler auf der falschen Position – bei Ping Pong, Dual Echo und Sweep Echo waren zum Beispiel Time und Feedback vertauscht. Die Zuordnung ist jetzt gegen die Parameter-Tabellen der GP-200-Firmware geprüft. Deine gespeicherten Presets bleiben unverändert und werden jetzt richtig angezeigt.",
+    "fixesBody": "Außerdem: Slapback hat keinen wirkungslosen „Sync“-Schalter mehr, und Empire OD schreibt die Mode-Werte so, wie das Gerät sie erwartet.",
+    "namTitle": "In Arbeit: NAM/SnapTone-Upload",
+    "namBody": "Eigene .nam-Captures direkt aufs GP-200 laden – daran arbeite ich gerade. Später suche ich Tester mit GP-200 und eigenen .nam-Dateien.",
+    "testHeading": "So kannst du testen",
+    "testStep1": "Das GP-200 per USB anschließen.",
+    "testStep2": "Den Editor in Chrome oder Edge öffnen und auf „GP-200 verbinden“ klicken. Firefox 108+ geht auch – beim ersten Verbinden bietet es ein MIDI-Add-on an.",
+    "testStep3": "Jetzt ein Preset öffnen, das einen Delay nutzt, etwa Ping Pong, Dual Echo oder Sweep Echo. Es geht automatisch als Live-Vorschau ans Pedal – gespeichert wird dabei nichts.",
+    "testStep4": "Die Werte am Pedal mit denen im Editor vergleichen, vor allem Time und Feedback.",
+    "testStep5": "Auch Presets aus der Galerie mit „Im Editor öffnen“ laden, während das Pedal verbunden ist, und prüfen, ob alles stimmt.",
+    "feedbackHeading": "Deine Rückmeldung",
+    "feedbackBody": "Ob alles passt oder etwas hakt – jede Rückmeldung hilft. So erreichst du mich:",
+    "feedbackForm": "Feedback-Formular",
+    "feedbackFormHint": "(Anmeldung mit bestätigter E-Mail-Adresse nötig)",
+    "feedbackDiscord": "Discord-Server",
+    "feedbackGithub": "GitHub-Issues",
+    "feedbackInfo": "Besonders hilfreich: Firmware-Version des GP-200, Browser, welches Preset und welcher Effekt, und was genau passiert ist – am besten mit dem Wert im Editor und dem am Gerät.",
+    "dontShowAgain": "Nicht wieder anzeigen",
+    "close": "Schließen",
+    "closeLabel": "Hinweis schließen",
+    "openEditor": "Zum Editor"
   }
 }

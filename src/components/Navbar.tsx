@@ -5,6 +5,7 @@ import { useTranslations, useLocale } from 'next-intl';
 import { Link, useRouter, usePathname } from '@/i18n/routing';
 import { LOCALES, LOCALE_META } from '@/lib/hreflang';
 import { LocaleSwitcher } from './LocaleSwitcher';
+import { DISCORD_INVITE_URL } from '@/lib/externalLinks';
 
 export function Navbar() {
   const t = useTranslations('nav');
@@ -178,7 +179,7 @@ export function Navbar() {
           </Link>
         )}
         <a
-          href="https://discord.gg/8V4bVtXw"
+          href={DISCORD_INVITE_URL}
           target="_blank"
           rel="noopener noreferrer"
           title={t('discordTitle')}

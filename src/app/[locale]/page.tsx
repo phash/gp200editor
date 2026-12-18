@@ -5,6 +5,7 @@ import { Link } from '@/i18n/routing';
 import { getLatestUserFacingRelease } from '@/lib/changelog';
 import { ChangelogItemContent } from '@/components/ChangelogItemContent';
 import { serializeJsonLd } from '@/lib/jsonLd';
+import { DISCORD_INVITE_URL } from '@/lib/externalLinks';
 import { FeaturedPresetBlock } from '@/components/FeaturedPresetBlock';
 import type { Locale } from '@/i18n/locales';
 
@@ -368,7 +369,7 @@ export default async function HomePage({ params }: Props) {
             title={t('support.discordTitle')}
             body={t('support.discordBody')}
             cta={t('support.discordCta')}
-            href="https://discord.gg/8V4bVtXw"
+            href={DISCORD_INVITE_URL}
             external
           />
         </div>

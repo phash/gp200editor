@@ -875,5 +875,32 @@
       "bugChip": "Reportar um bug",
       "ideaChip": "Sugerir uma ideia"
     }
+  },
+  "whatsNew": {
+    "title": "Novidade: os parâmetros dos efeitos já estão certos – experimente!",
+    "intro": "O Preset Forge acabou de receber uma atualização importante. Tem um GP-200? Então experimente, por favor, e diga-me se tudo chega à pedaleira como deve.",
+    "newHeading": "O que há de novo",
+    "paramsTitle": "Os controlos dos efeitos estão agora na posição certa",
+    "paramsBody": "Em 12 efeitos, 26 controlos estavam na posição errada – no Ping Pong, Dual Echo e Sweep Echo, por exemplo, Time e Feedback estavam trocados. O mapeamento é agora verificado com as tabelas de parâmetros do próprio firmware do GP-200. Os seus presets guardados não mudam e passam a ser mostrados corretamente.",
+    "fixesBody": "Além disso: o Slapback já não tem um interruptor «Sync» sem efeito, e o Empire OD escreve os valores de Mode como a pedaleira espera.",
+    "namTitle": "Em desenvolvimento: envio de NAM/SnapTone",
+    "namBody": "Estou a trabalhar no carregamento das suas próprias capturas .nam diretamente no GP-200. Mais tarde vou procurar testadores com um GP-200 e ficheiros .nam próprios.",
+    "testHeading": "Como testar",
+    "testStep1": "Ligue o GP-200 por USB.",
+    "testStep2": "Abra o editor no Chrome ou no Edge e clique em «Ligar GP-200». O Firefox 108+ também funciona – na primeira ligação, oferece um extra MIDI.",
+    "testStep3": "Depois abra um preset que use um delay, por exemplo Ping Pong, Dual Echo ou Sweep Echo. É enviado automaticamente para a pedaleira como pré-visualização ao vivo – nada é guardado.",
+    "testStep4": "Compare os valores na pedaleira com os do editor, sobretudo Time e Feedback.",
+    "testStep5": "Abra também presets da galeria com «Abrir no Editor» enquanto a pedaleira está ligada e verifique se tudo corresponde.",
+    "feedbackHeading": "A sua opinião",
+    "feedbackBody": "Quer tudo funcione, quer algo falhe, cada comentário ajuda. Pode contactar-me assim:",
+    "feedbackForm": "Formulário de feedback",
+    "feedbackFormHint": "(requer sessão iniciada com e-mail confirmado)",
+    "feedbackDiscord": "Servidor de Discord",
+    "feedbackGithub": "Issues no GitHub",
+    "feedbackInfo": "O mais útil: versão do firmware do GP-200, navegador, que preset e que efeito, e o que aconteceu exatamente – de preferência com o valor no editor e o da pedaleira.",
+    "dontShowAgain": "Não voltar a mostrar",
+    "close": "Fechar",
+    "closeLabel": "Fechar aviso",
+    "openEditor": "Abrir o editor"
   }
 }
