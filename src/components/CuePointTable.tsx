@@ -4,8 +4,7 @@ import { useMemo, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import type { CuePoint } from '@/lib/playlistDb';
 import { SysExCodec } from '@/core/SysExCodec';
-
-const BLOCK_NAMES = ['PRE', 'WAH', 'DST', 'AMP', 'NR', 'CAB', 'EQ', 'MOD', 'DLY', 'RVB', 'VOL'];
+import { SLOT_MODULES } from '@/core/effectNames';
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────
 
@@ -348,7 +347,7 @@ function EffectToggleTarget({
         }}
         aria-label={t('targetLabel')}
       >
-        {BLOCK_NAMES.map((name, i) => (
+        {SLOT_MODULES.map((name, i) => (
           <option key={name} value={i}>
             {name}
           </option>

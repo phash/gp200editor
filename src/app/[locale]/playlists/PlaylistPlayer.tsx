@@ -9,6 +9,7 @@ import { useMidiDeviceContext } from '@/contexts/MidiDeviceContext';
 import { YouTubeEmbed } from '@/components/YouTubeEmbed';
 import { CuePointTable } from '@/components/CuePointTable';
 import { DeviceSlotBrowser } from '@/components/DeviceSlotBrowser';
+import { SLOT_MODULES } from '@/core/effectNames';
 // Slot-based: presets live on device, no PRSTDecoder needed for playback
 import { SysExCodec } from '@/core/SysExCodec';
 import { FirmwareCompatDialog } from '@/components/FirmwareCompatDialog';
@@ -405,7 +406,7 @@ export function PlaylistPlayer({ playlistId, onNavigate }: PlaylistPlayerProps) 
                 const nextLabel = nextCp?.action === 'preset-switch' && nextCp.slot !== undefined
                   ? `${SysExCodec.slotToLabel(nextCp.slot)}${midiDevice.presetNames[nextCp.slot] ? ` ${midiDevice.presetNames[nextCp.slot]}` : ''}`
                   : nextCp?.action === 'effect-toggle'
-                    ? `${['PRE','WAH','DST','AMP','NR','CAB','EQ','MOD','DLY','RVB','VOL'][nextCp.blockIndex ?? 0]} ${nextCp.enabled ? 'AN' : 'AUS'}`
+                    ? `${SLOT_MODULES[nextCp.blockIndex ?? 0]} ${nextCp.enabled ? 'AN' : 'AUS'}`
                     : '?';
                 return (
                   <div className="flex items-center gap-3 ml-2">

@@ -2,7 +2,7 @@
 import { useTranslations } from 'next-intl';
 import { useState, useCallback } from 'react';
 import type { GP200Preset } from '@/core/types';
-import { getModuleName, getEffectName } from '@/core/effectNames';
+import { getSlotModule, getEffectName } from '@/core/effectNames';
 import { getEffectParams } from '@/core/effectParams';
 
 /** EXP page indices matching the SysEx protocol */
@@ -22,13 +22,17 @@ interface ParamOption {
   paramIdx: number;    // 0-14
 }
 
-/** Build a flat list of assignable parameters from the current preset's active effects. */
+/**
+ * Build a flat list of assignable parameters from the current preset's effects.
+ * The device addresses the fixed block (slotIndex), never the array position —
+ * after a reorder those differ (#90).
+ */
 function buildParamOptions(preset: GP200Preset | null): ParamOption[] {
   if (!preset) return [];
   const options: ParamOption[] = [];
-  for (let blockIndex = 0; blockIndex < preset.effects.length; blockIndex++) {
-    const slot = preset.effects[blockIndex];
-    const moduleName = getModuleName(slot.effectId);
+  for (const slot of preset.effects) {
+    const blockIndex = slot.slotIndex;
+    const moduleName = getSlotModule(slot.slotIndex);
     const effectName = getEffectName(slot.effectId);
     const params = getEffectParams(slot.effectId);
     for (let pi = 0; pi < params.length; pi++) {

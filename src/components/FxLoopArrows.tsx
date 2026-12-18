@@ -2,6 +2,7 @@
 
 import { useTranslations } from 'next-intl';
 import { useRef } from 'react';
+import { SLOT_STRIP_LABELS } from '@/core/effectNames';
 
 interface FxLoopArrowsProps {
   /** Current SEND position (1..10). */
@@ -51,7 +52,7 @@ export function FxLoopArrows({ send, ret, onSendChange, onReturnChange }: FxLoop
       style={{ background: 'rgba(255,255,255,0.02)', border: '1px solid rgba(255,255,255,0.06)', borderRadius: 8, padding: '6px 4px' }}
     >
       <div className="flex items-center justify-between gap-1 text-[10px] uppercase tracking-wider" style={{ color: 'var(--text-muted)' }}>
-        {['PRE', 'WAH', 'BST', 'AMP', 'NR', 'CAB', 'EQ', 'MOD', 'DLY', 'RVB', 'VOL'].map((name, idx) => (
+        {SLOT_STRIP_LABELS.map((name, idx) => (
           <div key={name} className="flex items-center" style={{ flex: '1 1 0', minWidth: 0 }}>
             <span className="opacity-50 px-1">{name}</span>
             {idx < 10 && (

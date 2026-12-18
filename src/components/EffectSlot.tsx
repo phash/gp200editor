@@ -2,7 +2,7 @@
 import { useState } from 'react';
 import { useTranslations } from 'next-intl';
 import type { EffectSlot as EffectSlotType } from '@/core/types';
-import { getEffectName, getModuleName, getEffectsByModule, MODULE_COLORS } from '@/core/effectNames';
+import { getEffectName, getSlotModule, getEffectsByModule, MODULE_COLORS } from '@/core/effectNames';
 import { EFFECT_DESCRIPTIONS } from '@/core/effectDescriptions';
 import { EffectParams } from '@/components/EffectParams';
 
@@ -26,7 +26,9 @@ export function EffectSlot({ slot, index, onToggle, onChangeEffect, onParamChang
   const t = useTranslations('editor');
   const [expanded, setExpanded] = useState(false);
   const effectName = getEffectName(slot.effectId);
-  const moduleName = getModuleName(slot.effectId);
+  // The block decides the module (badge, colour, effect list), not the
+  // effect id: e.g. Penesas or a boost can sit in PRE or DST.
+  const moduleName = getSlotModule(slot.slotIndex);
   const colors = MODULE_COLORS[moduleName] ?? MODULE_COLORS.VOL;
   const effects = getEffectsByModule(moduleName);
 

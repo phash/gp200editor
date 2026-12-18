@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import type { GP200Preset } from '@/core/types';
-import { EFFECT_MAP } from '@/core/effectNames';
+import { EFFECT_MAP, getSlotModule } from '@/core/effectNames';
 import { EFFECT_DESCRIPTIONS } from '@/core/effectDescriptions';
 import type { Locale } from '@/i18n/locales';
 import { localePath } from '@/lib/hreflang';
@@ -94,7 +94,10 @@ export function buildSignalChain(preset: GP200Preset): SignalChainEntry[] {
     .map((slot) => {
       const info = EFFECT_MAP[slot.effectId];
       const valetonName = info ? info.name : `Unknown #${slot.effectId}`;
-      const moduleCode = info ? info.module : 'UNKNOWN';
+      // Module of the block (slotIndex), not of the effect id: shared ids
+      // such as OD 9 or Penesas sit in PRE or DST.
+      const slotModule = getSlotModule(slot.slotIndex);
+      const moduleCode = info && slotModule !== 'Unknown' ? slotModule : 'UNKNOWN';
       const realName = info ? (EFFECT_DESCRIPTIONS[info.name] ?? null) : null;
       const category = MODULE_CATEGORIES[moduleCode] ?? 'Unknown';
       return {

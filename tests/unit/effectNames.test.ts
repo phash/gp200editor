@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { EFFECT_MAP, getEffectName, getModuleName, getEffectsByModule, MODULE_COLORS } from '@/core/effectNames';
+import { EFFECT_MAP, getEffectName, getModuleName, getEffectsByModule, getEffectModules, getSlotModule, isEffectAllowedInSlot, MODULE_COLORS, SLOT_MODULES } from '@/core/effectNames';
 
 describe('EFFECT_MAP', () => {
   it('contains 305 unique effect codes', () => {
@@ -145,5 +145,109 @@ describe('MODULE_COLORS', () => {
       expect(colors.accentDim).toMatch(/^#[0-9a-f]{6}$/i);
       expect(colors.glow).toMatch(/^rgba\(/);
     }
+  });
+});
+
+// ── Multi-module membership (bug "dst-pre") ─────────────────────────────
+// Facts checked against the GP-200 firmware 1.8.2 module catalogue: these 16
+// ids are offered in more than one module. Everything else has exactly one.
+const SHARED_IDS: Array<[number, string, string[]]> = [
+  [0x0000000A, 'AC Boost',    ['PRE', 'DST']],
+  [0x0000000B, 'B-Boost',     ['PRE', 'DST']],
+  [0x0000000C, 'P-Boost',     ['PRE', 'DST']],
+  [0x0000000E, '14 Boost',    ['PRE', 'DST']],
+  [0x00000014, 'Micro Boost', ['PRE', 'DST']],
+  [0x00000019, 'FAT BB',      ['PRE', 'DST']],
+  [0x0000001A, 'Boost',       ['PRE', 'DST']],
+  [0x03000001, 'OD 9',        ['PRE', 'DST']],
+  [0x03000002, 'Yellow OD',   ['PRE', 'DST']],
+  [0x03000006, 'Super OD',    ['PRE', 'DST']],
+  [0x03000009, 'Blues OD',    ['PRE', 'DST']],
+  [0x03000014, 'Penesas',     ['PRE', 'DST']],
+  [0x01000049, 'Hammy',       ['PRE', 'WAH']],
+  [0x0400002D, 'Auto Swell',  ['PRE', 'MOD', 'NR']],
+  [0x0400002F, 'Hold',        ['PRE', 'MOD']],
+  [0x04000030, 'Freeze',      ['PRE', 'MOD']],
+];
+
+describe('SLOT_MODULES / getSlotModule', () => {
+  it('lists the 11 fixed blocks in device order', () => {
+    expect([...SLOT_MODULES]).toEqual(['PRE', 'WAH', 'DST', 'AMP', 'NR', 'CAB', 'EQ', 'MOD', 'DLY', 'RVB', 'VOL']);
+  });
+
+  it('maps a slotIndex to its module', () => {
+    expect(getSlotModule(0)).toBe('PRE');
+    expect(getSlotModule(2)).toBe('DST');
+    expect(getSlotModule(10)).toBe('VOL');
+  });
+
+  it('returns "Unknown" for out-of-range slot indices', () => {
+    expect(getSlotModule(-1)).toBe('Unknown');
+    expect(getSlotModule(11)).toBe('Unknown');
+  });
+});
+
+describe('shared effect ids (multi-module membership)', () => {
+  it.each(SHARED_IDS)('id %i (%s) is offered in exactly its firmware modules', (id, name, modules) => {
+    expect(getEffectName(id)).toBe(name);
+    expect([...getEffectModules(id)].sort()).toEqual([...modules].sort());
+    for (const m of SLOT_MODULES) {
+      expect(getEffectsByModule(m).some((e) => e.effectId === id)).toBe(modules.includes(m));
+    }
+  });
+
+  it('keeps PRE as the home module of every shared id', () => {
+    for (const [id] of SHARED_IDS) expect(getModuleName(id)).toBe('PRE');
+  });
+
+  it('every other id belongs to exactly one module', () => {
+    const shared = new Set(SHARED_IDS.map(([id]) => id));
+    for (const id of Object.keys(EFFECT_MAP).map(Number)) {
+      if (shared.has(id)) continue;
+      expect(getEffectModules(id)).toEqual([getModuleName(id)]);
+    }
+  });
+
+  it('has the firmware module sizes', () => {
+    expect(getEffectsByModule('PRE')).toHaveLength(31);
+    expect(getEffectsByModule('DST')).toHaveLength(43);
+    expect(getEffectsByModule('WAH')).toHaveLength(6);
+    expect(getEffectsByModule('NR')).toHaveLength(4);
+    expect(getEffectsByModule('MOD')).toHaveLength(28);
+    expect(getEffectsByModule('EQ')).toHaveLength(6);
+    expect(getEffectsByModule('DLY')).toHaveLength(22);
+    expect(getEffectsByModule('RVB')).toHaveLength(15);
+    expect(getEffectsByModule('AMP')).toHaveLength(76);
+    expect(getEffectsByModule('VOL')).toHaveLength(1);
+  });
+
+  it('still has 305 effect ids', () => {
+    expect(Object.keys(EFFECT_MAP)).toHaveLength(305);
+  });
+
+  it('lists each effect once per module and stays sorted by name', () => {
+    for (const m of SLOT_MODULES) {
+      const list = getEffectsByModule(m);
+      expect(new Set(list.map((e) => e.effectId)).size).toBe(list.length);
+      for (let i = 1; i < list.length; i++) {
+        expect(list[i].name.localeCompare(list[i - 1].name)).toBeGreaterThanOrEqual(0);
+      }
+    }
+  });
+});
+
+describe('isEffectAllowedInSlot', () => {
+  it('allows shared ids in every firmware module', () => {
+    expect(isEffectAllowedInSlot(0x03000014, 2)).toBe(true); // Penesas in DST
+    expect(isEffectAllowedInSlot(0x03000014, 0)).toBe(true); // Penesas in PRE
+    expect(isEffectAllowedInSlot(0x01000049, 1)).toBe(true); // Hammy in WAH
+    expect(isEffectAllowedInSlot(0x0400002D, 4)).toBe(true); // Auto Swell in NR
+  });
+
+  it('rejects ids the firmware does not offer in that block', () => {
+    expect(isEffectAllowedInSlot(0, 2)).toBe(false);          // COMP in DST
+    expect(isEffectAllowedInSlot(0x01000029, 6)).toBe(false); // Detune in EQ
+    expect(isEffectAllowedInSlot(0x03000014, 3)).toBe(false); // Penesas in AMP
+    expect(isEffectAllowedInSlot(0xFFFFFFFF, 0)).toBe(false); // unknown id
   });
 });

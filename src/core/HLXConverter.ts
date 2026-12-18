@@ -6,10 +6,7 @@
  */
 
 import type { GP200Preset, EffectSlot } from './types';
-import { EFFECT_MAP } from './effectNames';
-
-// ── GP-200 module slot order (fixed signal chain) ──────────────────────
-const GP200_MODULES = ['PRE', 'WAH', 'DST', 'AMP', 'NR', 'CAB', 'EQ', 'MOD', 'DLY', 'RVB', 'VOL'] as const;
+import { EFFECT_MAP, SLOT_MODULES, isEffectInModule } from './effectNames';
 
 // ── Default effect per GP-200 module (used when no better match found) ─
 const MODULE_DEFAULTS: Record<string, number> = {
@@ -69,9 +66,13 @@ function classifyHLXBlock(block: HLXBlock): string | null {
 // ── Find closest GP-200 effect by module + keyword matching ────────────
 function findBestEffect(module: string, hlxModel: string): number {
   const m = hlxModel.toLowerCase();
+  // Every effect the firmware offers in this module. Home-module effects come
+  // first so an unmatched model (and a score tie) lands on the module's own
+  // effects — Green OD / V-Wah, not a shared boost or Hammy.
   const candidates = Object.entries(EFFECT_MAP)
-    .filter(([, info]) => info.module === module)
-    .map(([id, info]) => ({ id: Number(id), name: info.name.toLowerCase() }));
+    .filter(([id]) => isEffectInModule(Number(id), module))
+    .map(([id, info]) => ({ id: Number(id), name: info.name.toLowerCase(), home: info.module === module }))
+    .sort((a, b) => Number(b.home) - Number(a.home));
 
   if (candidates.length === 0) return MODULE_DEFAULTS[module] ?? 0;
 
@@ -236,7 +237,7 @@ export function convertHLX(hlx: HLXPreset): GP200Preset {
   })).filter(({ module }) => module !== null) as { block: HLXBlock; module: string }[];
 
   // Build 11 GP-200 effect slots — one per module, in fixed order
-  const effects: EffectSlot[] = GP200_MODULES.map((module, slotIndex) => {
+  const effects: EffectSlot[] = SLOT_MODULES.map((module, slotIndex) => {
     // Find first HLX block that maps to this module
     const match = classified.find(c => c.module === module);
 
