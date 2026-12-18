@@ -5,6 +5,7 @@ import { Link } from '@/i18n/routing';
 import { getLatestUserFacingRelease } from '@/lib/changelog';
 import { ChangelogItemContent } from '@/components/ChangelogItemContent';
 import { serializeJsonLd } from '@/lib/jsonLd';
+import { trackAttrs } from '@/lib/analytics';
 import { FeaturedPresetBlock } from '@/components/FeaturedPresetBlock';
 import {
   BUY_ME_A_COFFEE_URL,
@@ -363,6 +364,7 @@ export default async function HomePage({ params }: Props) {
             cta={t('support.bmacCta')}
             href={BUY_ME_A_COFFEE_URL}
             external
+            track={trackAttrs('Support', 'BuyMeACoffee', 'home')}
             newTabHint={tNav('opensNewTab')}
           />
           <SupportCard
@@ -371,6 +373,7 @@ export default async function HomePage({ params }: Props) {
             cta={t('support.paypalCta')}
             href={PAYPAL_ME_URL}
             external
+            track={trackAttrs('Support', 'PayPal', 'home')}
             newTabHint={tNav('opensNewTab')}
           />
           <SupportCard
@@ -450,6 +453,7 @@ function SupportCard({
   href,
   external,
   newTabHint,
+  track,
 }: {
   title: string;
   body: string;
@@ -458,11 +462,14 @@ function SupportCard({
   external?: boolean;
   /** Screen-reader hint that the link opens a new tab (external links only). */
   newTabHint?: string;
+  /** Matomo click event, from `trackAttrs()`. */
+  track?: Record<string, string>;
 }) {
   return (
     <a
       href={href}
       {...(external && EXTERNAL_LINK_ATTRS)}
+      {...track}
       className="block rounded-lg p-5 transition-all hover:[box-shadow:0_0_20px_var(--glow-amber)]"
       style={{
         background: 'var(--bg-surface)',

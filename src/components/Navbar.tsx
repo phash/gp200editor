@@ -5,6 +5,7 @@ import { useTranslations, useLocale } from 'next-intl';
 import { Link, useRouter, usePathname } from '@/i18n/routing';
 import { LOCALES, LOCALE_META } from '@/lib/hreflang';
 import { LocaleSwitcher } from './LocaleSwitcher';
+import { trackAttrs } from '@/lib/analytics';
 import {
   BUY_ME_A_COFFEE_URL,
   DISCORD_INVITE_URL,
@@ -108,6 +109,7 @@ export function Navbar() {
           href={BUY_ME_A_COFFEE_URL}
           {...EXTERNAL_LINK_ATTRS}
           data-testid="nav-support-cta"
+          {...trackAttrs('Support', 'BuyMeACoffee', 'nav')}
           className="flex items-center gap-2 whitespace-nowrap font-mono-display text-sm font-bold px-4 py-1.5 rounded transition-all bg-[rgba(255,221,51,0.08)] hover:bg-[rgba(255,221,51,0.2)] hover:shadow-[0_0_12px_rgba(255,221,51,0.4)]"
           style={{
             border: '1px solid rgba(255,221,51,0.4)',
@@ -125,6 +127,7 @@ export function Navbar() {
           aria-label={`${t('paypalTitle')} ${t('opensNewTab')}`}
           title={t('paypalTitle')}
           data-testid="nav-paypal-cta"
+          {...trackAttrs('Support', 'PayPal', 'nav')}
           className="flex items-center whitespace-nowrap font-mono-display text-sm font-bold px-4 py-1.5 rounded transition-all bg-[rgba(0,156,222,0.08)] hover:bg-[rgba(0,156,222,0.2)] hover:shadow-[0_0_12px_rgba(0,156,222,0.4)]"
           style={PAYPAL_STYLE}
         >
@@ -153,6 +156,7 @@ export function Navbar() {
           aria-label={`${t('paypalTitle')} ${t('opensNewTab')}`}
           title={t('paypalTitle')}
           data-testid="nav-paypal-cta-mobile"
+          {...trackAttrs('Support', 'PayPal', 'nav-mobile')}
           className="flex items-center whitespace-nowrap font-mono-display text-xs font-bold px-2 sm:px-2.5 py-1 rounded transition-all bg-[rgba(0,156,222,0.08)] hover:bg-[rgba(0,156,222,0.2)]"
           style={PAYPAL_STYLE}
         >
@@ -165,6 +169,7 @@ export function Navbar() {
           aria-label={`${t('supportCta')} ${t('opensNewTab')}`}
           title={t('supportCta')}
           data-testid="nav-support-cta-mobile"
+          {...trackAttrs('Support', 'BuyMeACoffee', 'nav-mobile')}
           className="hidden sm:flex items-center font-mono-display text-xs px-2.5 py-1 rounded transition-all bg-[rgba(255,221,51,0.08)] hover:bg-[rgba(255,221,51,0.2)]"
           style={BMC_PILL_STYLE}
         >
@@ -272,6 +277,7 @@ export function Navbar() {
           aria-label={`${t('supportCta')} ${t('opensNewTab')}`}
           title={t('supportCta')}
           data-testid="nav-support-cta-compact"
+          {...trackAttrs('Support', 'BuyMeACoffee', 'nav-compact')}
           className="2xl:hidden font-mono-display text-xs px-2.5 py-1 rounded transition-all bg-[rgba(255,221,51,0.08)] hover:bg-[rgba(255,221,51,0.2)] hover:shadow-[0_0_8px_rgba(255,221,51,0.3)]"
           style={BMC_PILL_STYLE}
         >
@@ -283,6 +289,7 @@ export function Navbar() {
           aria-label={`${t('paypalTitle')} ${t('opensNewTab')}`}
           title={t('paypalTitle')}
           data-testid="nav-paypal-cta-compact"
+          {...trackAttrs('Support', 'PayPal', 'nav-compact')}
           className="2xl:hidden font-mono-display text-xs font-bold px-2.5 py-1 rounded transition-all bg-[rgba(0,156,222,0.08)] hover:bg-[rgba(0,156,222,0.2)] hover:shadow-[0_0_8px_rgba(0,156,222,0.3)]"
           style={PAYPAL_STYLE}
         >
