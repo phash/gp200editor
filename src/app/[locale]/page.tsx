@@ -5,8 +5,13 @@ import { Link } from '@/i18n/routing';
 import { getLatestUserFacingRelease } from '@/lib/changelog';
 import { ChangelogItemContent } from '@/components/ChangelogItemContent';
 import { serializeJsonLd } from '@/lib/jsonLd';
-import { DISCORD_INVITE_URL } from '@/lib/externalLinks';
 import { FeaturedPresetBlock } from '@/components/FeaturedPresetBlock';
+import {
+  BUY_ME_A_COFFEE_URL,
+  DISCORD_INVITE_URL,
+  EXTERNAL_LINK_ATTRS,
+  PAYPAL_ME_URL,
+} from '@/lib/externalLinks';
 import type { Locale } from '@/i18n/locales';
 
 type FaqItem = { q: string; a: string };
@@ -25,6 +30,7 @@ export default async function HomePage({ params }: Props) {
   const { locale } = await params;
   const t = await getTranslations('home');
   const tFeedback = await getTranslations('feedback');
+  const tNav = await getTranslations('nav');
 
   // Most recent release reduced to user-facing sections — security, schema,
   // and protocol notes stay in the full /changelog but don't headline the
@@ -355,15 +361,17 @@ export default async function HomePage({ params }: Props) {
             title={t('support.bmacTitle')}
             body={t('support.bmacBody')}
             cta={t('support.bmacCta')}
-            href="https://buymeacoffee.com/phash"
+            href={BUY_ME_A_COFFEE_URL}
             external
+            newTabHint={tNav('opensNewTab')}
           />
           <SupportCard
             title={t('support.paypalTitle')}
             body={t('support.paypalBody')}
             cta={t('support.paypalCta')}
-            href="https://paypal.me/mroedig"
+            href={PAYPAL_ME_URL}
             external
+            newTabHint={tNav('opensNewTab')}
           />
           <SupportCard
             title={t('support.discordTitle')}
@@ -371,6 +379,7 @@ export default async function HomePage({ params }: Props) {
             cta={t('support.discordCta')}
             href={DISCORD_INVITE_URL}
             external
+            newTabHint={tNav('opensNewTab')}
           />
         </div>
       </section>
@@ -440,17 +449,20 @@ function SupportCard({
   cta,
   href,
   external,
+  newTabHint,
 }: {
   title: string;
   body: string;
   cta: string;
   href: string;
   external?: boolean;
+  /** Screen-reader hint that the link opens a new tab (external links only). */
+  newTabHint?: string;
 }) {
   return (
     <a
       href={href}
-      {...(external && { target: '_blank', rel: 'noopener' })}
+      {...(external && EXTERNAL_LINK_ATTRS)}
       className="block rounded-lg p-5 transition-all hover:[box-shadow:0_0_20px_var(--glow-amber)]"
       style={{
         background: 'var(--bg-surface)',
@@ -476,6 +488,7 @@ function SupportCard({
       >
         {cta}
       </span>
+      {external && newTabHint && <span className="sr-only">{` ${newTabHint}`}</span>}
     </a>
   );
 }
