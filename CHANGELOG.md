@@ -2,14 +2,14 @@
 
 ## 2026-12-18
 
-### Features
-- **Hinweis auf Neuerungen.** Ein einmaliges Fenster erklärt, was neu ist, wie man es mit dem GP-200 testet und wo man Feedback geben kann (Feedback-Formular, Discord, GitHub-Issues) — in allen 7 Sprachen. Schließen blendet es für die laufende Sitzung aus, mit „Nicht wieder anzeigen“ dauerhaft. Auf Admin-, Anmelde- und Feedback-Seiten sowie für Suchmaschinen und automatisierte Tests erscheint es nicht.
-
 ### Fix
 - **Effekt-Parameter landen im richtigen Preset-Slot.** Bei 12 Effekten zeigte und schrieb der Editor 26 Regler auf der falschen Position, u. a. bei Ping Pong, Dual Echo, Slapback, Sweep Echo, Ring Echo, Lofi Echo, Vintage Rack, Pitch, Harmonizer 1/2, Black Bass und EV 51. Bei den Delays vertauschte das Time und Feedback. Die Zuordnung ist jetzt gegen die Parameter-Tabellen der GP-200-Firmware geprüft. Gespeicherte Presets bleiben unverändert und werden jetzt richtig angezeigt.
 - **Slapback** hat keinen zusätzlichen, wirkungslosen „Sync“-Schalter mehr.
 - **Empire OD Mode** schreibt die Werte 1–3 wie das Gerät, statt 0–2. Der Wert 0 entsprach am Gerät keinem gültigen Modus.
 - **Tape Delay S** zeigt den Regler „Wow &“ statt „Wow &amp;amp;“.
+
+### Features
+- **Hinweis auf Neuerungen.** Ein Hinweisfenster erklärt die Neuerungen, wie man sie mit dem GP-200 testet und wo man Feedback geben kann (Feedback-Formular, Discord, GitHub-Issues). Mit „Nicht wieder anzeigen“ bleibt es dauerhaft weg.
 
 ## 2026-11-01
 

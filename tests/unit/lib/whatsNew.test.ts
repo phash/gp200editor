@@ -1,10 +1,11 @@
-import { describe, it, expect, beforeEach } from 'vitest';
+import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import {
   WHATS_NEW_ID,
   WHATS_NEW_DISMISSED_KEY,
   WHATS_NEW_SESSION_KEY,
   isExcludedPath,
   isAutomatedClient,
+  isOtherModalOpen,
   shouldShowWhatsNew,
   recordWhatsNewClosed,
   safeStorage,
@@ -38,7 +39,16 @@ describe('WHATS_NEW_ID', () => {
 });
 
 describe('isExcludedPath', () => {
-  it.each(['/admin', '/admin/users', '/auth/login', '/auth/register', '/auth/verify-email', '/feedback'])(
+  it.each([
+    '/admin',
+    '/admin/users',
+    '/auth/login',
+    '/auth/register',
+    '/auth/verify-email',
+    '/feedback',
+    '/playlists',
+    '/playlists/abc',
+  ])(
     'excludes %s',
     (p) => expect(isExcludedPath(p)).toBe(true),
   );
@@ -65,6 +75,33 @@ describe('isAutomatedClient', () => {
 
   it('lets a normal browser through', () => {
     expect(isAutomatedClient(false, CHROME_UA)).toBe(false);
+  });
+
+  it.each([
+    'Mozilla/5.0 (Linux; Android 10; CUBOT X30) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36',
+    'Mozilla/5.0 (Linux; Android 13; KINGKONG POWER Build/TP1A; CUBOT) AppleWebKit/537.36 Chrome/131.0.0.0 Mobile Safari/537.36',
+  ])('does not mistake a Cubot phone for a bot: %s', (ua) => {
+    expect(isAutomatedClient(false, ua)).toBe(false);
+  });
+});
+
+describe('isOtherModalOpen', () => {
+  afterEach(() => {
+    document.body.innerHTML = '';
+  });
+
+  it('is false on a plain page', () => {
+    document.body.innerHTML = '<main><button>x</button></main>';
+    expect(isOtherModalOpen(document)).toBe(false);
+  });
+
+  it.each([
+    '<div role="dialog" aria-modal="true"></div>',
+    '<div role="alertdialog"></div>',
+    '<div class="fixed inset-0 z-50"></div>',
+  ])('detects an open overlay: %s', (html) => {
+    document.body.innerHTML = html;
+    expect(isOtherModalOpen(document)).toBe(true);
   });
 });
 

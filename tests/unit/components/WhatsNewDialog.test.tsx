@@ -152,6 +152,51 @@ describe('WhatsNewDialog', () => {
     expect(screen.queryByRole('dialog')).toBeNull();
   });
 
+  it('stays hidden on the playlist player (live use, arrow keys switch presets)', () => {
+    pathname = '/playlists';
+    renderAndOpen();
+    expect(screen.queryByRole('dialog')).toBeNull();
+  });
+
+  it('does not stack on top of another open dialog', () => {
+    const other = document.createElement('div');
+    other.setAttribute('role', 'dialog');
+    other.setAttribute('aria-modal', 'true');
+    document.body.appendChild(other);
+    try {
+      renderAndOpen();
+      expect(screen.queryByTestId('whats-new-backdrop')).toBeNull();
+      expect(window.sessionStorage.getItem(WHATS_NEW_SESSION_KEY)).toBeNull();
+    } finally {
+      other.remove();
+    }
+  });
+
+  it('keeps keys from reaching window-level shortcuts of the page behind', () => {
+    const onWindowKey = vi.fn();
+    window.addEventListener('keydown', onWindowKey);
+    renderAndOpen();
+    fireEvent.keyDown(screen.getByRole('checkbox'), { key: 'ArrowRight' });
+    fireEvent.keyDown(document, { key: 'Escape' });
+    expect(onWindowKey).not.toHaveBeenCalled();
+    expect(screen.queryByRole('dialog')).toBeNull();
+    fireEvent.keyDown(document, { key: 'ArrowRight' });
+    expect(onWindowKey).toHaveBeenCalledTimes(1);
+    window.removeEventListener('keydown', onWindowKey);
+  });
+
+  it('offers "open editor" on other pages', () => {
+    renderAndOpen();
+    expect(screen.getByText('whatsNew.openEditor').closest('a')).toHaveAttribute('href', '/editor');
+  });
+
+  it('hides the "open editor" button when already in the editor', () => {
+    pathname = '/editor';
+    renderAndOpen();
+    expect(screen.getByRole('dialog')).toBeInTheDocument();
+    expect(screen.queryByText('whatsNew.openEditor')).toBeNull();
+  });
+
   it('reports shown and dismissed to Matomo without personal data', () => {
     renderAndOpen();
     fireEvent.click(screen.getByRole('checkbox'));

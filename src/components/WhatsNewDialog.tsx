@@ -7,6 +7,7 @@ import { trackEvent } from '@/lib/analytics';
 import { DISCORD_INVITE_URL, GITHUB_ISSUES_URL } from '@/lib/externalLinks';
 import {
   WHATS_NEW_ID,
+  isOtherModalOpen,
   recordWhatsNewClosed,
   safeStorage,
   shouldShowWhatsNew,
@@ -18,7 +19,7 @@ export const WHATS_NEW_SHOW_DELAY_MS = 1200;
 const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
 const linkClass =
-  'underline underline-offset-2 decoration-[var(--accent-amber-dim)] hover:decoration-[var(--accent-amber)] hover:text-[var(--text-primary)] transition-colors';
+  'text-[var(--accent-amber)] underline underline-offset-2 decoration-[var(--accent-amber-dim)] hover:decoration-[var(--accent-amber)] hover:text-[var(--text-primary)] transition-colors';
 
 /**
  * One-time announcement dialog: what's new, how to test it, where to give
@@ -46,7 +47,8 @@ export function WhatsNewDialog() {
         webdriver: navigator.webdriver,
         userAgent: navigator.userAgent,
       });
-      if (!show) return;
+      // Never stack on another dialog: both would react to Escape and fight over focus.
+      if (!show || isOtherModalOpen(document)) return;
       shownRef.current = true;
       returnFocusRef.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
       setOpen(true);
@@ -81,10 +83,14 @@ export function WhatsNewDialog() {
     };
   }, [open]);
 
-  // Escape closes; Tab / Shift+Tab cycle inside the dialog.
+  // Escape closes; Tab / Shift+Tab cycle inside the dialog. Keys stop here, so
+  // window-level shortcuts of the page behind (other dialogs' Escape, player
+  // arrow keys) do not fire while the dialog is open. Default actions (typing,
+  // activating buttons) are unaffected.
   useEffect(() => {
     if (!open) return;
     const onKeyDown = (e: KeyboardEvent) => {
+      e.stopPropagation();
       if (e.key === 'Escape') {
         e.preventDefault();
         close();
@@ -113,6 +119,8 @@ export function WhatsNewDialog() {
 
   // In-app links navigate away in this tab: close first, focus goes to the new page.
   const closeForNavigation = () => close(false);
+  // Already in the editor: the "open editor" button would go nowhere.
+  const onEditor = pathname === '/editor';
 
   const steps = [t('testStep1'), t('testStep2'), t('testStep3'), t('testStep4'), t('testStep5')];
 
@@ -141,8 +149,7 @@ export function WhatsNewDialog() {
           type="button"
           onClick={() => close()}
           aria-label={t('closeLabel')}
-          className="absolute right-3 top-3 flex h-8 w-8 items-center justify-center rounded-md text-lg leading-none transition-colors hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)]"
-          style={{ color: 'var(--text-secondary)' }}
+          className="absolute right-3 top-3 flex h-8 w-8 items-center justify-center rounded-md text-lg leading-none text-[var(--text-secondary)] transition-colors hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)]"
         >
           <span aria-hidden="true">×</span>
         </button>
@@ -198,18 +205,18 @@ export function WhatsNewDialog() {
           </p>
           <ul className="mb-2 space-y-1 text-sm" style={{ color: 'var(--text-secondary)' }}>
             <li>
-              <Link href="/feedback" onClick={closeForNavigation} className={linkClass} style={{ color: 'var(--accent-amber)' }}>
+              <Link href="/feedback" onClick={closeForNavigation} className={linkClass}>
                 {t('feedbackForm')}
               </Link>{' '}
               <span className="text-xs">{t('feedbackFormHint')}</span>
             </li>
             <li>
-              <a href={DISCORD_INVITE_URL} target="_blank" rel="noopener noreferrer" className={linkClass} style={{ color: 'var(--accent-amber)' }}>
+              <a href={DISCORD_INVITE_URL} target="_blank" rel="noopener noreferrer" className={linkClass}>
                 {t('feedbackDiscord')}
               </a>
             </li>
             <li>
-              <a href={GITHUB_ISSUES_URL} target="_blank" rel="noopener noreferrer" className={linkClass} style={{ color: 'var(--accent-amber)' }}>
+              <a href={GITHUB_ISSUES_URL} target="_blank" rel="noopener noreferrer" className={linkClass}>
                 {t('feedbackGithub')}
               </a>
             </li>
@@ -233,19 +240,21 @@ export function WhatsNewDialog() {
             <button
               type="button"
               onClick={() => close()}
-              className="rounded-lg px-4 py-2 font-mono-display text-sm transition-colors hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)]"
-              style={{ border: '1px solid var(--border-active)', color: 'var(--text-secondary)' }}
+              className="rounded-lg px-4 py-2 font-mono-display text-sm text-[var(--text-secondary)] transition-colors hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)]"
+              style={{ border: '1px solid var(--border-active)' }}
             >
               {t('close')}
             </button>
-            <Link
-              href="/editor"
-              onClick={closeForNavigation}
-              className="rounded-lg px-4 py-2 font-mono-display text-sm font-bold no-underline transition-all hover:brightness-110 hover:shadow-[0_0_10px_rgba(212,162,78,0.4)]"
-              style={{ background: 'var(--accent-amber)', color: 'var(--bg-deep)' }}
-            >
-              {t('openEditor')}
-            </Link>
+            {!onEditor && (
+              <Link
+                href="/editor"
+                onClick={closeForNavigation}
+                className="rounded-lg px-4 py-2 font-mono-display text-sm font-bold no-underline transition-all hover:brightness-110 hover:shadow-[0_0_10px_rgba(212,162,78,0.4)]"
+                style={{ background: 'var(--accent-amber)', color: 'var(--bg-deep)' }}
+              >
+                {t('openEditor')}
+              </Link>
+            )}
           </div>
         </div>
       </div>

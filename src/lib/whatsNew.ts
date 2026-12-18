@@ -20,9 +20,19 @@ export const WHATS_NEW_DISMISSED_KEY = 'pf.whatsNew.dismissed';
 /** sessionStorage: id of the announcement closed in this session. */
 export const WHATS_NEW_SESSION_KEY = 'pf.whatsNew.closed';
 
-const EXCLUDED_PREFIXES = ['/admin', '/auth', '/feedback'];
+/**
+ * Pages where the dialog would get in the way: admin, auth flows, the feedback
+ * form itself, and the playlist player (used live on stage — its arrow-key
+ * shortcuts switch presets on the pedal).
+ */
+const EXCLUDED_PREFIXES = ['/admin', '/auth', '/feedback', '/playlists'];
 
-const AUTOMATED_UA = /bot|crawl|spider|slurp|lighthouse|headless|pagespeed|preview/i;
+const AUTOMATED_UA = /bot|crawl|spider|slurp|lighthouse|headless|pagespeed|bingpreview|web preview|uripreview/i;
+/** Real user agents that contain one of the patterns above (Cubot phones: "CUBOT X30"). */
+const HUMAN_UA_FALSE_POSITIVES = /cubot/gi;
+
+/** Overlays that are already open: the app's dialogs (some without a role) are fixed full-screen layers. */
+const OPEN_MODAL_SELECTOR = '[role="dialog"], [role="alertdialog"], [aria-modal="true"], .fixed.inset-0';
 
 export interface WhatsNewEnv {
   local: Storage | null;
@@ -38,7 +48,12 @@ export function isExcludedPath(pathname: string): boolean {
 }
 
 export function isAutomatedClient(webdriver: boolean | undefined, userAgent: string | undefined): boolean {
-  return webdriver === true || AUTOMATED_UA.test(userAgent ?? '');
+  return webdriver === true || AUTOMATED_UA.test((userAgent ?? '').replace(HUMAN_UA_FALSE_POSITIVES, ''));
+}
+
+/** True when another dialog or overlay is open — the announcement must not stack on top of it. */
+export function isOtherModalOpen(root: ParentNode): boolean {
+  return root.querySelector(OPEN_MODAL_SELECTOR) !== null;
 }
 
 /** Access window.localStorage/sessionStorage without throwing (blocked storage, sandboxed iframes). */
