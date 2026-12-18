@@ -5,7 +5,7 @@ import { convertHLX } from '@/core/HLXConverter';
 import { PRSTEncoder } from '@/core/PRSTEncoder';
 import { PRSTDecoder } from '@/core/PRSTDecoder';
 import { GP200PresetSchema } from '@/core/types';
-import { getModuleName } from '@/core/effectNames';
+import { getModuleName, isEffectAllowedInSlot } from '@/core/effectNames';
 
 const HLX_DIR = join(process.cwd(), 'others/line6 helix stomp');
 
@@ -156,7 +156,45 @@ describe('HLXConverter', () => {
     const preset = convertHLX(hlx);
     const dstSlot = preset.effects[2];
     expect(dstSlot.enabled).toBe(true);
+    expect(dstSlot.slotIndex).toBe(2);
+    expect(isEffectAllowedInSlot(dstSlot.effectId, dstSlot.slotIndex)).toBe(true);
+  });
+
+  function convertSingle(model: string) {
+    return convertHLX({
+      data: {
+        tone: { dsp0: { block0: { '@model': model, '@type': 0, '@position': 0, '@enabled': true } } },
+        meta: { name: 'Single' },
+      },
+    });
+  }
+
+  it('maps an unmatched HLX drive to a home-DST effect, not a shared boost', () => {
+    const dstSlot = convertSingle('HD2_DistZzyzx').effects[2];
+    expect(dstSlot.enabled).toBe(true);
     expect(getModuleName(dstSlot.effectId)).toBe('DST');
+    expect(dstSlot.effectId).toBe(0x03000000); // Green OD
+  });
+
+  it('does not put a boost (id family 0x00) into the DST block', () => {
+    // "boost" classifies as DST and the keyword hits "Micro Boost"; a boost in
+    // DST is not hardware-verified yet, so the converter stays on DST's own ids.
+    const dstSlot = convertSingle('HD2_Boost Micro').effects[2];
+    expect(dstSlot.enabled).toBe(true);
+    expect(dstSlot.effectId >>> 24).toBe(0x03);
+  });
+
+  it('maps an unmatched HLX wah to V-Wah, not the shared Hammy', () => {
+    const wahSlot = convertSingle('HD2_WahZzyzx').effects[1];
+    expect(wahSlot.enabled).toBe(true);
+    expect(wahSlot.effectId).toBe(0x05000001); // V-Wah
+  });
+
+  it('every converted slot holds an effect the firmware allows in that block', () => {
+    const preset = convertSingle('HD2_DistZzyzx');
+    for (const slot of preset.effects) {
+      expect(isEffectAllowedInSlot(slot.effectId, slot.slotIndex)).toBe(true);
+    }
   });
 
   it('disables unmatched modules', () => {

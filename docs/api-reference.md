@@ -23,7 +23,7 @@
 | `GET /api/preset-audio/[key]` | Nein* | Audio-Stream; *nur wenn Preset public + nicht geflaggt (Owner/Admin immer) |
 | `GET /api/share/[token]` | Nein | Öffentliche Preset-Info |
 | `GET /api/share/[token]/download` | Nein | Öffentlicher Download (zählt downloadCount) |
-| `GET /api/share/[token]/json` | Nein | Round-trip `PresetJson` (nur public, nicht geflaggt) |
+| `GET /api/share/[token]/json` | Nein | Round-trip `PresetJson` (nur public, nicht geflaggt). `signalChain[].module` ist das Modul des Blocks (`slot`), nicht das Heimatmodul der Effekt-ID (seit 2026-12-18; z. B. OD 9 im DST-Block → `DST`) |
 | `POST /api/presets/[id]/rate` | Ja | Rating abgeben (1-5) — kein eigenes Preset |
 | `GET /api/gallery` | Nein | Galerie-Presets (sort: newest/popular/top-rated, filter: style/modules/effects) |
 

@@ -11,31 +11,57 @@
  *   0x0B = DLY                  0x0C = RVB           0x0F = SnapTone
  */
 
+/**
+ * The 11 fixed effect blocks of a GP-200 preset, in device order. The array
+ * index is the block's `slotIndex` (PRST block identity, also the SysEx block
+ * address). This is the single source for slot → module; never derive a
+ * slot's module from the effect id, since some ids live in several modules.
+ */
+export const SLOT_MODULES = ['PRE', 'WAH', 'DST', 'AMP', 'NR', 'CAB', 'EQ', 'MOD', 'DLY', 'RVB', 'VOL'] as const;
+export type SlotModule = (typeof SLOT_MODULES)[number];
+
+/**
+ * Short per-block labels for the compact chain strips (SignalChainStrip,
+ * FxLoopArrows). Same order as SLOT_MODULES; these strips have shown the DST
+ * block as "BST" since #71, so the visible label is kept here in one place.
+ */
+export const SLOT_STRIP_LABELS: readonly string[] = SLOT_MODULES.map((m) => (m === 'DST' ? 'BST' : m));
+
 export interface EffectInfo {
   /** Display name as shown in the GP-200 editor software */
   name: string;
-  /** Module category: PRE, DST, WAH, EQ, MOD, AMP, NR, CAB, DLY, RVB, VOL */
+  /**
+   * Home module: PRE, DST, WAH, EQ, MOD, AMP, NR, CAB, DLY, RVB, VOL.
+   * For ids offered in several modules this is the first one (PRE).
+   */
   module: string;
+  /**
+   * Further modules the firmware offers this id in (e.g. boosts and some
+   * overdrives in both PRE and DST). Same parameters in every module.
+   */
+  alsoIn?: readonly SlotModule[];
 }
 
 /**
  * Maps a 32-bit effect code to its display name and module category.
  * Codes come from the `Code` attribute in the GP-200 algorithm.xml.
- * When a code appears in multiple Catalogs (e.g. boost pedals in both PRE
- * and DST), the first occurrence determines the module stored here.
+ * 16 codes appear in several modules (checked against the firmware 1.8.2
+ * module catalogue): `module` holds the first, `alsoIn` the others. Use
+ * getSlotModule(slotIndex) for "which module is this slot", and
+ * getEffectsByModule / isEffectAllowedInSlot for "what may go there".
  */
 export const EFFECT_MAP: Record<number, EffectInfo> = {
   // ── PRE (0x00) ─────────────────────────────────────────────────────
   0: { name: 'COMP', module: 'PRE' },
   1: { name: 'COMP4', module: 'PRE' },
   3: { name: 'S-Comp', module: 'PRE' },
-  10: { name: 'AC Boost', module: 'PRE' },
-  11: { name: 'B-Boost', module: 'PRE' },
-  12: { name: 'P-Boost', module: 'PRE' },
-  14: { name: '14 Boost', module: 'PRE' },
-  20: { name: 'Micro Boost', module: 'PRE' },
-  25: { name: 'FAT BB', module: 'PRE' },
-  26: { name: 'Boost', module: 'PRE' },
+  10: { name: 'AC Boost', module: 'PRE', alsoIn: ['DST'] },
+  11: { name: 'B-Boost', module: 'PRE', alsoIn: ['DST'] },
+  12: { name: 'P-Boost', module: 'PRE', alsoIn: ['DST'] },
+  14: { name: '14 Boost', module: 'PRE', alsoIn: ['DST'] },
+  20: { name: 'Micro Boost', module: 'PRE', alsoIn: ['DST'] },
+  25: { name: 'FAT BB', module: 'PRE', alsoIn: ['DST'] },
+  26: { name: 'Boost', module: 'PRE', alsoIn: ['DST'] },
 
   // ── NR (0x00) ──────────────────────────────────────────────────────
   27: { name: 'Gate 1', module: 'NR' },
@@ -61,24 +87,24 @@ export const EFFECT_MAP: Record<number, EffectInfo> = {
   16777274: { name: 'Bass EQ 2', module: 'EQ' },      // 0x0100003A
   16777276: { name: 'Mess EQ', module: 'EQ' },        // 0x0100003C
   16777283: { name: 'Hyper EQ', module: 'EQ' },       // 0x01000043
-  16777289: { name: 'Hammy', module: 'PRE' },          // 0x01000049
+  16777289: { name: 'Hammy', module: 'PRE', alsoIn: ['WAH'] },          // 0x01000049
   16777293: { name: 'Harmonizer 1', module: 'PRE' },  // 0x0100004D
   16777294: { name: 'Harmonizer 2', module: 'PRE' },  // 0x0100004E
 
   // ── DST (0x03) ─────────────────────────────────────────────────────
   50331648: { name: 'Green OD', module: 'DST' },       // 0x03000000
-  50331649: { name: 'OD 9', module: 'PRE' },           // 0x03000001
-  50331650: { name: 'Yellow OD', module: 'PRE' },      // 0x03000002
+  50331649: { name: 'OD 9', module: 'PRE', alsoIn: ['DST'] },           // 0x03000001
+  50331650: { name: 'Yellow OD', module: 'PRE', alsoIn: ['DST'] },      // 0x03000002
   50331652: { name: 'Swarm', module: 'DST' },          // 0x03000004
-  50331654: { name: 'Super OD', module: 'PRE' },       // 0x03000006
+  50331654: { name: 'Super OD', module: 'PRE', alsoIn: ['DST'] },       // 0x03000006
   50331656: { name: 'Scream OD', module: 'DST' },      // 0x03000008
-  50331657: { name: 'Blues OD', module: 'PRE' },        // 0x03000009
+  50331657: { name: 'Blues OD', module: 'PRE', alsoIn: ['DST'] },        // 0x03000009
   50331658: { name: 'Force', module: 'DST' },           // 0x0300000A
   50331659: { name: 'Tube', module: 'DST' },            // 0x0300000B
   50331662: { name: 'Blues Master', module: 'DST' },    // 0x0300000E
   50331663: { name: 'Master OD', module: 'DST' },      // 0x0300000F
   50331664: { name: 'TaiChi OD', module: 'DST' },      // 0x03000010
-  50331668: { name: 'Penesas', module: 'PRE' },         // 0x03000014
+  50331668: { name: 'Penesas', module: 'PRE', alsoIn: ['DST'] },         // 0x03000014
   50331676: { name: 'Precise OD', module: 'DST' },     // 0x0300001C
   50331678: { name: 'Timmy OD', module: 'DST' },       // 0x0300001E
   50331682: { name: 'Lazaro', module: 'DST' },          // 0x03000022
@@ -122,9 +148,9 @@ export const EFFECT_MAP: Record<number, EffectInfo> = {
   67108902: { name: 'Sine Trem', module: 'MOD' },        // 0x04000026
   67108903: { name: 'Triangle Trem', module: 'MOD' },    // 0x04000027
   67108904: { name: 'Bias Trem', module: 'MOD' },        // 0x04000028
-  67108909: { name: 'Auto Swell', module: 'PRE' },       // 0x0400002D
-  67108911: { name: 'Hold', module: 'PRE' },              // 0x0400002F
-  67108912: { name: 'Freeze', module: 'PRE' },            // 0x04000030
+  67108909: { name: 'Auto Swell', module: 'PRE', alsoIn: ['MOD', 'NR'] },       // 0x0400002D
+  67108911: { name: 'Hold', module: 'PRE', alsoIn: ['MOD'] },              // 0x0400002F
+  67108912: { name: 'Freeze', module: 'PRE', alsoIn: ['MOD'] },            // 0x04000030
 
   // ── WAH (0x05) ─────────────────────────────────────────────────────
   83886081: { name: 'V-Wah', module: 'WAH' },           // 0x05000001
@@ -369,15 +395,79 @@ export function getModuleName(effectId: number): string {
   return EFFECT_MAP[effectId]?.module ?? 'Unknown';
 }
 
-/** Returns all effects for a given module type, sorted by name. */
+/**
+ * Returns the module of a fixed effect block (slotIndex 0-10), or "Unknown"
+ * for an out-of-range index. A block's module never depends on its effect.
+ */
+export function getSlotModule(slotIndex: number): SlotModule | 'Unknown' {
+  return SLOT_MODULES[slotIndex] ?? 'Unknown';
+}
+
+/** All modules an effect id is offered in (home module first); [] if unmapped. */
+export function getEffectModules(effectId: number): string[] {
+  const info = EFFECT_MAP[effectId];
+  if (!info) return [];
+  return [info.module, ...(info.alsoIn ?? [])];
+}
+
+/** True when the firmware offers `effectId` in `module`. */
+export function isEffectInModule(effectId: number, module: string): boolean {
+  const info = EFFECT_MAP[effectId];
+  if (!info) return false;
+  return info.module === module || (info.alsoIn?.includes(module as SlotModule) ?? false);
+}
+
+/** True when `effectId` is a legal effect for the block at `slotIndex`. */
+export function isEffectAllowedInSlot(effectId: number, slotIndex: number): boolean {
+  return isEffectInModule(effectId, getSlotModule(slotIndex));
+}
+
+/**
+ * Returns all effects offered in a module (including shared ids whose home
+ * module is elsewhere), sorted by name.
+ */
 export function getEffectsByModule(module: string): { effectId: number; name: string }[] {
   const results: { effectId: number; name: string }[] = [];
   for (const [id, info] of Object.entries(EFFECT_MAP)) {
-    if (info.module === module) {
+    if (isEffectInModule(Number(id), module)) {
       results.push({ effectId: Number(id), name: info.name });
     }
   }
   return results.sort((a, b) => a.name.localeCompare(b.name));
+}
+
+/**
+ * Turn on once the placements below are verified on hardware (live change,
+ * save to slot, reload, pull). Until then the effect pickers leave them out.
+ */
+export const OFFER_UNVERIFIED_SHARED_EFFECTS = false;
+
+/**
+ * Shared ids the firmware offers in a non-home module, but whose id family
+ * byte (`id >>> 24`, sent as the effect-change "module type") differs from
+ * every other effect of that module. No capture shows the device taking one
+ * of these as a live effect change: only same-family changes are captured
+ * (e.g. Green OD → Penesas in DST, both 0x03). The overdrives in DST (0x03)
+ * and Auto Swell / Hold / Freeze in MOD (0x04) share the module's family and
+ * stay selectable.
+ */
+const HW_UNVERIFIED_PLACEMENTS: Partial<Record<SlotModule, readonly number[]>> = {
+  DST: [10, 11, 12, 14, 20, 25, 26], // the 7 boosts (0x00)
+  WAH: [16777289],                   // Hammy (0x01000049)
+  NR: [67108909],                    // Auto Swell (0x0400002D)
+};
+
+/**
+ * The effects an editor picker may offer for a module: getEffectsByModule
+ * minus the hardware-unverified placements. Display, module derivation and
+ * the gallery keep using the full membership; a preset that already holds
+ * one of these effects still shows it (as the picker's fallback option).
+ */
+export function getSelectableEffectsByModule(module: string): { effectId: number; name: string }[] {
+  const all = getEffectsByModule(module);
+  if (OFFER_UNVERIFIED_SHARED_EFFECTS) return all;
+  const hidden = HW_UNVERIFIED_PLACEMENTS[module as SlotModule] ?? [];
+  return all.filter((e) => !hidden.includes(e.effectId));
 }
 
 /**

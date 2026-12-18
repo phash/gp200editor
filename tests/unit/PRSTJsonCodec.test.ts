@@ -107,6 +107,26 @@ describe('buildSignalChain', () => {
   });
 });
 
+describe('buildSignalChain — module comes from the block (slotIndex)', () => {
+  it('reports OD 9 in the DST block as DST and picks it as the drive highlight', () => {
+    const preset = makeEmptyPreset();
+    preset.effects[2] = { slotIndex: 2, enabled: true, effectId: 0x03000001, params: Array(15).fill(0) };
+    const chain = buildSignalChain(preset);
+    expect(chain[2].module).toBe('DST');
+    expect(chain[2].category).toBe('Overdrive / Distortion');
+    expect(pickHighlights(chain).drive).toEqual({ valetonName: 'OD 9', realName: expect.stringContaining('TS9') });
+    expect(generateSummary(chain, 'Test')).toContain('TS9');
+  });
+
+  it('reports OD 9 in the PRE block as PRE (not a drive highlight)', () => {
+    const preset = makeEmptyPreset();
+    preset.effects[0] = { slotIndex: 0, enabled: true, effectId: 0x03000001, params: Array(15).fill(0) };
+    const chain = buildSignalChain(preset);
+    expect(chain[0].module).toBe('PRE');
+    expect(pickHighlights(chain).drive).toBeNull();
+  });
+});
+
 describe('pickHighlights', () => {
   it('returns null for every role when no slot is active', () => {
     const highlights = pickHighlights(buildSignalChain(makeEmptyPreset()));

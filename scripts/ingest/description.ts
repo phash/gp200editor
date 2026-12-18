@@ -1,5 +1,5 @@
 import type { GP200Preset } from '@/core/types';
-import { EFFECT_MAP } from '@/core/effectNames';
+import { EFFECT_MAP, getSlotModule } from '@/core/effectNames';
 import { EFFECT_DESCRIPTIONS } from '@/core/effectDescriptions';
 
 type Resolved = { valetonName: string; realName: string | null };
@@ -8,7 +8,8 @@ function findActiveInModule(preset: GP200Preset, module: string): Resolved | nul
   for (const slot of preset.effects) {
     if (!slot.enabled) continue;
     const info = EFFECT_MAP[slot.effectId];
-    if (info?.module === module) {
+    // The block decides the role: OD 9 in DST is the drive, in PRE it is not.
+    if (info && getSlotModule(slot.slotIndex) === module) {
       return {
         valetonName: info.name,
         realName: EFFECT_DESCRIPTIONS[info.name] ?? null,

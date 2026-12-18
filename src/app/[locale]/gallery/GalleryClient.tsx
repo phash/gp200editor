@@ -46,7 +46,11 @@ export function GalleryClient() {
   const [page, setPage] = useState(1);
   const [query, setQuery] = useState('');
   const [activeModules, setActiveModules] = useState<string[]>([]);
-  const [activeEffects, setActiveEffects] = useState<string[]>([]);
+  // Effects picked in a module chip's picker, with the chip they came from.
+  // Shared effects (e.g. OD 9 in PRE and DST) appear under several chips; only
+  // the chip it was picked from shows the filter. The API filter itself is by
+  // effect name and does not know the block.
+  const [activeEffects, setActiveEffects] = useState<{ module: string; name: string }[]>([]);
   const [expandedModule, setExpandedModule] = useState<string | null>(null);
   const [sort, setSort] = useState<'newest' | 'popular' | 'top-rated'>('newest');
   const [styleFilter, setStyleFilter] = useState('');
@@ -58,7 +62,7 @@ export function GalleryClient() {
     setLoading(true);
     const params = new URLSearchParams();
     if (query) params.set('q', query);
-    if (activeEffects.length > 0) params.set('effects', activeEffects.join(','));
+    if (activeEffects.length > 0) params.set('effects', Array.from(new Set(activeEffects.map((e) => e.name))).join(','));
     else if (activeModules.length > 0) params.set('modules', activeModules.join(','));
     if (styleFilter) params.set('style', styleFilter);
     params.set('sort', sort);
@@ -142,10 +146,7 @@ export function GalleryClient() {
           {ALL_MODULES.map((mod) => {
             const colors = MODULE_COLORS[mod];
             const active = activeModules.includes(mod);
-            const hasEffectFilter = activeEffects.some(e => {
-              const modEffects = getEffectsByModule(mod);
-              return modEffects.some(me => me.name === e);
-            });
+            const hasEffectFilter = activeEffects.some(e => e.module === mod);
             return (
               <button
                 key={mod}
@@ -191,13 +192,15 @@ export function GalleryClient() {
               style={{ background: 'var(--bg-surface)', border: `1px solid ${colors.accentDim}` }}
             >
               {modEffects.map(({ name }) => {
-                const isActive = activeEffects.includes(name);
+                const isActive = activeEffects.some(e => e.module === expandedModule && e.name === name);
                 return (
                   <button
                     key={name}
                     onClick={() => {
                       setActiveEffects(prev =>
-                        isActive ? prev.filter(e => e !== name) : [...prev, name]
+                        isActive
+                          ? prev.filter(e => !(e.module === expandedModule && e.name === name))
+                          : [...prev, { module: expandedModule, name }]
                       );
                       // Remove module-level filter when picking specific effects
                       setActiveModules(prev => prev.filter(m => m !== expandedModule));

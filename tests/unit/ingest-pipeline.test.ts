@@ -197,6 +197,18 @@ describe('generateDescription', () => {
     expect(generateDescription(emptyPreset())).toBe('Valeton GP-200 preset.');
   });
 
+  it('names a shared overdrive in the DST block as the drive', () => {
+    const preset = emptyPreset();
+    preset.effects[2] = { ...preset.effects[2], enabled: true, effectId: 0x03000001 }; // OD 9
+    expect(generateDescription(preset)).toBe('Valeton GP-200 preset: with Ibanez® TS9 Tube Screamer drive.');
+  });
+
+  it('does not name a shared overdrive in the PRE block as the drive', () => {
+    const preset = emptyPreset();
+    preset.effects[0] = { ...preset.effects[0], enabled: true, effectId: 0x03000001 }; // OD 9 in PRE
+    expect(generateDescription(preset)).toBe('Valeton GP-200 preset.');
+  });
+
   it('appends hint when present', () => {
     expect(generateDescription(emptyPreset(), 'Some hint.')).toBe(
       'Valeton GP-200 preset. Some hint.',

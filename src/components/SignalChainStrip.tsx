@@ -1,4 +1,4 @@
-const SLOT_NAMES = ['PRE','WAH','BST','AMP','NR','CAB','EQ','MOD','DLY','RVB','VOL'] as const;
+import { SLOT_STRIP_LABELS } from '@/core/effectNames';
 
 interface Props {
   effects: string[];
@@ -15,7 +15,7 @@ export function SignalChainStrip({ effects }: Props) {
         padding: '8px 10px',
       }}
     >
-      {SLOT_NAMES.map((slot, i) => {
+      {SLOT_STRIP_LABELS.map((slot, i) => {
         const real = effects[i];
         const active = !!real;
         return (
