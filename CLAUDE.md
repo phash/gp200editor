@@ -33,6 +33,9 @@ npx vitest run path/test.ts -t "pattern"  # Single-File + Test-Name-Grep (schnel
 
 **Prod-Deploy:** `ssh musikersuche@musikersuche.org` → `cd /opt/gp200editor && bash scripts/deploy-update.sh` — Script macht `git pull` auf **master** (prod ist dort ausgecheckt), PR also vorher mergen
 **Prod-SQL:** `source .env.prod && docker compose -f docker-compose.prod.yml -f docker-compose.caddy.yml exec -T postgres psql -U "$POSTGRES_USER" -d "$POSTGRES_DB"`
+**Prod-Skript (tsx) ausführen:** `docker run --rm --network gp200editor_default --env-file .env.prod -v /opt/gp200editor:/app:ro -w /app node:24-alpine sh -c 'apk add -q openssl && npx -y tsx scripts/<skript>.ts …'` — App-Container hat kein tsx, Prisma braucht openssl
+**CI auf testbox:** tb-ci meldet hier „nothing“ (kein ci.sh/make ci) → rsync (zusätzlich `--exclude binaries --exclude caps --exclude .next`) und `tb-run '…' -- bash -lc 'cd ~/work/gp200editor && npm install --legacy-peer-deps && npm run ci'`
+**Matomo-Rohdaten (nur lesen):** `ssh musikersuche@musikersuche.org 'docker exec musikersuche-matomo-db sh -c "mariadb -u\$MYSQL_USER -p\$MYSQL_PASSWORD \$MYSQL_DATABASE -e \"…\""'` — Site-ID 2, Tabellen `matomo_log_visit`/`matomo_log_link_visit_action`; Events über `src/lib/analytics.ts` `trackEvent()`
 
 ---
 
@@ -160,3 +163,6 @@ src/
 - `TypeError: controller[kState].transformAlgorithm is not a function` im App-Log nachjagen — erscheint 1–2× direkt nach Container-Start (Health-Check-Warmup) und reproduziert sich unter Last nicht, auch nicht über die S3-Streaming-Endpoints
 - `/en/*`-Redirect nach `next.config` `redirects()` verlagern — läuft vor der Middleware, das `NEXT_LOCALE=en`-Cookie wird nie gesetzt, Wechsel auf Englisch springt zurück auf die Cookie-Locale; 307→308 passiert in `middleware.ts` (`no-store`)
 - `Preset.description` ungefiltert in Meta-Descriptions — Ingest schreibt dort eine Auto-Kette („Valeton GP-200 preset: …“), die den Amp doppelt nennt; `buildShareMeta()` filtert das
+- Modul eines Slots aus der Effekt-ID ableiten — 16 Effekte liegen in mehreren Modulen (`alsoIn`); Modul kommt aus `slotIndex` (`getSlotModule` / `SLOT_MODULES` in `effectNames.ts`)
+- Valeton-Binaries, Firmware, decompilierten Code, Assets oder Valeton-Texte/Bilder ins Repo — `binaries/` ist per `.git/info/exclude` raus; RE-Arbeit nur im privaten `~/claude/gp200-re`, hier nur selbstgeschriebene Specs/Clean-Room-Code
+- Delay-Time 4/6/7 o. Ä. als kaputt werten — bei Sync=on ist es ein Tempo-Index; versteckte CAB-Slots ignoriert der DSP (`scripts/repair-hlx-presets.ts` kennt die Regeln)
