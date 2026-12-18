@@ -17,7 +17,12 @@ const XML_PATH = join(
 );
 const OUT_PATH = join(__dirname, '..', 'src', 'core', 'effectParams.ts');
 
-const xml = readFileSync(XML_PATH, 'utf-8');
+// Drop XML comments first: algorithm.xml comments out some parameters
+// (e.g. Slapback 'Sync'), and the regexes below would otherwise pick them up.
+const xml = readFileSync(XML_PATH, 'utf-8').replace(/<!--[\s\S]*?-->/g, '');
+
+const ENTITIES = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'" };
+const decodeEntities = (s) => s.replace(/&(amp|lt|gt|quot|apos);/g, (_, e) => ENTITIES[e]);
 
 // Parse all <Alg> blocks
 const algRegex = /<Alg\s+([^>]+)>([\s\S]*?)<\/Alg>/g;
@@ -27,10 +32,30 @@ function parseAttrs(str) {
   const attrs = {};
   let m;
   while ((m = attrRegex.exec(str)) !== null) {
-    attrs[m[1]] = m[2];
+    attrs[m[1]] = decodeEntities(m[2]);
   }
   attrRegex.lastIndex = 0;
   return attrs;
+}
+
+// `ID` is the parameter's slot in the preset's 15-value array (matches the
+// firmware descriptors); `idx` is only the on-screen order. A few params have
+// idx != ID (e.g. Ping Pong Time: idx 1, ID 2).
+function slotOf(a) {
+  return parseInt(a.ID ?? a.idx, 10);
+}
+
+// Menu `TrueID`, where present, is the value the device stores (Empire OD
+// Mode: ID 0..2, TrueID 1..3); `ID` is only the menu position.
+function menuValue(ma) {
+  return parseInt(ma.TrueID ?? ma.ID, 10);
+}
+
+// The XML default names a menu position (ID); translate it to the stored value.
+function menuDefault(a, options, menuIds) {
+  const d = parseFloat(a.default);
+  const i = menuIds.indexOf(d);
+  return i >= 0 ? options[i].id : d;
 }
 
 // Parse children (Knob, Switch, Combox) from body
@@ -45,7 +70,8 @@ function parseParams(body) {
     params.push({
       type: 'knob',
       name: a.Name,
-      idx: parseInt(a.idx, 10),
+      idx: slotOf(a),
+      order: parseInt(a.idx, 10),
       default: parseFloat(a.default),
       min: parseFloat(a.Dmin),
       max: parseFloat(a.Dmax),
@@ -59,17 +85,20 @@ function parseParams(body) {
     const a = parseAttrs(m[1]);
     const menuBody = m[2];
     const options = [];
+    const menuIds = [];
     const menuRegex = /<Menu\s+([^>]+)\/>/g;
     let mm;
     while ((mm = menuRegex.exec(menuBody)) !== null) {
       const ma = parseAttrs(mm[1]);
-      options.push({ name: ma.Name, id: parseInt(ma.ID, 10) });
+      options.push({ name: ma.Name, id: menuValue(ma) });
+      menuIds.push(parseInt(ma.ID, 10));
     }
     params.push({
       type: 'switch',
       name: a.Name,
-      idx: parseInt(a.idx, 10),
-      default: parseFloat(a.default),
+      idx: slotOf(a),
+      order: parseInt(a.idx, 10),
+      default: menuDefault(a, options, menuIds),
       options,
     });
   }
@@ -80,24 +109,27 @@ function parseParams(body) {
     const a = parseAttrs(m[1]);
     const menuBody = m[2];
     const options = [];
+    const menuIds = [];
     const menuRegex = /<Menu\s+([^>]+)\/>/g;
     let mm;
     while ((mm = menuRegex.exec(menuBody)) !== null) {
       const ma = parseAttrs(mm[1]);
-      options.push({ name: ma.Name, id: parseInt(ma.ID, 10) });
+      options.push({ name: ma.Name, id: menuValue(ma) });
+      menuIds.push(parseInt(ma.ID, 10));
     }
     params.push({
       type: 'combox',
       name: a.Name,
-      idx: parseInt(a.idx, 10),
-      default: parseFloat(a.default),
+      idx: slotOf(a),
+      order: parseInt(a.idx, 10),
+      default: menuDefault(a, options, menuIds),
       options,
     });
   }
 
-  // Sort by idx
-  params.sort((a, b) => a.idx - b.idx);
-  return params;
+  // Screen order, then drop the helper field
+  params.sort((a, b) => a.order - b.order);
+  return params.map(({ order, ...p }) => p);
 }
 
 const effects = {};

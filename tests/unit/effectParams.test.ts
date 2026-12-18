@@ -39,10 +39,13 @@ describe('EFFECT_PARAMS', () => {
     }
   });
 
-  it('params are sorted by idx', () => {
+  // Array order is screen order; idx is the preset slot and may be out of
+  // order (Ping Pong: Time is slot 2 but shown before Feedback in slot 1).
+  it('param slots fit the 15-value preset array', () => {
     for (const [, params] of Object.entries(EFFECT_PARAMS)) {
-      for (let i = 1; i < params.length; i++) {
-        expect(params[i].idx).toBeGreaterThanOrEqual(params[i - 1].idx);
+      for (const p of params) {
+        expect(p.idx).toBeGreaterThanOrEqual(0);
+        expect(p.idx).toBeLessThan(15);
       }
     }
   });
@@ -57,5 +60,45 @@ describe('getEffectParams', () => {
   it('returns empty array for unknown effect', () => {
     const params = getEffectParams(999999999);
     expect(params).toEqual([]);
+  });
+});
+
+// Slot numbers cross-checked against the GP-200 firmware effect descriptors
+// (record slot byte) and algorithm.xml `ID`. `idx` is the slot in the preset's
+// 15-value array; array order is screen order.
+describe('EFFECT_PARAMS slots match the device', () => {
+  const PING_PONG = 184549380;
+  const SLAPBACK = 184549381;
+  const EMPIRE_OD = 50331728;
+  const TAPE_DELAY_S = 184549409;
+
+  it('Ping Pong stores Time in slot 2 and Feedback in slot 1, in screen order', () => {
+    const params = EFFECT_PARAMS[PING_PONG];
+    expect(params.map(p => [p.name, p.idx])).toEqual([
+      ['Mix', 0], ['Time', 2], ['Feedback', 1], ['Sync', 3], ['Trail', 4],
+    ]);
+  });
+
+  it('skips parameters that are commented out in the source XML (Slapback has no Sync)', () => {
+    expect(EFFECT_PARAMS[SLAPBACK].map(p => p.name)).not.toContain('Sync');
+  });
+
+  it('never assigns two parameters of one effect to the same slot', () => {
+    for (const [code, params] of Object.entries(EFFECT_PARAMS)) {
+      const slots = params.map(p => p.idx);
+      expect(new Set(slots).size, `effect ${code}`).toBe(slots.length);
+    }
+  });
+
+  it('uses the device value (TrueID) for Empire OD Mode options', () => {
+    const mode = EFFECT_PARAMS[EMPIRE_OD].find(p => p.name === 'Mode');
+    expect(mode && mode.type === 'combox' ? mode.options : null).toEqual([
+      { name: 'Clean', id: 1 }, { name: 'OD', id: 2 }, { name: 'Dist', id: 3 },
+    ]);
+    expect(mode?.default).toBe(1);
+  });
+
+  it('decodes XML entities in parameter names', () => {
+    expect(EFFECT_PARAMS[TAPE_DELAY_S].map(p => p.name)).toContain('Wow &');
   });
 });
