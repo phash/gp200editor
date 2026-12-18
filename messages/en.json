@@ -20,7 +20,9 @@
     "feedback": "Feedback",
     "feedbackTitle": "Send feedback: bugs, ideas, opinions",
     "newFeedback": "{count, plural, one {# new feedback message} other {# new feedback messages}}",
-    "paypalCta": "PayPal"
+    "paypalCta": "PayPal",
+    "paypalTitle": "PayPal – support Preset Forge",
+    "opensNewTab": "(opens in new tab)"
   },
   "home": {
     "hero": {

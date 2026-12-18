@@ -10,6 +10,7 @@
 
 ### Features
 - **Hinweis auf Neuerungen.** Ein Hinweisfenster erklärt die Neuerungen, wie man sie mit dem GP-200 testet und wo man Feedback geben kann (Feedback-Formular, Discord, GitHub-Issues). Mit „Nicht wieder anzeigen“ bleibt es dauerhaft weg.
+- **PayPal-Spendenbutton oben in der Navigation.** Neben „Buy me a guitar“ gibt es jetzt auf jeder Seite auch einen PayPal-Button in der Kopfzeile, auf großen Bildschirmen und auf dem Handy (dort neben dem Feedback-Button, ab Tablet-Breite auch mit dem 🎸-Button). Bisher war PayPal nur im Menü, im Footer und auf der Startseite zu finden. Zwischen 1280 und 1535 px Breite macht dafür das „FW 1.8.0“-Schild Platz. Screenreader sagen bei den Spenden-Links an, dass sie in einem neuen Tab öffnen.
 
 ## 2026-11-01
 
