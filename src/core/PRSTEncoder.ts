@@ -1,5 +1,6 @@
 import { BufferGenerator } from './BufferGenerator';
 import { GP200PresetSchema, type GP200Preset } from './types';
+import { buildDefaultControllerRegion, CONTROLLER_REGION_OFFSET } from './prstControllerDefaults';
 
 // Mirror of PRSTDecoder offsets — confirmed against real .prst files from GP-200
 const PRST_MAGIC         = 'TSRP';
@@ -44,15 +45,21 @@ export class PRSTEncoder {
     // If this preset was decoded from a real .prst, start from those bytes
     // so any region the editor doesn't model (controller/EXP mappings,
     // header padding, routing-section extras) round-trips byte-exact.
-    if (preset.rawSource && preset.rawSource.byteLength >= TOTAL_SIZE) {
-      gen.writeBytes(0, preset.rawSource.subarray(0, TOTAL_SIZE));
+    // A shorter source (1176-byte factory file / device dump layout) does not
+    // match the 1224-byte offsets, so it is treated exactly like no source:
+    // everything is seeded from device-like defaults below.
+    const raw = preset.rawSource && preset.rawSource.byteLength >= TOTAL_SIZE
+      ? preset.rawSource
+      : undefined;
+    if (raw) {
+      gen.writeBytes(0, raw.subarray(0, TOTAL_SIZE));
     }
 
     // ── File header (0x00-0x2F) ──────────────────────────────────────────
     // When a rawSource is present, all file-header and pre-name-metadata
     // bytes are already correct — skip re-seeding them so we don't change
     // values the editor doesn't own (timestamp, pre-meta constants).
-    if (!preset.rawSource) {
+    if (!raw) {
       gen.writeAscii(OFFSET_MAGIC, PRST_MAGIC, 4);
       gen.writeUint8(0x0B, 0x06);
       gen.writeAscii(OFFSET_DEVICE_ID, DEVICE_ID, 4);
@@ -62,6 +69,7 @@ export class PRSTEncoder {
       gen.writeUint8(OFFSET_FW_VERSION + 2, 0x01);
       gen.writeUint8(OFFSET_FW_VERSION + 3, 0x00);
       gen.writeUint32LE(OFFSET_TIMESTAMP, Math.floor(Date.now() / 1000) & 0xFFFFFFFF);
+      gen.writeUint8(0x20, 0x28); // constant in every device-written file
       gen.writeUint16LE(0x24, 0x0494);
       gen.writeAscii(OFFSET_MRAP, 'MRAP', 4);
       gen.writeUint32LE(OFFSET_MRAP_SIZE, MRAP_CONTENT_SIZE);
@@ -90,7 +98,7 @@ export class PRSTEncoder {
     // Header constants only seeded for synthetic presets; rawSource already
     // carries the correct ones. Routing-order bytes (OFFSET_ROUTING+8..+18)
     // always reflect the current effects[] playback order.
-    if (!preset.rawSource) {
+    if (!raw) {
       gen.writeUint8(OFFSET_ROUTING, 0x08);
       gen.writeUint8(OFFSET_ROUTING + 1, 0x00);
       gen.writeUint8(OFFSET_ROUTING + 2, 0x10);
@@ -113,14 +121,16 @@ export class PRSTEncoder {
     // Only the editor-modeled fields (slotIndex, enabled, effectId, 15×f32
     // params) are overwritten. Marker/padding constants stay whatever the
     // rawSource had (or are seeded below when rawSource is absent).
-    const hasRaw = Boolean(preset.rawSource);
+    const hasRaw = Boolean(raw);
     const written = new Set<number>();
     for (const slot of preset.effects) {
       const base = EFFECT_BLOCK_START + slot.slotIndex * EFFECT_BLOCK_SIZE;
       if (!hasRaw) {
         gen.writeUint8(base + 0, 0x14);
         gen.writeUint8(base + 2, 0x44);
-        gen.writeUint8(base + 7, 0x0F);
+        // +6: LE uint16 parameter count (15) — device files carry '0f 00'.
+        // Writing it at +7 made it read as 0x0F00 = 3840 (silent-presets H4).
+        gen.writeUint16LE(base + 6, PARAMS_COUNT);
       }
       gen.writeUint8(base + 4, slot.slotIndex);
       gen.writeUint8(base + 5, slot.enabled ? 1 : 0);
@@ -138,8 +148,11 @@ export class PRSTEncoder {
         gen.writeUint8(base + 0, 0x14);
         gen.writeUint8(base + 2, 0x44);
         gen.writeUint8(base + 4, i);
-        gen.writeUint8(base + 7, 0x0F);
+        gen.writeUint16LE(base + 6, PARAMS_COUNT);
       }
+      // Controller/EXP region: device default assignment instead of zeros
+      // (EXP 1 → VOL Volume 0–100), see prstControllerDefaults.
+      gen.writeBytes(CONTROLLER_REGION_OFFSET, buildDefaultControllerRegion());
     }
 
 

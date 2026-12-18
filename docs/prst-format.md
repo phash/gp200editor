@@ -29,12 +29,28 @@
 +0   4  Marker: 14 00 44 00
 +4   1  Slot-Index (0–10)
 +5   1  Aktiv-Flag (0 = bypass, 1 = aktiv)
-+6   2  Konstante: 0x000F
++6   2  Parameter-Anzahl (LE uint16 = 15 → Bytes `0f 00`; nicht `00 0f`, das läse sich als 3840)
 +8   4  Effekt-Code (LE uint32) — High-Byte = Modul-Typ, Low-Bytes = Variante
 +12  60 Parameter (15× LE float32)
 ```
 
 **Wichtig:** Blockgröße = **72 Bytes (0x48)**, nicht 64 (0x40).
+
+## Controller-/EXP-Bereich (0x3B0–0x4C5, 278 Bytes)
+
+Vom Editor noch nicht modelliert; bei Dateien mit Original-Bytes (`rawSource`) wird er unverändert übernommen. Ohne Original (HLX-Import, vom Gerät gezogenes Preset, 1176-Byte-Datei) schreibt der Encoder die Standardbelegung, die das Gerät für ein Preset mit unberührten Controllern speichert (`src/core/prstControllerDefaults.ts`, abgeleitet aus `prst/63-C`, `prst/63-D` und weiteren eigenen Geräte-Presets):
+
+```
+0x3B0  8 × 00
+0x3B8  9 × 16 B  0c 00 0c 00 | id | block | param | 00 | f32 100.0 | f32 0.0   (block 0xFF = frei)
+                 id 0x00 → Block 10 (VOL) Param 0 (Volume) = EXP 1 → Lautstärke
+                 id 0x10 → Block 1 (WAH) Param 3
+0x448  3 × 8 B   10 00 04 00 | id | block | 00 00
+0x460  8 × 12 B  0f 00 08 00 | index | 00 × 7
+0x4C0  c0 04 00 00 00 00
+```
+
+Außerdem steht in Gerätedateien an 0x20 immer `0x28`.
 
 ## Effekt-Code Struktur (uint32)
 

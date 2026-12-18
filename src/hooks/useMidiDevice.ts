@@ -4,6 +4,7 @@ import { SysExCodec } from '@/core/SysExCodec';
 import type { GP200Preset } from '@/core/types';
 import { useMidiSend } from './useMidiSend';
 import { trackEvent } from '@/lib/analytics';
+import { writePresetToDeviceSlot, type SlotWriteOptions } from '@/core/devicePush';
 
 const READ_TIMEOUT_MS = 3000;
 
@@ -49,7 +50,11 @@ export interface UseMidiDeviceReturn {
   loadPresetNames: () => Promise<void>;
   pullPreset: (slot: number) => Promise<GP200Preset>;
   pushPreset: (preset: GP200Preset, slot: number) => Promise<void>;
-  writePresetToSlot: (preset: GP200Preset, slot: number) => Promise<void>;
+  /**
+   * Write a preset into a device slot (Push to slot / bank save). Resolves
+   * true once the save-commit went out, false if aborted before it.
+   */
+  writePresetToSlot: (preset: GP200Preset, slot: number, options?: SlotWriteOptions) => Promise<boolean>;
   saveToSlot: (presetName: string, slot?: number) => Promise<void>;
   sendToggle: (blockIndex: number, enabled: boolean) => void;
   sendParamChange: (blockIndex: number, paramIndex: number, effectId: number, value: number) => void;
@@ -211,14 +216,11 @@ export function useMidiDevice(): UseMidiDeviceReturn {
       }
     }
     // sub=0x0C D→H: effect change response (user changed effect type on hardware)
-    // Format (38B raw): payload[12]=blockIndex, payload[26]=module(high byte),
-    // payload[19:21]=variant nibble-encoded: effectId = (module<<24) | (p[19]<<4) | p[20]
-    if (isSysEx(data, 0x12, 0x0C) && data.length >= 38) {
-      const p = data.subarray(10); // payload starts after header
-      const blockIndex = p[12];
-      const moduleType = p[26];
-      const variant = (p[19] << 4) | p[20];
-      const effectId = (moduleType << 24) | variant;
+    // Format (38B raw): payload[12]=blockIndex, payload[19:27]=full effect id as
+    // nibble pairs (incl. the User IR sub-category) — see parseEffectChangeResponse.
+    const effectChange = isSysEx(data, 0x12, 0x0C) ? SysExCodec.parseEffectChangeResponse(data) : null;
+    if (effectChange) {
+      const { blockIndex, effectId } = effectChange;
       console.log(`[GP-200] device effect change: block=${blockIndex} effectId=0x${effectId.toString(16).padStart(8,'0')}`);
       onDeviceEffectChangeRef.current?.(blockIndex, effectId);
       // Suppress FX state responses that follow (they report stale toggle states)
@@ -506,62 +508,45 @@ export function useMidiDevice(): UseMidiDeviceReturn {
     await new Promise(r => setTimeout(r, 300));
   }, []);
 
-  const writePresetToSlot = useCallback(async (preset: GP200Preset, slot: number): Promise<void> => {
+  const writePresetToSlot = useCallback(async (
+    preset: GP200Preset,
+    slot: number,
+    options: SlotWriteOptions = {},
+  ): Promise<boolean> => {
     await pauseNameLoading();
     if (!outputRef.current) throw new Error('Not connected');
-    const output = outputRef.current;
     const label = SysExCodec.slotToLabel(slot);
     console.log(`[GP-200] writeToSlot: slot=${slot} (${label}) name="${preset.patchName}"`);
 
-    // Step 1: Switch device to the target slot (loads current data into editing buffer)
-    output.send(SysExCodec.buildPresetChange(slot));
-    await new Promise(r => setTimeout(r, 200));
+    // Slot select → the hardware-verified live-push sequence (#80 timing, two
+    // param passes, param-0 re-send, slotIndex addressing #90, routing,
+    // author) → save-commit. One implementation for live push and slot write;
+    // an abort never commits a half-written preset.
+    const committed = await writePresetToDeviceSlot(preset, slot, {
+      sendPresetChange: (s) => outputRef.current?.send(SysExCodec.buildPresetChange(s)),
+      sendEffectChange: send.sendEffectChange,
+      sendParamChange: send.sendParamChange,
+      sendToggle: send.sendToggle,
+      sendReorder: send.sendReorder,
+      sendAuthor: send.sendAuthor,
+      sendSaveCommit: (name, s) => {
+        console.log(`[GP-200] save-commit: name="${name}" slot=${s} (sub=${s % 4})`);
+        outputRef.current?.send(SysExCodec.buildSaveCommit(name, s));
+      },
+    }, options);
 
-    // Step 2: Send all effects via live editing for each slot.
-    // Per block: set the effect TYPE first (buildEffectChange, sub=0x14), then
-    // params, then on/off state. Without the effect change the device keeps the
-    // algorithm it already had loaded and the params/toggle apply to the wrong
-    // effect, so the saved slot ends up as "whatever was already there" (#80).
-    // IMPORTANT: address each block by its fixed slotIndex (0=PRE..10=VOL), NOT
-    // the array position. PRSTDecoder returns effects in playback order, so for
-    // a reordered preset the array position diverges from slotIndex and array
-    // addressing writes every effect to the wrong physical block (#90).
-    for (let i = 0; i < preset.effects.length; i++) {
-      const eff = preset.effects[i];
-      output.send(SysExCodec.buildEffectChange(eff.slotIndex, eff.effectId));
-      await new Promise(r => setTimeout(r, 30));
-      for (let p = 0; p < eff.params.length; p++) {
-        if (eff.params[p] !== undefined) {
-          output.send(SysExCodec.buildParamChange(eff.slotIndex, p, eff.effectId, eff.params[p]));
-          await new Promise(r => setTimeout(r, 8));
-        }
-      }
-      output.send(SysExCodec.buildToggleEffect(eff.slotIndex, eff.enabled));
-      await new Promise(r => setTimeout(r, 15));
+    if (!committed) {
+      console.log(`[GP-200] writeToSlot aborted before commit: ${label} keeps its previous content`);
+      return false;
     }
-
-    // Step 3: mirror the signal-chain order so the saved slot keeps the preset's
-    // routing (the block writes above are slot-addressed and order-independent),
-    // then send author + save-commit to persist (#90).
-    await new Promise(r => setTimeout(r, 50));
-    output.send(SysExCodec.buildReorderEffects(
-      preset.effects.map(e => e.slotIndex), preset.fxLoopSend, preset.fxLoopReturn,
-    ));
-    await new Promise(r => setTimeout(r, 30));
-    if (preset.author) {
-      output.send(SysExCodec.buildAuthorName(preset.author));
-      await new Promise(r => setTimeout(r, 30));
-    }
-    output.send(SysExCodec.buildSaveCommit(preset.patchName, slot));
-    // Wait for device to finish writing to flash before returning
-    await new Promise(r => setTimeout(r, 300));
     console.log(`[GP-200] writeToSlot complete: ${label} → "${preset.patchName}"`);
 
     // Update local state
     presetNamesRef.current[slot] = preset.patchName;
     setPresetNames([...presetNamesRef.current]);
     setCurrentSlot(slot); currentSlotRef.current = slot;
-  }, [pauseNameLoading]);
+    return true;
+  }, [pauseNameLoading, send.sendEffectChange, send.sendParamChange, send.sendToggle, send.sendReorder, send.sendAuthor]);
 
   const loadPresetNames = useCallback(async (): Promise<void> => {
     if (!outputRef.current || !inputRef.current) return;

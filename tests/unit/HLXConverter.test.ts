@@ -6,6 +6,8 @@ import { PRSTEncoder } from '@/core/PRSTEncoder';
 import { PRSTDecoder } from '@/core/PRSTDecoder';
 import { GP200PresetSchema } from '@/core/types';
 import { getModuleName, isEffectAllowedInSlot } from '@/core/effectNames';
+import { getEffectParams, type KnobParam } from '@/core/effectParams';
+import { isUserSlotEffect, isLegalInModule } from '@/core/effectModules';
 
 const HLX_DIR = join(process.cwd(), 'others/line6 helix stomp');
 
@@ -249,4 +251,180 @@ describe('HLXConverter with real .hlx files', () => {
       expect(enabledCount).toBeGreaterThan(0);
     });
   }
+});
+
+// ── Silent-presets H2 ──────────────────────────────────────────────────
+// The converter used to start every block from 15 zeros and write the mapped
+// values into positions 0-2, ignoring the real parameter slots. CAB ended up
+// with High Cut = 0 Hz (slot 6), Guitar EQ with Volume = 0 (slot 5) and COMP
+// with Volume = whatever Ratio/Tone was. Blocks now start from the effect's
+// defaults at the real slots, HLX values are mapped by parameter name and
+// clamped to the parameter range.
+
+function hlxWith(block: Record<string, unknown>) {
+  return {
+    data: {
+      tone: { dsp0: { block0: { '@position': 0, '@enabled': true, ...block } } },
+      meta: { name: 'Block' },
+    },
+  } as unknown as Parameters<typeof convertHLX>[0];
+}
+
+function paramByName(effectId: number, name: string): KnobParam {
+  const def = getEffectParams(effectId).find((p) => p.name.trim() === name);
+  if (!def || def.type !== 'knob') throw new Error(`no knob ${name} on 0x${effectId.toString(16)}`);
+  return def;
+}
+
+function expectAllParamsInRange(effectId: number, params: number[]) {
+  for (const def of getEffectParams(effectId)) {
+    if (def.type !== 'knob') continue;
+    expect(params[def.idx], `${def.name} of 0x${effectId.toString(16)}`).toBeGreaterThanOrEqual(def.min);
+    expect(params[def.idx], `${def.name} of 0x${effectId.toString(16)}`).toBeLessThanOrEqual(def.max);
+  }
+}
+
+describe('HLXConverter parameter mapping (silent-presets)', () => {
+  it('CAB: volume, low cut and high cut land in their real slots and inside their range', () => {
+    const preset = convertHLX(hlxWith({ '@model': 'HD2_Cab4x12Greenback25', '@type': 2, LowCut: 80, HighCut: 8000, Level: 0 }));
+    const cab = preset.effects[5];
+    expect(getModuleName(cab.effectId)).toBe('CAB');
+    expect(cab.params[paramByName(cab.effectId, 'Low Cut').idx]).toBe(80);
+    expect(cab.params[paramByName(cab.effectId, 'High Cut').idx]).toBe(8000);
+    // 0 dB Helix level = unity → the GP-200 default, never 0
+    expect(cab.params[paramByName(cab.effectId, 'Volume').idx]).toBe(paramByName(cab.effectId, 'Volume').default);
+    expectAllParamsInRange(cab.effectId, cab.params);
+  });
+
+  it('CAB: missing or out-of-range cuts are clamped (no 0 Hz high cut)', () => {
+    const preset = convertHLX(hlxWith({ '@model': 'HD2_Cab1x12Fullerton', '@type': 2, LowCut: 0, HighCut: 0 }));
+    const cab = preset.effects[5];
+    expect(cab.params[paramByName(cab.effectId, 'High Cut').idx]).toBeGreaterThanOrEqual(2000);
+    expect(cab.params[paramByName(cab.effectId, 'Low Cut').idx]).toBeGreaterThanOrEqual(19);
+    expectAllParamsInRange(cab.effectId, cab.params);
+  });
+
+  it('CAB: hidden slots carry the device defaults (1, 30, 15, 60) instead of zeros', () => {
+    const preset = convertHLX(hlxWith({ '@model': 'HD2_Cab4x12Greenback25', '@type': 2 }));
+    const p = preset.effects[5].params;
+    expect([p[0], p[2], p[3], p[4]]).toEqual([1, 30, 15, 60]);
+  });
+
+  it('EQ: an unmapped Guitar EQ keeps volume at its default (50), not 0', () => {
+    const preset = convertHLX(hlxWith({ '@model': 'HD2_EQGraphic10Band', '@type': 0 }));
+    const eq = preset.effects[6];
+    expect(getModuleName(eq.effectId)).toBe('EQ');
+    expect(eq.params[paramByName(eq.effectId, 'Volume').idx]).toBe(paramByName(eq.effectId, 'Volume').default);
+    expectAllParamsInRange(eq.effectId, eq.params);
+  });
+
+  it('COMP: volume comes from Level (or the default), never from Ratio', () => {
+    const preset = convertHLX(hlxWith({ '@model': 'HD2_CompressorDeluxeComp', '@type': 0, Ratio: 0, Threshold: -20 }));
+    const comp = preset.effects[0];
+    const vol = paramByName(comp.effectId, 'Volume');
+    expect(comp.params[vol.idx]).toBe(vol.default);
+    expect(comp.params[vol.idx]).toBeGreaterThan(0);
+    expectAllParamsInRange(comp.effectId, comp.params);
+  });
+
+  it('AMP: Helix tone stack maps by name to the AMP knobs', () => {
+    const preset = convertHLX(hlxWith({
+      '@model': 'HD2_AmpBritPlexiBrt', '@type': 1, Drive: 0.8, Bass: 0.2, Mid: 0.6, Treble: 0.7, Presence: 0.4, ChVol: 0.65,
+    }));
+    const amp = preset.effects[3];
+    const at = (n: string) => amp.params[paramByName(amp.effectId, n).idx];
+    expect(at('Gain')).toBe(80);
+    expect(at('Bass')).toBe(20);
+    expect(at('Middle')).toBe(60);
+    expect(at('Treble')).toBe(70);
+    expect(at('Volume')).toBe(65);
+    expectAllParamsInRange(amp.effectId, amp.params);
+  });
+
+  it('DLY: time (seconds) lands in the Time slot in ms, feedback/mix in theirs', () => {
+    const preset = convertHLX(hlxWith({ '@model': 'HD2_DelayVintageDigitalV2', '@type': 7, Mix: 0.35, Time: 0.5, Feedback: 0.45 }));
+    const dly = preset.effects[8];
+    const at = (n: string) => dly.params[paramByName(dly.effectId, n).idx];
+    expect(at('Time')).toBe(500);
+    expect(at('Feedback')).toBe(45);
+    expect(at('Mix')).toBe(35);
+    expectAllParamsInRange(dly.effectId, dly.params);
+  });
+
+  it('RVB: mix/decay by name, pre delay clamped to its range', () => {
+    const preset = convertHLX(hlxWith({ '@model': 'HD2_ReverbPlate', '@type': 7, Mix: 0.2, Decay: 3.0, Predelay: 0.5 }));
+    const rvb = preset.effects[9];
+    expect(rvb.params[paramByName(rvb.effectId, 'Mix').idx]).toBe(20);
+    expectAllParamsInRange(rvb.effectId, rvb.params);
+  });
+
+  it('DST: drive/tone map by name and a 0 level is treated as unity, not silence', () => {
+    const preset = convertHLX(hlxWith({ '@model': 'HD2_DistScream808', '@type': 0, Gain: 0.4, Tone: 0.6, Level: 0 }));
+    const dst = preset.effects[2];
+    const vol = getEffectParams(dst.effectId).find((p) => p.name.trim() === 'Volume');
+    if (vol) expect(dst.params[vol.idx]).toBeGreaterThan(0);
+    expectAllParamsInRange(dst.effectId, dst.params);
+  });
+
+  it('MOD and NR blocks stay inside every parameter range', () => {
+    const preset = convertHLX({
+      data: {
+        tone: {
+          dsp0: {
+            block0: { '@model': 'HD2_ChorusPlastiChorus', '@type': 0, '@position': 0, '@enabled': true, Depth: 0.7, Speed: 2.5, Mix: 0.5 },
+            block1: { '@model': 'HD2_GateNoiseGate', '@type': 0, '@position': 1, '@enabled': true, Threshold: -48 },
+          },
+        },
+        meta: { name: 'ModNr' },
+      },
+    } as unknown as Parameters<typeof convertHLX>[0]);
+    for (const slot of [preset.effects[7], preset.effects[4]]) {
+      expect(slot.enabled).toBe(true);
+      expectAllParamsInRange(slot.effectId, slot.params);
+    }
+  });
+
+  it('no enabled block ends up with a 0 volume unless the HLX file says so', () => {
+    const models: Array<[string, number]> = [
+      ['HD2_AmpBritPlexiBrt', 1], ['HD2_Cab4x12Greenback25', 2], ['HD2_DistScream808', 0],
+      ['HD2_CompressorDeluxeComp', 0], ['HD2_EQGraphic10Band', 0], ['HD2_ChorusPlastiChorus', 0],
+      ['HD2_DelayVintageDigitalV2', 7], ['HD2_ReverbPlate', 7], ['HD2_WahUKWah846', 0],
+    ];
+    for (const [model, type] of models) {
+      const preset = convertHLX(hlxWith({ '@model': model, '@type': type }));
+      for (const slot of preset.effects.filter((e) => e.enabled)) {
+        for (const def of getEffectParams(slot.effectId)) {
+          if (def.type === 'knob' && /^(volume|level|output)$/i.test(def.name.trim())) {
+            expect(slot.params[def.idx], `${model} → ${def.name}`).toBeGreaterThan(0);
+          }
+        }
+        expectAllParamsInRange(slot.effectId, slot.params);
+      }
+    }
+  });
+
+  it('disabled filler blocks also carry defaults, so enabling them later is not silent', () => {
+    const preset = convertHLX(hlxWith({ '@model': 'HD2_AmpBritPlexiBrt', '@type': 1 }));
+    const vol = preset.effects[10];
+    expect(vol.enabled).toBe(false);
+    expect(vol.params[0]).toBe(100); // VOL Volume default
+    const eq = preset.effects[6];
+    expect(eq.params[paramByName(eq.effectId, 'Volume').idx]).toBe(50);
+  });
+
+  it('only picks factory effects that are legal in the target block (no SnapTone / User IR)', () => {
+    const models: Array<[string, number]> = [
+      ['HD2_AmpBritPlexiBrt', 1], ['HD2_AmpUSDeluxeNrm', 1], ['HD2_Cab4x12Greenback25', 2],
+      ['HD2_DistScream808', 0], ['HD2_CompressorDeluxeComp', 0], ['HD2_PitchSimplePitch', 0],
+      ['HD2_GateNoiseGate', 0], ['HD2_VolPanVol', 0], ['HD2_WahUKWah846', 0],
+    ];
+    const modules = ['PRE', 'WAH', 'DST', 'AMP', 'NR', 'CAB', 'EQ', 'MOD', 'DLY', 'RVB', 'VOL'] as const;
+    for (const [model, type] of models) {
+      const preset = convertHLX(hlxWith({ '@model': model, '@type': type }));
+      preset.effects.forEach((slot, i) => {
+        expect(isUserSlotEffect(slot.effectId), `${model} slot ${i}`).toBe(false);
+        expect(isLegalInModule(slot.effectId, modules[slot.slotIndex]), `${model} slot ${i}: 0x${slot.effectId.toString(16)}`).toBe(true);
+      });
+    }
+  });
 });

@@ -904,5 +904,8 @@
     "close": "Chiudi",
     "closeLabel": "Chiudi avviso",
     "openEditor": "Apri l'editor"
+  },
+  "snapTone": {
+    "notice": "Questo preset usa SnapTone ({blocks}). Un blocco SnapTone riproduce la cattura salvata in quello slot del tuo GP-200, quindi carica prima lì una tua cattura SnapTone, altrimenti il blocco potrebbe restare muto o suonare in modo completamente diverso."
   }
 }

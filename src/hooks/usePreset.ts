@@ -1,6 +1,6 @@
 import { useState, useCallback } from 'react';
 import type { GP200Preset } from '@/core/types';
-import { getEffectParams } from '@/core/effectParams';
+import { defaultParamsFor } from '@/core/effectDefaults';
 
 interface PresetActions {
   preset: GP200Preset | null;
@@ -55,10 +55,9 @@ export function usePreset(): PresetActions {
           // Fresh 15-float params array — don't leak values from the previous
           // effect (different effects have different param counts; stale
           // floats in unused slots confuse the device).
-          const params = Array<number>(15).fill(0);
-          for (const def of getEffectParams(effectId)) {
-            if (def.idx >= 0 && def.idx < 15) params[def.idx] = def.default;
-          }
+          // Defaults at the real slots, plus the device's values for the
+          // CAB slots the parameter tables don't describe.
+          const params = defaultParamsFor(effectId);
           return { ...slot, effectId, params };
         }),
       };

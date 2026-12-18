@@ -11,6 +11,7 @@ import { downloadPresetBuffer } from '@/lib/storage';
 import { PRSTDecoder } from '@/core/PRSTDecoder';
 import { encodeToJson } from '@/core/PRSTJsonCodec';
 import { SignalChainSection } from './SignalChainSection';
+import { SnapToneNotice } from '@/components/SnapToneNotice';
 import { slugifyAmpName } from '@/core/ampCategories';
 import { Link } from '@/i18n/routing';
 import { buildAlternates, localeUrl } from '@/lib/hreflang';
@@ -130,9 +131,11 @@ export default async function SharePage({ params }: Props) {
   // Cache budget is the page-level revalidate below — this S3 GET happens at
   // most once per hour per preset.
   let json: Awaited<ReturnType<typeof encodeToJson>> | null = null;
+  let effects: ReturnType<PRSTDecoder['decode']>['effects'] = [];
   try {
     const buffer = await downloadPresetBuffer(preset.presetKey);
     const decoded = new PRSTDecoder(buffer).decode();
+    effects = decoded.effects;
     json = encodeToJson(decoded, {
       shareToken: token,
       locale: 'en',
@@ -293,6 +296,8 @@ export default async function SharePage({ params }: Props) {
         </dl>
 
         {json && <SignalChainSection json={json} />}
+
+        <SnapToneNotice effects={effects} />
 
         {/* Internal link to the amp category landing page — gives Google a
             clear content cluster signal ("presets grouped by amp") and lets

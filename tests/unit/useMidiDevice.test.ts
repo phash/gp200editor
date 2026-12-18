@@ -2,6 +2,9 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { renderHook, act, waitFor } from '@testing-library/react';
 import { useMidiDevice } from '@/hooks/useMidiDevice';
+import { SysExCodec } from '@/core/SysExCodec';
+
+const noSleep = async () => {};
 
 // Mock Web MIDI API
 type MIDIMessageHandler = (event: { data: Uint8Array }) => void;
@@ -301,7 +304,7 @@ describe('useMidiDevice', () => {
     };
 
     const before = mockMidi.sentMessages.length;
-    await act(async () => { await result.current.writePresetToSlot(preset, 5); });
+    await act(async () => { await result.current.writePresetToSlot(preset, 5, { sleep: noSleep }); });
 
     const sent = mockMidi.sentMessages.slice(before);
     // Effect-change = CMD=0x12, sub=0x14, 54 bytes, block at [38], module at [52].
@@ -358,7 +361,7 @@ describe('useMidiDevice', () => {
     } as unknown as import('@/core/types').GP200Preset;
 
     mockMidi.sentMessages.length = 0;
-    await act(async () => { await result.current.writePresetToSlot(reordered, 0); });
+    await act(async () => { await result.current.writePresetToSlot(reordered, 0, { sleep: noSleep }); });
 
     // Effect-change messages (sub=0x14): block byte at raw[38] must follow the
     // effects' slotIndex order [3, 0], NOT the array position [0, 1].
@@ -378,6 +381,69 @@ describe('useMidiDevice', () => {
     const reorderMsgs = mockMidi.sentMessages.filter((m) => m[8] === 0x12 && m[9] === 0x20);
     expect(reorderMsgs).toHaveLength(1);
 
+    logSpy.mockRestore();
+  });
+  // Silent-presets: "Push to slot" / bank save used its own pre-#80 timing
+  // (one pass, 8ms bursts) and never re-sent params, so the device dropped
+  // writes. It now runs the shared #80 sequence: every param goes out in two
+  // passes, and the slot is committed exactly once at the end.
+  it('writePresetToSlot sends params in two passes and save-commits once at the end', async () => {
+    const logSpy = vi.spyOn(console, 'log').mockImplementation(() => {});
+    const { result } = renderHook(() => useMidiDevice());
+    await act(async () => { result.current.connect(); });
+    await waitFor(() => expect(result.current.status).toBe('connected'));
+
+    const preset = {
+      version: '1', patchName: 'TwoPass', author: '',
+      effects: [{ slotIndex: 8, effectId: 0x0B000000, enabled: true, params: [20, 500, 50] }],
+      checksum: 0, fxLoopSend: 4, fxLoopReturn: 4,
+    };
+    mockMidi.sentMessages.length = 0;
+    let committed: boolean | undefined;
+    await act(async () => { committed = await result.current.writePresetToSlot(preset, 7, { sleep: noSleep }); });
+
+    const sent = mockMidi.sentMessages;
+    const commit = SysExCodec.buildSaveCommit('TwoPass', 7);
+    const isCommit = (m: Uint8Array) => m.length === commit.length && m.every((b, i) => b === commit[i]);
+    const commitIdx = sent.findIndex(isCommit);
+    expect(committed).toBe(true);
+    expect(sent.filter(isCommit)).toHaveLength(1);
+    expect(commitIdx).toBe(sent.length - 1);
+
+    // param 1 (Time) of the DLY block: exactly once per pass → 2 sends
+    const p1 = SysExCodec.buildParamChange(8, 1, 0x0B000000, 500);
+    const sameAs = (a: Uint8Array, b: Uint8Array) => a.length === b.length && a.every((x, i) => x === b[i]);
+    expect(sent.filter((m) => sameAs(m, p1))).toHaveLength(2);
+    // param 0 is re-sent at the end of each block burst → 4 sends
+    const p0 = SysExCodec.buildParamChange(8, 0, 0x0B000000, 20);
+    expect(sent.filter((m) => sameAs(m, p0))).toHaveLength(4);
+    logSpy.mockRestore();
+  });
+
+  it('writePresetToSlot does not save-commit when aborted mid-write', async () => {
+    const logSpy = vi.spyOn(console, 'log').mockImplementation(() => {});
+    const { result } = renderHook(() => useMidiDevice());
+    await act(async () => { result.current.connect(); });
+    await waitFor(() => expect(result.current.status).toBe('connected'));
+
+    const preset = {
+      version: '1', patchName: 'Aborted', author: '',
+      effects: Array.from({ length: 11 }, (_, i) => ({ slotIndex: i, effectId: 0x07000055, enabled: true, params: [50, 50] })),
+      checksum: 0, fxLoopSend: 4, fxLoopReturn: 4,
+    };
+    const ac = new AbortController();
+    let n = 0;
+    const sleep = async () => { if (++n === 5) ac.abort(); };
+    mockMidi.sentMessages.length = 0;
+    let committed: boolean | undefined;
+    await act(async () => { committed = await result.current.writePresetToSlot(preset, 3, { sleep, signal: ac.signal }); });
+
+    const commit = SysExCodec.buildSaveCommit('Aborted', 3);
+    const isCommit = (m: Uint8Array) => m.length === commit.length && m.every((b, i) => b === commit[i]);
+    expect(committed).toBe(false);
+    expect(mockMidi.sentMessages.some(isCommit)).toBe(false);
+    // slot names are only updated after a real commit
+    expect(result.current.presetNames[3]).not.toBe('Aborted');
     logSpy.mockRestore();
   });
 });

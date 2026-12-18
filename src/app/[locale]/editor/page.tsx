@@ -13,6 +13,7 @@ import { useRouter, Link } from '@/i18n/routing';
 import { useMidiDeviceContext } from '@/contexts/MidiDeviceContext';
 import { DeviceStatusBar } from '@/components/DeviceStatusBar';
 import { DeviceSlotBrowser } from '@/components/DeviceSlotBrowser';
+import { SnapToneNotice } from '@/components/SnapToneNotice';
 import { FirmwareCompatDialog } from '@/components/FirmwareCompatDialog';
 import { PatchSettingsCard } from '@/components/PatchSettingsCard';
 import { ControllerPanel } from '@/components/ControllerPanel';
@@ -241,6 +242,8 @@ export default function EditorPage() {
       if (!ac.signal.aborted) trackEvent('Device', 'Push');
     } finally {
       if (pushAbortRef.current === ac) pushAbortRef.current = null;
+      // Aborted (slot switch) and not superseded by a newer push → hide the indicator.
+      if (ac.signal.aborted && pushAbortRef.current === null) setPushProgress(null);
     }
   }, [midiDevice]);
 
@@ -395,6 +398,9 @@ export default function EditorPage() {
 
   async function handlePullConfirm(slot: number) {
     setSlotBrowserMode(null);
+    // Switching slots mid-push would mix two presets in the editing buffer;
+    // an aborted slot write is never committed.
+    pushAbortRef.current?.abort();
     const bank = Math.floor(slot / 4);
     const baseSlot = bank * 4;
     const tabIndex = slot % 4;
@@ -422,15 +428,40 @@ export default function EditorPage() {
     }
   }
 
+  // Start a slot write (Push to slot / bank save) that shares the live push's
+  // abort handle + progress indicator: loading another preset or losing the
+  // device aborts it, and an aborted write is never save-committed.
+  function beginSlotWrite(totalBlocks: number): AbortController {
+    pushAbortRef.current?.abort();
+    const ac = new AbortController();
+    pushAbortRef.current = ac;
+    setPushProgress({ completed: 0, total: totalBlocks * 2, phase: 'configuring' });
+    return ac;
+  }
+
+  function endSlotWrite(ac: AbortController) {
+    if (pushAbortRef.current === ac) pushAbortRef.current = null;
+    // Aborted and not superseded by a newer push → hide the stale indicator.
+    if (ac.signal.aborted && pushAbortRef.current === null) setPushProgress(null);
+  }
+
   async function handlePushConfirm(slot: number) {
     if (!preset) return;
+    // Close the browser right away: the write takes ~15 s (#80 timing) and the
+    // progress shows in the device status bar meanwhile.
+    setSlotBrowserMode(null);
+    const ac = beginSlotWrite(preset.effects.length);
     try {
-      await midiDevice.writePresetToSlot(preset, slot);
-      setLoadError(null);
+      const committed = await midiDevice.writePresetToSlot(preset, slot, {
+        signal: ac.signal,
+        onProgress: (p: PushProgress) => { if (!ac.signal.aborted) setPushProgress(p); },
+      });
+      if (committed) setLoadError(null);
     } catch {
       setLoadError(t('pushError'));
+      if (!ac.signal.aborted) setPushProgress(null);
     } finally {
-      setSlotBrowserMode(null);
+      endSlotWrite(ac);
     }
   }
 
@@ -449,6 +480,8 @@ export default function EditorPage() {
   }
 
   async function handleTabSwitch(tabIndex: number) {
+    // Same as a pull: never switch slots under an in-flight push / slot write.
+    pushAbortRef.current?.abort();
     setActiveTab(tabIndex);
     if (midiDevice.status === 'connected' && bankBaseSlot !== null) {
       const slot = bankBaseSlot + tabIndex;
@@ -503,19 +536,42 @@ export default function EditorPage() {
   async function handleBankSave() {
     if (bankBaseSlot === null || midiDevice.status !== 'connected' || bankDirtySlots.size === 0) return;
     setSwapping(true);
+    const dirty = Array.from(bankDirtySlots);
+    const totalBlocks = dirty.reduce((n, tabIdx) => n + (bankPresets[tabIdx]?.effects.length ?? 0), 0);
+    const ac = beginSlotWrite(totalBlocks);
+    // One progress bar across all dirty slots of the bank.
+    let doneBefore = 0;
     try {
-      for (const tabIdx of Array.from(bankDirtySlots)) {
+      const saved = new Set<number>();
+      for (const tabIdx of dirty) {
+        if (ac.signal.aborted) break;
         const preset = bankPresets[tabIdx];
-        if (preset) {
-          await midiDevice.writePresetToSlot(preset, bankBaseSlot + tabIdx);
-        }
+        if (!preset) { saved.add(tabIdx); continue; }
+        const offset = doneBefore;
+        const committed = await midiDevice.writePresetToSlot(preset, bankBaseSlot + tabIdx, {
+          signal: ac.signal,
+          onProgress: (p: PushProgress) => {
+            if (ac.signal.aborted) return;
+            const isLast = tabIdx === dirty[dirty.length - 1];
+            setPushProgress({
+              completed: offset + p.completed,
+              total: totalBlocks * 2,
+              phase: p.phase === 'done' && !isLast ? 'finalizing' : p.phase,
+            });
+          },
+        });
+        doneBefore += preset.effects.length * 2;
+        if (committed) saved.add(tabIdx);
       }
-      setBankDirtySlots(new Set());
+      // Slots that were not committed (abort) stay dirty so they can be saved again.
+      setBankDirtySlots(new Set(dirty.filter((tabIdx) => !saved.has(tabIdx))));
       // Switch device to the active tab's slot
-      midiDevice.sendSlotChange(bankBaseSlot + activeTab);
+      if (!ac.signal.aborted) midiDevice.sendSlotChange(bankBaseSlot + activeTab);
     } catch {
       setLoadError(t('swapError'));
+      if (!ac.signal.aborted) setPushProgress(null);
     } finally {
+      endSlotWrite(ac);
       setSwapping(false);
     }
   }
@@ -979,6 +1035,9 @@ export default function EditorPage() {
           )}
         </div>
       )}
+
+      {/* SnapTone blocks need the user's own captures on their device */}
+      {preset && <SnapToneNotice effects={preset.effects} />}
 
       {/* FX-Loop SEND/RETURN positions — drag arrows between effect slots */}
       {preset && (

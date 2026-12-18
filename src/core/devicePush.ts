@@ -141,3 +141,62 @@ export async function pushPresetToDevice(
   if (decoded.author) sender.sendAuthor(decoded.author);
   onProgress?.({ completed: total, total, phase: 'done' });
 }
+
+/** The live-push sender plus the two messages a slot write adds around it. */
+export interface SlotWriteSender extends PresetPushSender {
+  /** Select the target slot so the device loads it into its editing buffer. */
+  sendPresetChange: (slot: number) => void;
+  /** Persist the editing buffer to flash under the given name + slot. */
+  sendSaveCommit: (name: string, slot: number) => void;
+}
+
+export interface SlotWriteOptions extends PresetPushOptions {
+  /** ms after the slot select before the first block write */
+  slotSelectSettleMs?: number;
+  /** ms after the last block write (routing/author) before the save-commit */
+  preCommitSettleMs?: number;
+  /** ms after the save-commit so the device can finish the flash write */
+  postCommitSettleMs?: number;
+}
+
+/**
+ * "Push to slot" / bank save: write a preset into a device slot.
+ *
+ * Select the slot, then run exactly the hardware-verified live-push sequence
+ * (pushPresetToDevice: effect change → 400ms settle → params 40ms apart →
+ * toggle, second param pass, param-0 re-send, routing, author), then
+ * save-commit the editing buffer. The slot write used to carry its own copy
+ * of that sequence with the pre-#80 timing (30ms settle, 8ms param bursts, one
+ * pass), which the device answers by dropping params — they then stay at
+ * whatever the slot held before.
+ *
+ * Returns true when the save-commit was sent. An abort at any point returns
+ * false WITHOUT committing, so a half-written preset is never persisted (the
+ * slot keeps its old flash content; only the editing buffer is touched).
+ */
+export async function writePresetToDeviceSlot(
+  preset: GP200Preset,
+  slot: number,
+  sender: SlotWriteSender,
+  options: SlotWriteOptions = {},
+): Promise<boolean> {
+  const sleep = options.sleep ?? defaultSleep;
+  const { signal } = options;
+  if (signal?.aborted) return false;
+
+  sender.sendPresetChange(slot);
+  await sleep(options.slotSelectSettleMs ?? 200);
+  if (signal?.aborted) return false;
+
+  await pushPresetToDevice(preset, sender, options);
+  if (signal?.aborted) return false;
+
+  // Routing + author were the last messages of the push; give the device a
+  // moment before the commit so they are part of what gets persisted.
+  await sleep(options.preCommitSettleMs ?? 100);
+  if (signal?.aborted) return false;
+
+  sender.sendSaveCommit(preset.patchName, slot);
+  await sleep(options.postCommitSettleMs ?? 300);
+  return true;
+}
