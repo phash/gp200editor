@@ -6,7 +6,7 @@
  */
 
 import type { GP200Preset, EffectSlot } from './types';
-import { EFFECT_MAP, SLOT_MODULES, isEffectInModule } from './effectNames';
+import { EFFECT_MAP, SLOT_MODULES, getSelectableEffectsByModule } from './effectNames';
 
 // ── Default effect per GP-200 module (used when no better match found) ─
 const MODULE_DEFAULTS: Record<string, number> = {
@@ -66,13 +66,13 @@ function classifyHLXBlock(block: HLXBlock): string | null {
 // ── Find closest GP-200 effect by module + keyword matching ────────────
 function findBestEffect(module: string, hlxModel: string): number {
   const m = hlxModel.toLowerCase();
-  // Every effect the firmware offers in this module. Home-module effects come
-  // first so an unmatched model (and a score tie) lands on the module's own
-  // effects — Green OD / V-Wah, not a shared boost or Hammy.
-  const candidates = Object.entries(EFFECT_MAP)
-    .filter(([id]) => isEffectInModule(Number(id), module))
-    .map(([id, info]) => ({ id: Number(id), name: info.name.toLowerCase(), home: info.module === module }))
-    .sort((a, b) => Number(b.home) - Number(a.home));
+  // Every effect the editor offers in this module (firmware membership minus
+  // hardware-unverified placements such as boosts in DST). Home-module
+  // effects come first so an unmatched model (and a score tie) lands on the
+  // module's own effects — Green OD / V-Wah, not a shared overdrive.
+  const candidates = getSelectableEffectsByModule(module)
+    .map(({ effectId, name }) => ({ id: effectId, name: name.toLowerCase(), home: EFFECT_MAP[effectId].module === module }))
+    .sort((a, b) => Number(b.home) - Number(a.home) || a.id - b.id);
 
   if (candidates.length === 0) return MODULE_DEFAULTS[module] ?? 0;
 

@@ -42,4 +42,19 @@ describe('ControllerPanel', () => {
     expect(labels.some((l) => l.startsWith('DST-Penesas-'))).toBe(true);
     expect(labels.some((l) => l.startsWith('PRE-Penesas-'))).toBe(false);
   });
+
+  it('sends the device slot (idx) of a parameter, not its screen position', () => {
+    const p = preset();
+    p.effects[0] = { ...p.effects[0], effectId: 0x01000023 }; // Pitch: Hi Vol is 4th on screen, slot 4
+    const onParamSelect = vi.fn();
+    render(<ControllerPanel preset={p} connected onParamSelect={onParamSelect} onMinMax={vi.fn()} />);
+    fireEvent.click(screen.getByRole('button', { name: 'controllersCollapse' }));
+
+    const select = screen.getAllByRole('combobox')[0];
+    const option = within(select).getAllByRole('option').find((o) => o.textContent === 'PRE-Pitch-Hi Vol');
+    expect(option).toBeDefined();
+    fireEvent.change(select, { target: { value: (option as HTMLOptionElement).value } });
+
+    expect(onParamSelect).toHaveBeenCalledWith(0, 0, 0, 4);
+  });
 });

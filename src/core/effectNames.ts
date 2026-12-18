@@ -437,6 +437,40 @@ export function getEffectsByModule(module: string): { effectId: number; name: st
 }
 
 /**
+ * Turn on once the placements below are verified on hardware (live change,
+ * save to slot, reload, pull). Until then the effect pickers leave them out.
+ */
+export const OFFER_UNVERIFIED_SHARED_EFFECTS = false;
+
+/**
+ * Shared ids the firmware offers in a non-home module, but whose id family
+ * byte (`id >>> 24`, sent as the effect-change "module type") differs from
+ * every other effect of that module. No capture shows the device taking one
+ * of these as a live effect change: only same-family changes are captured
+ * (e.g. Green OD → Penesas in DST, both 0x03). The overdrives in DST (0x03)
+ * and Auto Swell / Hold / Freeze in MOD (0x04) share the module's family and
+ * stay selectable.
+ */
+const HW_UNVERIFIED_PLACEMENTS: Partial<Record<SlotModule, readonly number[]>> = {
+  DST: [10, 11, 12, 14, 20, 25, 26], // the 7 boosts (0x00)
+  WAH: [16777289],                   // Hammy (0x01000049)
+  NR: [67108909],                    // Auto Swell (0x0400002D)
+};
+
+/**
+ * The effects an editor picker may offer for a module: getEffectsByModule
+ * minus the hardware-unverified placements. Display, module derivation and
+ * the gallery keep using the full membership; a preset that already holds
+ * one of these effects still shows it (as the picker's fallback option).
+ */
+export function getSelectableEffectsByModule(module: string): { effectId: number; name: string }[] {
+  const all = getEffectsByModule(module);
+  if (OFFER_UNVERIFIED_SHARED_EFFECTS) return all;
+  const hidden = HW_UNVERIFIED_PLACEMENTS[module as SlotModule] ?? [];
+  return all.filter((e) => !hidden.includes(e.effectId));
+}
+
+/**
  * Module color system for the dark pedalboard UI.
  * Uses CSS custom properties for the main theme, with inline style overrides
  * for per-module accent colors (LED color, border glow).

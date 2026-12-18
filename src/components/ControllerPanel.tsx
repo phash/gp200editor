@@ -19,13 +19,13 @@ interface ParamOption {
   label: string;       // "WAH-V-Wah-Range"
   value: string;       // "1-0" (blockIndex-paramIndex)
   blockIndex: number;  // 0-10
-  paramIdx: number;    // 0-14
+  paramIdx: number;    // 0-14, the param's device slot (EffectParamDef.idx)
 }
 
 /**
  * Build a flat list of assignable parameters from the current preset's effects.
  * The device addresses the fixed block (slotIndex), never the array position —
- * after a reorder those differ (#90).
+ * after a reorder those differ (#90) — and the param's slot (`idx`).
  */
 function buildParamOptions(preset: GP200Preset | null): ParamOption[] {
   if (!preset) return [];
@@ -35,12 +35,14 @@ function buildParamOptions(preset: GP200Preset | null): ParamOption[] {
     const moduleName = getSlotModule(slot.slotIndex);
     const effectName = getEffectName(slot.effectId);
     const params = getEffectParams(slot.effectId);
-    for (let pi = 0; pi < params.length; pi++) {
+    // Params come in screen order; the device addresses a param by its slot
+    // (`idx`), which differs from the screen position for some effects.
+    for (const param of params) {
       options.push({
-        label: `${moduleName}-${effectName}-${params[pi].name}`,
-        value: `${blockIndex}-${pi}`,
+        label: `${moduleName}-${effectName}-${param.name}`,
+        value: `${blockIndex}-${param.idx}`,
         blockIndex,
-        paramIdx: pi,
+        paramIdx: param.idx,
       });
     }
   }

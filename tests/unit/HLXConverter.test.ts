@@ -176,6 +176,14 @@ describe('HLXConverter', () => {
     expect(dstSlot.effectId).toBe(0x03000000); // Green OD
   });
 
+  it('does not put a boost (id family 0x00) into the DST block', () => {
+    // "boost" classifies as DST and the keyword hits "Micro Boost"; a boost in
+    // DST is not hardware-verified yet, so the converter stays on DST's own ids.
+    const dstSlot = convertSingle('HD2_Boost Micro').effects[2];
+    expect(dstSlot.enabled).toBe(true);
+    expect(dstSlot.effectId >>> 24).toBe(0x03);
+  });
+
   it('maps an unmatched HLX wah to V-Wah, not the shared Hammy', () => {
     const wahSlot = convertSingle('HD2_WahZzyzx').effects[1];
     expect(wahSlot.enabled).toBe(true);
