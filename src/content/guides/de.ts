@@ -72,10 +72,10 @@ export const GP200_ON_LINUX_DE: Guide = {
 
 export const GP200_EDITOR_DE: Guide = {
   slug: 'valeton-gp-200-editor',
-  title: 'Valeton GP-200 Editor für Windows, Mac & Linux – kostenlos',
+  title: 'Valeton GP-200 Software & Editor für Windows, Mac & Linux',
   description:
-    'Offizielle Valeton-App oder kostenloser Browser-Editor? GP-200-Presets unter Windows, Mac, Linux oder Chromebook bearbeiten, live per USB MIDI.',
-  updated: '2026-10-22',
+    'Valeton GP-200 Software: offizielle App oder kostenloser Browser-Editor? Systemvoraussetzungen und Live-Editing per USB MIDI unter Windows, Mac, Linux und Chromebook.',
+  updated: '2026-12-19',
   intro:
     'Am GP-200 selbst an den Reglern zu drehen funktioniert – aber ein Preset auf dem kleinen Display zusammenzubauen dauert. Ein Software-Editor zeigt dir die komplette Signalkette auf einen Blick, speichert Presets als Dateien und macht sie teilbar. Diese Anleitung vergleicht die zwei Wege, den GP-200 vom Rechner aus zu bearbeiten: den offiziellen Valeton GP-200 Editor als Desktop-App und Preset Forge, einen kostenlosen Editor, der im Browser läuft.',
   sections: [
@@ -84,6 +84,19 @@ export const GP200_EDITOR_DE: Guide = {
       body: [
         'Jedes GP-200-Preset ist eine Kette aus elf Blöcken: PRE, WAH, DST, AMP, NR, CAB, EQ, MOD, DLY, RVB und VOL. Jeder Block enthält einen Effekt mit bis zu fünfzehn Parametern. Mit einem Editor schaltest du Blöcke ein und aus, wählst den Effekttyp, stellst die Parameter ein und änderst die Reihenfolge der Kette.',
         'Presets werden als .prst-Dateien gespeichert. Ein Editor liest und schreibt diese Dateien – so kannst du deine Sounds sichern, Presets von anderen Spieler:innen herunterladen und verschiedene Versionen eines Sounds aufheben.',
+      ],
+    },
+    {
+      heading: 'Systemvoraussetzungen',
+      body: [
+        'Preset Forge braucht keine Installation und keinen Treiber. Der GP-200 ist ein class-compliant USB-MIDI-Gerät, Windows, macOS, Linux und ChromeOS erkennen ihn von selbst.',
+        'Ohne Pedal kannst du .prst-Dateien in jedem Browser öffnen, bearbeiten und speichern, auch in Safari und in Browsern auf Android, iPhone und iPad.',
+      ],
+      steps: [
+        'Ein Rechner mit Windows 10 oder 11, macOS, Linux oder ChromeOS.',
+        'Für Live-Editing per USB: ein Desktop-Browser mit Web MIDI – Chrome, Edge, ein anderer Chromium-Browser oder Firefox 108+. Safari und mobile Browser haben kein Web MIDI.',
+        'Ein USB-Datenkabel. Reine Ladekabel übertragen kein MIDI.',
+        'Eine Internetverbindung beim ersten Besuch. Danach läuft der Editor auch offline.',
       ],
     },
     {

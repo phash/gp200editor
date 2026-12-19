@@ -2,10 +2,10 @@ import type { Guide } from './types';
 
 export const GP200_EDITOR_ES: Guide = {
   slug: 'valeton-gp-200-editor',
-  title: 'Editor Valeton GP-200 para Windows, Mac y Linux, gratis',
+  title: 'Software y editor Valeton GP-200 para Windows, Mac y Linux',
   description:
-    '¿App oficial de Valeton o editor gratis en el navegador? Edita presets de la GP-200 en Windows, Mac, Linux o Chromebook, en vivo por USB MIDI.',
-  updated: '2026-10-22',
+    'Software para la Valeton GP-200: ¿app oficial o editor gratis en el navegador? Requisitos del sistema y edición en vivo por USB MIDI en Windows, Mac, Linux y Chromebook.',
+  updated: '2026-12-19',
   intro:
     'Ajustar las perillas de la GP-200 directamente funciona, pero armar un preset en una pantalla tan pequeña es lento. Un editor en la computadora te muestra toda la cadena de señal de un vistazo y te permite guardar los presets como archivos y compartirlos. Esta guía compara las dos formas de editar la pedalera desde la PC: la app oficial de escritorio de Valeton y Preset Forge, un editor Valeton GP-200 gratuito que funciona en el navegador.',
   sections: [
@@ -14,6 +14,19 @@ export const GP200_EDITOR_ES: Guide = {
       body: [
         'Cada preset de la GP-200 es una cadena de once bloques: PRE, WAH, DST, AMP, NR, CAB, EQ, MOD, DLY, RVB y VOL. Cada bloque contiene un efecto con hasta quince parámetros. Con un editor puedes activar y desactivar bloques, elegir el tipo de efecto, ajustar los parámetros y cambiar el orden de la cadena.',
         'Los presets se guardan como archivos .prst. Un editor lee y escribe estos archivos, así que puedes respaldar tus sonidos, descargar presets de otros guitarristas y conservar distintas versiones de un tono.',
+      ],
+    },
+    {
+      heading: 'Requisitos del sistema',
+      body: [
+        'Preset Forge no necesita instalación ni driver. La GP-200 es un dispositivo USB MIDI class-compliant, así que Windows, macOS, Linux y ChromeOS la reconocen solos.',
+        'Sin la pedalera puedes abrir, editar y guardar archivos .prst en cualquier navegador, también en Safari y en navegadores de Android, iPhone y iPad.',
+      ],
+      steps: [
+        'Una computadora con Windows 10 u 11, macOS, Linux o ChromeOS.',
+        'Para editar en vivo por USB: un navegador de escritorio con Web MIDI — Chrome, Edge, otro navegador basado en Chromium o Firefox 108+. Safari y los navegadores móviles no tienen Web MIDI.',
+        'Un cable USB de datos. Los cables que solo cargan no transmiten MIDI.',
+        'Conexión a internet en la primera visita. Después el editor también funciona sin conexión.',
       ],
     },
     {
