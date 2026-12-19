@@ -71,6 +71,20 @@ describe('prst-file guide', () => {
   });
 });
 
+describe('valeton-gp-200-editor guide', () => {
+  // GSC Dec 2026: "valeton gp 200 software", "… app", "… system requirements"
+  // ~550 impressions at pos 6-9 with almost no clicks — the title only said
+  // "Editor". Name the software intent and answer the requirements question.
+  it.each(guideLocales('valeton-gp-200-editor'))('%s targets software queries', (locale) => {
+    const guide = GUIDES[locale]!['valeton-gp-200-editor'];
+    expect(guide.title).toMatch(/software/i);
+    expect(guide.description).toMatch(/software/i);
+    const requirements = guide.sections[1];
+    expect(requirements.heading).toMatch(/requirements|Systemvoraussetzungen|requisitos/i);
+    expect(requirements.steps?.join(' ')).toMatch(/Firefox 108/);
+  });
+});
+
 describe('guideLinkLocale', () => {
   it('keeps the page locale when the guide is translated', () => {
     expect(guideLinkLocale('de', 'gp-200-on-linux')).toBe('de');

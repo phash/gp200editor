@@ -72,10 +72,10 @@ export const GP200_ON_LINUX_EN: Guide = {
 
 export const GP200_EDITOR_EN: Guide = {
   slug: 'valeton-gp-200-editor',
-  title: 'Valeton GP-200 Editor for Windows, Mac & Linux – Free, No Install',
+  title: 'Valeton GP-200 Software & Editor for Windows, Mac & Linux – Free',
   description:
-    'Official Valeton app or free browser editor? Edit GP-200 presets on Windows, Mac, Linux or Chromebook, live over USB MIDI. Set up in five minutes.',
-  updated: '2026-10-22',
+    'Valeton GP-200 software: official app or free browser editor? System requirements, live USB MIDI editing on Windows, Mac, Linux and Chromebook, setup in five minutes.',
+  updated: '2026-12-19',
   intro:
     'Turning knobs on the GP-200 itself works, but building a preset on a small screen is slow. A software editor shows the whole signal chain at once, lets you save presets as files and share them. This guide compares the two ways to edit the GP-200 from a computer: Valeton’s official desktop app and Preset Forge, a free editor that runs in the browser.',
   sections: [
@@ -84,6 +84,19 @@ export const GP200_EDITOR_EN: Guide = {
       body: [
         'Every GP-200 preset is a chain of eleven blocks: PRE, WAH, DST, AMP, NR, CAB, EQ, MOD, DLY, RVB and VOL. Each block holds one effect with up to fifteen parameters. An editor lets you switch blocks on and off, pick the effect type, set the parameters and change the order of the chain.',
         'Presets are stored as .prst files. An editor reads and writes these files, so you can back up your sounds, download presets from other players and keep different versions of a tone.',
+      ],
+    },
+    {
+      heading: 'System requirements',
+      body: [
+        'Preset Forge needs no installation and no driver. The GP-200 is a class-compliant USB MIDI device, so Windows, macOS, Linux and ChromeOS recognise it on their own.',
+        'Without the pedal you can open, edit and save .prst files in any browser, including Safari and browsers on Android, iPhone and iPad.',
+      ],
+      steps: [
+        'A computer with Windows 10 or 11, macOS, Linux or ChromeOS.',
+        'For live editing over USB: a desktop browser with Web MIDI — Chrome, Edge, another Chromium-based browser or Firefox 108+. Safari and mobile browsers have no Web MIDI.',
+        'A USB data cable. Charge-only cables carry no MIDI.',
+        'An internet connection for the first visit. After that the editor also works offline.',
       ],
     },
     {
