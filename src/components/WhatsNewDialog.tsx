@@ -52,7 +52,7 @@ export function WhatsNewDialog() {
       shownRef.current = true;
       returnFocusRef.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
       setOpen(true);
-      trackEvent('Announcement', 'Shown', WHATS_NEW_ID);
+      // No "Shown" event: Matomo counts events as actions, which would hide bounces.
     }, WHATS_NEW_SHOW_DELAY_MS);
     return () => window.clearTimeout(timer);
   }, [pathname]);
