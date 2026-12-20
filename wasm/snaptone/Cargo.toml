@@ -36,3 +36,8 @@ required-features = ["bench-cli"]
 name = "fit_regression"
 path = "tests/fit_regression.rs"
 required-features = ["bench-cli"]
+
+[[test]]
+name = "fit_cli"
+path = "tests/fit_cli.rs"
+required-features = ["bench-cli"]

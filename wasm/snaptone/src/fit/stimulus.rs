@@ -25,6 +25,8 @@ const SECTION_PEAK: f64 = 0.70; // headroom for resampler overshoot
 const F_LO: f64 = 20.0;
 const F_HI: f64 = 19_000.0;
 const NOTE_F_MAX: f64 = 18_000.0;
+/// Silence at the start of the stimulus in seconds.
+pub(crate) const LEAD_SILENCE_S: f64 = 0.1;
 
 /// Number of samples of `stimulus(sr)`: `8 · sr`.
 pub fn stimulus_len(sr: u32) -> Result<usize, FitError> {
@@ -103,7 +105,7 @@ fn fade(x: &mut [f64], n: usize) {
 fn synth_base() -> Vec<f32> {
     let mut rng = Rng(SEED);
     let mut out = vec![0.0f64; STIM_SECONDS * BASE_SR as usize];
-    let mut at = secs(0.1);
+    let mut at = secs(LEAD_SILENCE_S);
     let sw = sweeps();
     // the sweep section is 3.3 s: the silences between and after the sweeps share what is left
     let gap = (secs(3.3) - sw.iter().map(Vec::len).sum::<usize>()) / sw.len();
@@ -111,7 +113,7 @@ fn synth_base() -> Vec<f32> {
         out[at..at + s.len()].copy_from_slice(s);
         at += s.len() + gap;
     }
-    at = secs(0.1) + secs(3.3);
+    at = secs(LEAD_SILENCE_S) + secs(3.3);
     let chords = chords(&mut rng);
     out[at..at + chords.len()].copy_from_slice(&chords);
     at += chords.len();
@@ -194,7 +196,7 @@ fn chords(rng: &mut Rng) -> Vec<f64> {
         for (i, v) in ev.iter_mut().enumerate().take(att) {
             *v *= i as f64 / att as f64;
         }
-        // 5 ms of low-passed noise at the onset (one-pole, ~3 kHz)
+        // 5 ms of low-passed noise at the onset (four cascaded one-poles at 3 kHz)
         let a = (-2.0 * std::f64::consts::PI * 3000.0 / BASE_SR as f64).exp();
         let nlen = secs(0.005);
         let (mut bst, mut burst) = ([0.0; 4], vec![0.0; nlen]);

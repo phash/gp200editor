@@ -56,8 +56,21 @@ fn fit_rejects_bad_nam_output() {
         fit(&bad, 48_000, &mut |_| {}),
         Err(FitError::OutOfRange)
     ));
+    for inf in [f32::INFINITY, f32::NEG_INFINITY] {
+        let mut bad = ok.clone();
+        bad[1000] = inf;
+        assert!(matches!(
+            fit(&bad, 48_000, &mut |_| {}),
+            Err(FitError::NonFinite)
+        ));
+    }
     assert!(matches!(
         fit(&vec![0.0; n], 48_000, &mut |_| {}),
+        Err(FitError::Silent)
+    ));
+    // constant output only (DC, no signal) counts as silent
+    assert!(matches!(
+        fit(&ok, 48_000, &mut |_| {}),
         Err(FitError::Silent)
     ));
     assert!(matches!(
@@ -131,8 +144,9 @@ fn fit_tracks_synthetic_amp() {
             "synthetic_amp drive {drive}: train {:.4}, {r:?}",
             out.train_esr
         );
-        // brief 0.05; measured drive 3: 0.0094, drive 10: 0.0325 (limit set at 0.0080 / 0.0320)
-        assert!(r.esr < 0.041, "drive {drive}: {r:?}");
+        // brief 0.05; measured drive 3: 0.0094, drive 10: 0.0325 (limits = measured × 1.25)
+        let limit = if drive == 3.0 { 0.012 } else { 0.041 };
+        assert!(r.esr < limit, "drive {drive}: {r:?}");
     }
 }
 

@@ -1,5 +1,6 @@
 //! Fit preparation: validate the NAM output, bring stimulus and target to 44.1 kHz, place chunks.
 
+use super::stimulus::LEAD_SILENCE_S;
 use super::{stimulus, stimulus_len, FitError, CHUNK, FIT_DELAY, N_CHUNKS, WARMUP};
 use crate::bench::DEVICE_SR;
 use crate::resample::resample;
@@ -8,6 +9,11 @@ use crate::resample::resample;
 const MAX_ABS: f32 = 1e4;
 /// RMS at or below which the NAM output counts as silent.
 const MIN_RMS: f64 = 1e-7;
+/// Window inside the stimulus' leading silence (`LEAD_SILENCE_S`) in which the model's static
+/// offset is measured (seconds; clear of the start-up and of the first sweep's fade-in).
+const OFFSET_FROM_S: f64 = 0.02;
+const OFFSET_TO_S: f64 = 0.09;
+const _: () = assert!(OFFSET_TO_S <= LEAD_SILENCE_S);
 
 /// Fit problem at 44.1 kHz: stimulus `x`, delayed target `y` (same length), and the chunks
 /// `(begin, end)` used by the initialisation; the residual of a chunk counts from `begin + WARMUP`.
@@ -32,8 +38,16 @@ pub(crate) fn prepare(nam_out: &[f32], sr: u32) -> Result<Problem, FitError> {
     if nam_out.iter().any(|v| v.abs() > MAX_ABS) {
         return Err(FitError::OutOfRange);
     }
-    let energy: f64 = nam_out.iter().map(|&v| (v as f64) * (v as f64)).sum();
-    if (energy / expected as f64).sqrt() <= MIN_RMS {
+    // Silence is judged without the model's static offset (its mean output in the stimulus'
+    // leading silence): a constant output carries no information for the fit. The target
+    // itself keeps the offset.
+    let (q0, q1) = (
+        (OFFSET_FROM_S * sr as f64) as usize,
+        (OFFSET_TO_S * sr as f64) as usize,
+    );
+    let offset = nam_out[q0..q1].iter().map(|&v| v as f64).sum::<f64>() / (q1 - q0) as f64;
+    let ac_energy: f64 = nam_out.iter().map(|&v| (v as f64 - offset).powi(2)).sum();
+    if (ac_energy / expected as f64).sqrt() <= MIN_RMS {
         return Err(FitError::Silent);
     }
 
