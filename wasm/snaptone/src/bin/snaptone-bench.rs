@@ -5,11 +5,12 @@
 //! taken from `--nam-render`, else `$NAM_RENDER`, else `nam-render` on the PATH.
 //! Build: `cargo build --release --features bench-cli --bin snaptone-bench` (tempfile is a CLI-only dependency).
 
-use std::path::{Path, PathBuf};
-use std::process::{Command, ExitCode};
+use std::path::PathBuf;
+use std::process::ExitCode;
 
 use snaptone::bench::{compare, format_line, nam_header};
 use snaptone::engine::EngineParams;
+use snaptone::namrender::render_nam;
 use snaptone::testsignal::test_di;
 use snaptone::vtsi::Vtsi;
 
@@ -56,44 +57,4 @@ fn run() -> Result<String, String> {
     let r = compare(&nam_out, sr, &p);
     let name = model.file_stem().unwrap_or_default().to_string_lossy();
     Ok(format_line(&name, &arch, &r))
-}
-
-/// Run nam-render on `input` (raw f32 LE at the model rate) and read its output back. The scratch directory is
-/// unique, private (0700) and removed on drop, also on panic.
-fn render_nam(nam_render: &Path, model: &Path, input: &[f32]) -> Result<Vec<f32>, String> {
-    let dir = tempfile::Builder::new()
-        .prefix("snaptone-bench-")
-        .tempdir()
-        .map_err(|e| e.to_string())?;
-    let (inp, outp) = (dir.path().join("in.f32"), dir.path().join("out.f32"));
-    std::fs::write(
-        &inp,
-        input
-            .iter()
-            .flat_map(|v| v.to_le_bytes())
-            .collect::<Vec<u8>>(),
-    )
-    .map_err(|e| e.to_string())?;
-    let st = Command::new(nam_render)
-        .arg(model)
-        .arg(&inp)
-        .arg(&outp)
-        .status()
-        .map_err(|e| format!("{}: {e}", nam_render.display()))?;
-    if !st.success() {
-        return Err(format!("nam-render failed ({st})"));
-    }
-    let raw = std::fs::read(&outp).map_err(|e| e.to_string())?;
-    let out: Vec<f32> = raw
-        .chunks_exact(4)
-        .map(|c| f32::from_le_bytes(c.try_into().unwrap()))
-        .collect();
-    if out.len() != input.len() {
-        return Err(format!(
-            "nam-render returned {} samples, expected {}",
-            out.len(),
-            input.len()
-        ));
-    }
-    Ok(out)
 }

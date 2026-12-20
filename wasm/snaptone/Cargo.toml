@@ -24,3 +24,8 @@ tempfile = "3"
 name = "snaptone-bench"
 path = "src/bin/snaptone-bench.rs"
 required-features = ["bench-cli"]
+
+[[bin]]
+name = "snaptone-fit"
+path = "src/bin/snaptone-fit.rs"
+required-features = ["bench-cli"]
