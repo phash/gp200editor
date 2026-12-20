@@ -230,7 +230,7 @@ impl Default for Controls {
 
 /// Direct form II, plus-sign denominator convention, f64 state starting at 0.
 #[derive(Clone)]
-struct Biquad {
+pub(crate) struct Biquad {
     b: [f64; 3],
     a: [f64; 2],
     w1: f64,
@@ -238,7 +238,7 @@ struct Biquad {
 }
 
 impl Biquad {
-    fn new(b0: f64, b1: f64, b2: f64, a1: f64, a2: f64) -> Biquad {
+    pub(crate) fn new(b0: f64, b1: f64, b2: f64, a1: f64, a2: f64) -> Biquad {
         Biquad {
             b: [b0, b1, b2],
             a: [a1, a2],
@@ -246,7 +246,7 @@ impl Biquad {
             w2: 0.0,
         }
     }
-    fn process(&mut self, x: f64) -> f64 {
+    pub(crate) fn process(&mut self, x: f64) -> f64 {
         let w = x - self.a[0] * self.w1 - self.a[1] * self.w2;
         let y = self.b[0] * w + self.b[1] * self.w1 + self.b[2] * self.w2;
         self.w2 = self.w1;
@@ -413,16 +413,16 @@ impl Oversampler4x {
 // ---------- nonlinearity (§4.5) ----------
 
 #[derive(Clone, Copy)]
-struct Curve {
-    kp: f64,
-    kn: f64,
-    rp: f64,
-    rn: f64,
+pub(crate) struct Curve {
+    pub(crate) kp: f64,
+    pub(crate) kn: f64,
+    pub(crate) rp: f64,
+    pub(crate) rn: f64,
 }
 
 impl Curve {
     /// f(x) = K₊(1 − e^(−r₊x)) for x > 0, −K₋(1 − e^(r₋x)) for x ≤ 0; via expm1 for f64 accuracy.
-    fn apply(&self, x: f64) -> f64 {
+    pub(crate) fn apply(&self, x: f64) -> f64 {
         if x > 0.0 {
             -self.kp * (-self.rp * x).exp_m1()
         } else {

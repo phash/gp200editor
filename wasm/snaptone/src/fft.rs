@@ -66,39 +66,66 @@ impl Fft {
     }
 }
 
+/// Causal FIR convolver with the spectrum of `h` computed once (overlap-add, block = next power of two ≥ len(h), min 64).
+pub(crate) struct FirConvolver {
+    block: usize,
+    plan: Fft,
+    hr: Vec<f64>,
+    hi: Vec<f64>,
+    empty: bool,
+}
+
+impl FirConvolver {
+    pub(crate) fn new(h: &[f64]) -> FirConvolver {
+        let block = h.len().next_power_of_two().max(64);
+        let n = 2 * block;
+        let mut hr = vec![0.0; n];
+        let mut hi = vec![0.0; n];
+        hr[..h.len()].copy_from_slice(h);
+        let plan = Fft::new(n);
+        plan.run(&mut hr, &mut hi, false);
+        FirConvolver {
+            block,
+            plan,
+            hr,
+            hi,
+            empty: h.is_empty(),
+        }
+    }
+
+    /// y[n] = Σ_k h[k]·x[n−k], output length = x.len().
+    pub(crate) fn apply(&self, x: &[f64]) -> Vec<f64> {
+        let mut y = vec![0.0; x.len()];
+        if self.empty || x.is_empty() {
+            return y;
+        }
+        let n = 2 * self.block;
+        let mut br = vec![0.0; n];
+        let mut bi = vec![0.0; n];
+        for start in (0..x.len()).step_by(self.block) {
+            let end = (start + self.block).min(x.len());
+            br.iter_mut().for_each(|v| *v = 0.0);
+            bi.iter_mut().for_each(|v| *v = 0.0);
+            br[..end - start].copy_from_slice(&x[start..end]);
+            self.plan.run(&mut br, &mut bi, false);
+            for k in 0..n {
+                let (a, b) = (br[k], bi[k]);
+                br[k] = a * self.hr[k] - b * self.hi[k];
+                bi[k] = a * self.hi[k] + b * self.hr[k];
+            }
+            self.plan.run(&mut br, &mut bi, true);
+            let lim = (x.len() - start).min(n);
+            for k in 0..lim {
+                y[start + k] += br[k];
+            }
+        }
+        y
+    }
+}
+
 /// Causal linear convolution y[n] = Σ_k h[k]·x[n−k], output length = x.len() (overlap-add).
 pub(crate) fn convolve(x: &[f64], h: &[f64]) -> Vec<f64> {
-    let mut y = vec![0.0; x.len()];
-    if h.is_empty() || x.is_empty() {
-        return y;
-    }
-    let block = h.len().next_power_of_two().max(64);
-    let n = 2 * block;
-    let mut hr = vec![0.0; n];
-    let mut hi = vec![0.0; n];
-    hr[..h.len()].copy_from_slice(h);
-    let plan = Fft::new(n);
-    plan.run(&mut hr, &mut hi, false);
-    let mut br = vec![0.0; n];
-    let mut bi = vec![0.0; n];
-    for start in (0..x.len()).step_by(block) {
-        let end = (start + block).min(x.len());
-        br.iter_mut().for_each(|v| *v = 0.0);
-        bi.iter_mut().for_each(|v| *v = 0.0);
-        br[..end - start].copy_from_slice(&x[start..end]);
-        plan.run(&mut br, &mut bi, false);
-        for k in 0..n {
-            let (a, b) = (br[k], bi[k]);
-            br[k] = a * hr[k] - b * hi[k];
-            bi[k] = a * hi[k] + b * hr[k];
-        }
-        plan.run(&mut br, &mut bi, true);
-        let lim = (x.len() - start).min(n);
-        for k in 0..lim {
-            y[start + k] += br[k];
-        }
-    }
-    y
+    FirConvolver::new(h).apply(x)
 }
 
 /// Cross-correlation r[L] = Σ_n a[n]·b[n+L] for L in −max_lag..=max_lag (out-of-range samples count as 0).
