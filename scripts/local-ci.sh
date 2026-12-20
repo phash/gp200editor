@@ -7,8 +7,10 @@
 #   2. typecheck  — `tsc --noEmit`
 #   3. test       — Vitest unit tests
 #   4. build      — `next build` (catches SSR/bundler errors)
-#   5. rust       — `cargo test --release` in wasm/snaptone; skipped with a
-#                   notice when cargo is not installed (e.g. prod Docker)
+#   5. rust       — `cargo test --release` in wasm/snaptone, then a second pass
+#                   with `--features bench-cli` (builds nam-render when cmake is
+#                   available, else fit_regression is skipped with a notice);
+#                   whole stage skipped when cargo is not installed (prod Docker)
 #
 # Usage:
 #   bash scripts/local-ci.sh            # all stages
