@@ -153,7 +153,7 @@
 **Files:**
 - Create: `tests/e2e/nam.spec.ts`
 - Modify: `tests/e2e/a11y.spec.ts` (add `/nam`), `docs/snaptone-vtsi.md` (§8: browser build, worker protocol, artefact rebuild), `docs/testing.md`, `CLAUDE.md` Referenz-Dokumente row for SnapTone (mention `scripts/build-wasm.sh`)
-- Delete: `public/nam-replay-chunks.json` (only if Manuel confirms, see plan handoff)
+- (Valeton capture files already removed before Task 1, Manuel 2026-12-20.)
 
 - [ ] **Step 1: Write** `tests/e2e/nam.spec.ts`: `page.goto('/nam', { waitUntil: 'domcontentloaded' })`; beta warning visible; `meta[name=robots]` contains `noindex`; navbar has no link to `/nam`; set `wasm/nam/testdata/wavenet.nam` on the file input, wait for `nam-result` (timeout 60 s), download yields 8192 bytes; log the elapsed time from drop to result to the console as `NAM_TOTAL_MS=<n>`; expect `< 30000`.
 - [ ] **Step 2: Run** on testbox via `tb-run` against a prod build (`npm run build && npx next start -p 3123`, DB/Garage via docker compose as `docs/testing.md` says; `TMPDIR` rule for Chromium) — PASS; record `NAM_TOTAL_MS` for `wavenet.nam`, `lstm.nam`, `A2.nam` in the report. Verify the wasm responses have `Content-Type: application/wasm`.
