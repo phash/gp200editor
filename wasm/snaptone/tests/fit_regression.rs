@@ -13,9 +13,9 @@ use snaptone::testsignal::test_di;
 /// Per-case bench ESR limit (recorded value x 1.2, rounded up to 2 significant digits).
 const LIMITS: &[(&str, f64)] = &[
     ("wavenet", 0.04),
-    ("lstm", 0.24),
-    ("slimmable_container", 0.11),
-    ("A2", 0.16),
+    ("lstm", 0.15),
+    ("slimmable_container", 0.059),
+    ("A2", 0.15),
     ("wavenet@44100", 0.033),
     ("lstm@96000", 0.24),
 ];

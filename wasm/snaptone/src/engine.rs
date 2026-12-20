@@ -373,6 +373,9 @@ impl Down2 {
     }
 }
 
+/// Halfband designs `(order, transition bandwidth)` of the oversampler stages ↑2, ↑2, ↓2, ↓2.
+pub(crate) const OS_DESIGN: [(usize, f64); 4] = [(7, 0.05), (5, 0.10), (4, 0.12), (6, 0.06)];
+
 /// 4× oversampling around a static nonlinearity (§4.6): ↑2 (7, 0.05) → ↑2 (5, 0.10) → f →
 /// ↓2 (4, 0.12) → ↓2 (6, 0.06). All states start at 0.
 #[derive(Clone)]
@@ -391,11 +394,12 @@ impl Default for Oversampler4x {
 
 impl Oversampler4x {
     pub fn new() -> Oversampler4x {
+        let [u1, u2, d1, d2] = OS_DESIGN;
         Oversampler4x {
-            up1: Up2::new(7, 0.05),
-            up2: Up2::new(5, 0.10),
-            down1: Down2::new(4, 0.12),
-            down2: Down2::new(6, 0.06),
+            up1: Up2::new(u1.0, u1.1),
+            up2: Up2::new(u2.0, u2.1),
+            down1: Down2::new(d1.0, d1.1),
+            down2: Down2::new(d2.0, d2.1),
         }
     }
 

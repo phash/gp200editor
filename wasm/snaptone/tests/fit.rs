@@ -115,7 +115,7 @@ fn fit_self_consistency() {
     let _g = shared();
     let (_, r) = run(44_100, |x, _| engine::render(&target_params(), x, 1.0));
     println!("self-consistency: {r:?}");
-    assert!(r.esr < 0.00019, "{r:?}"); // brief 0.01; measured 0.000152
+    assert!(r.esr < 0.00017, "{r:?}"); // brief 0.01; measured 0.000129
     assert!(
         r.gain_db.abs() < 1.0,
         "level convention input_gain = 1: {r:?}"
@@ -131,7 +131,7 @@ fn fit_tracks_synthetic_amp() {
             "synthetic_amp drive {drive}: train {:.4}, {r:?}",
             out.train_esr
         );
-        // brief 0.05; measured drive 3: 0.0080, drive 10: 0.0320
+        // brief 0.05; measured drive 3: 0.0094, drive 10: 0.0325 (limit set at 0.0080 / 0.0320)
         assert!(r.esr < 0.041, "drive {drive}: {r:?}");
     }
 }
@@ -153,9 +153,50 @@ fn fit_extreme_asymmetric_amp() {
     assert!(p.ir_a.iter().chain(&p.ir_b).all(|v| v.is_finite()));
     let back = EngineParams::from_vtsi(&Vtsi::parse(out.vtsi.as_bytes()).unwrap()).unwrap();
     assert_eq!(&back, p);
-    // 0.5 × baseline does not hold here (measured 0.426 vs baseline 0.677); it still beats it.
+    // 0.5 × baseline does not hold here (measured 0.492 vs baseline 0.677); it still beats it.
     assert!(r.esr < base.esr, "fit {r:?} baseline {base:?}");
-    assert!(r.esr <= 0.54, "{r:?}"); // measured 0.426
+    assert!(r.esr <= 0.54, "{r:?}"); // measured 0.492 (limit set at 0.426)
+}
+
+/// High gain behind a strong pre-emphasis (input high-pass 700 Hz, +12 dB at 1.2 kHz): the
+/// input high-pass corner decides what drives the curve, and the optimiser keeps the corner of
+/// its start. Measured 0.1769 against a linear baseline of 0.4958 (before the high-pass starts
+/// and the race of two starts: 0.496).
+#[test]
+fn fit_pre_emphasis_amp() {
+    let _g = shared();
+    let amp = |x: &[f32], sr: u32| common::pre_emphasis_amp(x, sr, 100.0);
+    let (_, r) = run(48_000, amp);
+    let base = linear_baseline(48_000, amp);
+    println!("pre-emphasis amp: fit {r:?}, linear baseline {base:?}");
+    assert!(r.esr <= 0.5 * base.esr, "fit {r:?} baseline {base:?}");
+    assert!(r.esr < 0.23, "{r:?}");
+}
+
+/// Two gain stages with a coupling high-pass between them: outside the model class (one curve),
+/// the fit has to find the effective input high-pass. Measured (5, 20): 0.0298, (20, 50): 0.0617
+/// (before the high-pass starts and the race: 0.161 and 0.187).
+#[test]
+fn fit_cascaded_gain_stages() {
+    let _g = shared();
+    for (d1, d2, limit) in [(5.0, 20.0, 0.038), (20.0, 50.0, 0.078)] {
+        let (_, r) = run(48_000, |x, sr| common::cascade_amp(x, sr, d1, d2));
+        println!("cascade ({d1}, {d2}): {r:?}");
+        assert!(r.esr < limit, "({d1}, {d2}): {r:?}");
+    }
+}
+
+/// Model latency: the NAM output lags its input by 300 / 900 samples at 48 kHz (6.25 / 18.75
+/// ms). IR B carries the delay (and loses that many taps for the response). Measured 0.0307 and
+/// 0.0538 (no latency: 0.0325).
+#[test]
+fn fit_model_latency() {
+    let _g = shared();
+    for (n, limit) in [(300, 0.039), (900, 0.068)] {
+        let (_, r) = run(48_000, |x, sr| common::delayed(amp10(x, sr), n));
+        println!("latency {n}: {r:?}");
+        assert!(r.esr < limit, "latency {n}: {r:?}");
+    }
 }
 
 #[test]
@@ -167,7 +208,7 @@ fn fit_beats_linear_baseline() {
         "drive 10: fit {:.4}, linear baseline {:.4}",
         r.esr, base.esr
     );
-    // brief 0.5; measured fit/baseline = 0.0320 / 0.2638 = 0.121
+    // brief 0.5; measured fit/baseline = 0.0325 / 0.2638 = 0.123
     assert!(r.esr <= 0.16 * base.esr, "fit {r:?} baseline {base:?}");
 }
 
@@ -226,7 +267,7 @@ fn fit_hard_clipper() {
     assert!(nl.iter().all(|v| v.is_finite() && *v > 0.0), "{nl:?}");
     assert!(max_pole_radius(p.pre_a1, p.pre_a2) <= 0.9995);
     assert!(max_pole_radius(p.post_a1, p.post_a2) <= 0.9995);
-    // brief 0.5; measured fit/baseline = 0.0250 / 0.3775 = 0.066
+    // brief 0.5; measured fit/baseline = 0.0248 / 0.3775 = 0.066
     assert!(r.esr < 0.083 * base.esr, "fit {r:?} baseline {base:?}");
 }
 
@@ -258,10 +299,11 @@ fn fit_latency_and_polarity() {
 #[test]
 fn fit_rates_synthetic() {
     let _g = shared();
-    // 44.1 k: brief 0.05 (measured 0.0392). 96 k: measured 0.0599, limit = measured × 1.25.
+    // 44.1 k: brief 0.05, measured 0.0277. 96 k: measured 0.0604 (0.0599 before the race),
+    // limit = 0.0599 × 1.25.
     // The target systems differ by < 5e-4 ESR between design rates on the test DI, so the gap
     // is where the optimiser lands for the 96 k-derived stimulus/target, not the target itself.
-    for (sr, limit) in [(44_100, 0.05), (96_000, 0.075)] {
+    for (sr, limit) in [(44_100, 0.035), (96_000, 0.075)] {
         let (out, r) = run(sr, amp10);
         println!("synthetic_amp drive 10 @ {sr}: {r:?}");
         assert!(r.esr < limit, "{sr}: {r:?}");

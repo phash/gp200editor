@@ -80,6 +80,19 @@ pub fn theta_init(drive: f64) -> [f64; N_THETA] {
     t
 }
 
+/// d ln r₊/dθ14, d ln r₋/dθ15 and ds/dθ16 (slopes of the soft clamps in [`to_params`]).
+pub(crate) fn curve_scales(theta: &[f64; N_THETA]) -> [f64; 3] {
+    let h = (LN_R_MAX - LN_R_MIN) / 2.0;
+    let c = (LN_R_MAX + LN_R_MIN) / 2.0;
+    let sech2 = |t: f64| 1.0 - t.tanh().powi(2);
+    let ln4 = 4f64.ln();
+    [
+        sech2((theta[14] - c) / h),
+        sech2((theta[15] - c) / h),
+        sech2(theta[16] / ln4),
+    ]
+}
+
 /// θ → engine parameters; `ir_b` (≤ 1024 taps, extra taps ignored) is zero-padded to 1024.
 #[doc(hidden)]
 pub fn to_params(theta: &[f64; N_THETA], ir_b: &[f64]) -> EngineParams {

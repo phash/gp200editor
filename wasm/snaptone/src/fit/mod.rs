@@ -7,13 +7,15 @@
 //! Stages:
 //! 1. **Preparation** — validate the NAM output, resample, place `N_CHUNKS` chunks of `CHUNK`
 //!    samples (each preceded by `WARMUP` samples of filter warm-up) evenly over the stimulus.
-//! 2. **Initialisation** — for every symmetric drive in `DRIVES` and every BQ_pre start in
-//!    `PRE_INITS`, the parameter vector θ = `theta_init(drive)` (flat IR A, BQ_pre from the list,
-//!    identity BQ_post) is rendered through the engine chain without IR B ([`model::front`]) on
-//!    every second chunk; IR B (1024 taps) is the least-squares FIR from that front output to the
-//!    target ([`firls::fir_ls`]). The start with the smallest chunk ESR wins.
+//! 2. **Initialisation** — for every BQ_pre start in `PRE_INITS` and every second symmetric
+//!    drive in `DRIVES`, the parameter vector θ = `theta_init(drive)` (flat IR A, BQ_pre from the
+//!    list, identity BQ_post) is rendered through the engine chain without IR B
+//!    ([`model::front`]) on every second chunk; IR B (1024 taps) is the least-squares FIR from
+//!    that front output to the target ([`firls::fir_ls`]). The best drive of each BQ_pre start
+//!    is kept; the `RACE_STARTS` best of these also try their neighbouring drives.
 //! 3. **Refinement** — Levenberg–Marquardt on θ against the chunk ESR over all chunks, IR B
-//!    re-solved for every candidate (`lm`).
+//!    re-solved for every candidate (`lm`): `RACE_ITERS` iterations for each finalist, then
+//!    one of them continues (the best initial start unless another is clearly ahead).
 //! 4. **Final** — the front output over the whole stimulus gives the final least-squares IR B;
 //!    the parameters are written to a VTSI, parsed back, and the training ESR of the parsed
 //!    parameters (what the device sees) is reported.
@@ -68,10 +70,24 @@ const IR_B_TAPS: usize = 1024;
 const OOB_HZ: f64 = 18_000.0;
 const OOB_WEIGHT: f64 = 1e-2;
 const OOB_LEN: usize = 511;
-/// BQ_pre starts of the initialisation (θ[0..4]): identity (zero pair = pole pair) and a
-/// high-pass (zeros near DC, poles r ≈ 0.98 near 150 Hz). The optimiser travels slowly through
-/// the flat ends of the zero/pole maps, so a high-pass input filter is offered as a start.
-const PRE_INITS: [[f64; 4]; 2] = [[0.0; 4], [6.0, -6.0, 4.0, -5.0]];
+/// BQ_pre starts of the initialisation (θ[0..4]): identity (zero pair = pole pair) and three
+/// second-order high-passes (zeros near DC, poles at Q ≈ 0.7 near 150, 400 and 900 Hz). The
+/// optimiser moves the input high-pass corner only within its basin (the curve sees a different
+/// signal for every corner), so the corners are offered as starts.
+const PRE_INITS: [[f64; 4]; 4] = [
+    [0.0; 4],
+    [6.0, -6.0, 4.0, -5.0],
+    [6.0, -6.0, 3.19, -4.35],
+    [6.0, -6.0, 2.35, -3.53],
+];
+/// Finalists of the initialisation that each get `RACE_ITERS` optimiser iterations on all
+/// chunks; one of them (see `RACE_MARGIN`) continues for the rest of `lm::MAX_ITERS`.
+const RACE_STARTS: usize = 2;
+const RACE_ITERS: usize = 4;
+/// After `RACE_ITERS` iterations the ESR still predicts the final basin only roughly (slow
+/// starters exist); the finalist with the smallest initial ESR keeps the lead unless another
+/// one's ESR is lower by more than this fraction.
+const RACE_MARGIN: f64 = 0.2;
 /// `fir_ls` passes for IR B on the chunks (initialisation and optimiser): Toeplitz solution plus
 /// one refinement pass; the final IR B over the whole stimulus is solved to convergence.
 const INNER_PASSES: usize = 2;
@@ -118,28 +134,68 @@ fn fit_with(
     progress(0.0);
     let pb = prep::prepare(nam_out, sr)?;
 
-    let mut best: Option<(f64, [f64; N_THETA])> = None;
     let init_chunks: Vec<(usize, usize)> = pb.chunks.iter().step_by(2).copied().collect();
-    for (i, &drive) in drives.iter().enumerate() {
-        for pre in pre_inits {
-            let mut theta = theta_init(drive);
-            theta[..4].copy_from_slice(pre);
-            // A start whose IR B cannot be solved is skipped.
-            if let Some((e, _)) = chunk_fit(&pb, &init_chunks, &theta, None) {
-                if best.is_none_or(|(b, _)| e < b) {
-                    best = Some((e, theta));
-                }
+    // Coarse grid on every second chunk: every second drive (factor 4) for every BQ_pre start;
+    // the best drive of each start is kept. A start whose IR B cannot be solved is skipped.
+    let eval = |di: usize, pi: usize| {
+        let mut theta = theta_init(drives[di]);
+        theta[..4].copy_from_slice(&pre_inits[pi]);
+        chunk_fit(&pb, &init_chunks, &theta, None).map(|(e, _)| Start { e, theta, di, pi })
+    };
+    let coarse: Vec<usize> = (0..drives.len()).step_by(2).collect();
+    let total = (coarse.len() * pre_inits.len()) as f32;
+    let mut done = 0.0f32;
+    let mut starts: Vec<Start> = Vec::new();
+    for pi in 0..pre_inits.len() {
+        let mut best = None;
+        for &di in &coarse {
+            best = Start::better(best, eval(di, pi));
+            done += 1.0;
+            progress(0.1 * done / total);
+        }
+        starts.extend(best);
+    }
+    // The RACE_STARTS best starts (one without refinement), each with its two neighbouring
+    // drives (factor 2) tried as well.
+    starts.sort_by(|a, b| a.e.total_cmp(&b.e));
+    starts.truncate(if refine { RACE_STARTS } else { 1 });
+    for s in starts.iter_mut() {
+        for dj in [s.di.wrapping_sub(1), s.di + 1] {
+            if dj < drives.len() {
+                *s = Start::better(Some(*s), eval(dj, s.pi)).unwrap_or(*s);
             }
         }
-        progress(0.15 * (i + 1) as f32 / drives.len() as f32);
     }
-    let (_, theta0) = best.ok_or(FitError::Internal("init: no finite chunk ESR"))?;
+    progress(0.15);
+    let mut theta = starts
+        .first()
+        .ok_or(FitError::Internal("init: no finite chunk ESR"))?
+        .theta;
 
-    let theta = if refine {
-        lm::refine(&pb, theta0, progress)
-    } else {
-        theta0
-    };
+    if refine {
+        // The start with the smallest initial ESR is not reliably the best basin (a wrong
+        // input high-pass corner is a local minimum the optimiser does not leave): every
+        // finalist gets RACE_ITERS iterations, then one of them goes on (see RACE_MARGIN).
+        let n = starts.len() as f32;
+        let mut runs: Vec<lm::Lm> = Vec::new();
+        for (i, s) in starts.iter().enumerate() {
+            let span = (0.15 + 0.3 * i as f32 / n, 0.15 + 0.3 * (i + 1) as f32 / n);
+            if let Some(mut r) = lm::Lm::new(&pb, &pb.chunks, s.theta) {
+                r.run(RACE_ITERS, span, progress);
+                runs.push(r);
+            }
+        }
+        // runs[0] is the start with the smallest initial ESR; another finalist takes over only
+        // if it is clearly ahead after the race.
+        let lead = runs.first().map_or(f64::INFINITY, |r| r.esr);
+        let pick = (0..runs.len())
+            .filter(|&i| i == 0 || runs[i].esr < (1.0 - RACE_MARGIN) * lead)
+            .min_by(|&a, &b| runs[a].esr.total_cmp(&runs[b].esr));
+        if let Some(best) = pick.map(|i| &mut runs[i]) {
+            best.run(lm::MAX_ITERS - RACE_ITERS, (0.45, 0.9), progress);
+            theta = best.theta;
+        }
+    }
     progress(0.9);
 
     let z = front(&to_params(&theta, &[]), &pb.x);
@@ -251,6 +307,26 @@ fn oob_segment(energy: f64) -> Vec<f64> {
         *v = g * (delta - sinc * hann);
     }
     z
+}
+
+/// A start of the optimiser: initial chunk ESR, θ, drive index and BQ_pre start index.
+#[derive(Clone, Copy)]
+struct Start {
+    e: f64,
+    theta: [f64; N_THETA],
+    di: usize,
+    pi: usize,
+}
+
+impl Start {
+    /// The one with the smaller ESR (the first on a tie); `None` loses.
+    fn better(a: Option<Start>, b: Option<Start>) -> Option<Start> {
+        match (a, b) {
+            (Some(x), Some(y)) if y.e < x.e => Some(y),
+            (None, y) => y,
+            (x, _) => x,
+        }
+    }
 }
 
 /// Errors of the NAM → SnapTone fit.

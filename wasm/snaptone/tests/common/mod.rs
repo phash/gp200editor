@@ -135,3 +135,51 @@ pub fn rbj_peaking(x: &[f32], sr: u32, f: f64, db: f64, q: f64) -> Vec<f32> {
     let mut eq = Rbj::peaking(f, db, q, sr);
     x.iter().map(|&v| eq.process(v as f64) as f32).collect()
 }
+
+/// Two cascaded gain stages with a coupling high-pass between them (level-dependent EQ, two
+/// nonlinearities: outside the engine's model class on purpose), then a cab-like low-pass.
+#[allow(dead_code)]
+pub fn cascade_amp(x: &[f32], sr: u32, d1: f64, d2: f64) -> Vec<f32> {
+    let mut hp = Rbj::highpass(100.0, 0.7, sr);
+    let mut cpl = Rbj::highpass(400.0, 0.7, sr);
+    let mut mid = Rbj::peaking(1500.0, 6.0, 0.8, sr);
+    let mut lp = Rbj::lowpass(5000.0, 0.7, sr);
+    let mut low = Rbj::peaking(110.0, 4.0, 2.0, sr);
+    let b2 = (0.05 * d2).tanh();
+    x.iter()
+        .map(|&v| {
+            let s1 = (d1 * hp.process(v as f64)).tanh();
+            let u = mid.process(cpl.process(s1));
+            let s2 = (d2 * (u + 0.05)).tanh() - b2;
+            (0.3 * low.process(lp.process(s2))) as f32
+        })
+        .collect()
+}
+
+/// High-gain stage behind a strong pre-emphasis (HP 700 Hz, +12 dB at 1.2 kHz), cab-like post EQ.
+#[allow(dead_code)]
+pub fn pre_emphasis_amp(x: &[f32], sr: u32, drive: f64) -> Vec<f32> {
+    let mut hp = Rbj::highpass(700.0, 0.7, sr);
+    let mut mid = Rbj::peaking(1200.0, 12.0, 0.7, sr);
+    let mut lp = Rbj::lowpass(4500.0, 0.7, sr);
+    let mut pres = Rbj::peaking(2500.0, 6.0, 1.5, sr);
+    let mut lowcut = Rbj::highpass(80.0, 0.7, sr);
+    let bias = (0.05 * drive).tanh();
+    x.iter()
+        .map(|&v| {
+            let u = mid.process(hp.process(v as f64));
+            let s = (drive * (u + 0.05)).tanh() - bias;
+            (0.2 * lowcut.process(pres.process(lp.process(s)))) as f32
+        })
+        .collect()
+}
+
+/// `y` delayed by `n` samples (zeros in front, same length).
+#[allow(dead_code)]
+pub fn delayed(y: Vec<f32>, n: usize) -> Vec<f32> {
+    let mut d = vec![0.0; y.len()];
+    if n < y.len() {
+        d[n..].copy_from_slice(&y[..y.len() - n]);
+    }
+    d
+}
