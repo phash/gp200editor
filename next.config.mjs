@@ -7,6 +7,17 @@ const nextConfig = {
   output: 'standalone',
   poweredByHeader: false,
   serverExternalPackages: ['@node-rs/argon2'],
+  webpack(config, { isServer, webpack }) {
+    if (!isServer) {
+      // src/wasm-dist/nam.mjs (Emscripten, ENVIRONMENT=web,worker,node) imports node:module /
+      // node:fs / ... behind a runtime Node check. Browser bundles cannot read `node:` URLs
+      // (UnhandledSchemeError), so those imports become modules that are never evaluated there.
+      config.plugins.push(
+        new webpack.IgnorePlugin({ resourceRegExp: /^node:/, contextRegExp: /[\\/]src[\\/]wasm-dist$/ }),
+      );
+    }
+    return config;
+  },
   async headers() {
     return [
     // Prevent browser from caching page/JS responses in dev — forces fresh loads after rebuilds
