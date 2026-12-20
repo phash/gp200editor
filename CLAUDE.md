@@ -26,7 +26,7 @@ npm run test:e2e                 # Playwright E2E (App muss laufen + Garage + DB
 npm run lint                     # ESLint
 npm run build                    # Production Build
 npx next start -p 3123           # Prod-Build lokal servieren — Header, Canonicals, Redirects prüfen; Amp/Share-Seiten brauchen vorher `docker compose up -d postgres garage`
-npm run ci                       # Lokale CI: lint + typecheck + test + build + rust (ersetzt GH Actions; rust = cargo test in wasm/snaptone, ohne cargo übersprungen)
+npm run ci                       # Lokale CI: lint + typecheck + test + wasm (`npm run test:wasm`, echte Wasm-Tests allein) + build + rust (ersetzt GH Actions; rust = cargo test in wasm/snaptone, ohne cargo übersprungen)
 bash scripts/local-ci.sh lint typecheck   # Einzelne Stages
 npx vitest run path/test.ts -t "pattern"  # Single-File + Test-Name-Grep (schnelles TDD-Iterate)
 ```

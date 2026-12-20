@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { render, screen, fireEvent, waitFor, act } from '@testing-library/react';
+import { render, screen, fireEvent, waitFor, act, within } from '@testing-library/react';
 import type { ReactNode } from 'react';
 
 vi.mock('next-intl', () => ({
@@ -248,6 +248,46 @@ describe('NamConverter', () => {
 
     await act(async () => resolveSecond(result({ suggestedName: 'Fresh', architecture: 'LSTM' })));
     expect((screen.getByTestId('nam-name-input') as HTMLInputElement).value).toBe('Fresh');
+  });
+
+  it('names the slot that was actually sent, even if the radio changes afterwards', async () => {
+    midi.status = 'connected';
+    await convertOnce();
+    fireEvent.click(screen.getByTestId('nam-slot-2'));
+    fireEvent.click(screen.getByTestId('nam-upload'));
+    fireEvent.click(screen.getByTestId('nam-slot-1'));
+    uploadState.state = 'sent';
+    fireEvent.change(screen.getByTestId('nam-name-input'), { target: { value: 'Z' } });
+    const sent = await screen.findByText(/namConvert\.uploadSent \{/);
+    expect(sent.textContent).toContain('{"slot":2}');
+  });
+
+  it('aborts a running upload when a new file is dropped', async () => {
+    midi.status = 'connected';
+    await convertOnce();
+    fireEvent.click(screen.getByTestId('nam-upload'));
+    uploadState.state = 'sending';
+    // the hook's state change re-renders the page; simulate that
+    fireEvent.change(screen.getByTestId('nam-name-input'), { target: { value: 'W' } });
+    convertNam.mockImplementationOnce(() => new Promise(() => {}));
+    drop(namFile('next.nam'));
+    expect(abortUploadMock).toHaveBeenCalled();
+  });
+
+  it('announces phase changes in the live region, percent only via aria-valuenow', async () => {
+    let report: Progress = () => {};
+    convertNam.mockImplementationOnce((_json, onProgress) => {
+      report = onProgress;
+      return new Promise(() => {});
+    });
+    render(<NamConverter />);
+    drop(namFile());
+    await waitFor(() => expect(convertNam).toHaveBeenCalled());
+    act(() => report('inference', 0.37));
+    const live = within(screen.getByTestId('nam-progress')).getByRole('status');
+    expect(live.textContent).toContain('namConvert.phase.inference');
+    expect(live.textContent).not.toContain('37');
+    expect(screen.getByRole('progressbar').getAttribute('aria-valuenow')).toBe('37');
   });
 
   it('shows a translated conversion error and tracks its code', async () => {

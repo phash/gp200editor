@@ -1,7 +1,8 @@
 # Tests
 
 ```bash
-npm run test              # Unit-Tests (Vitest)
+npm run test              # Unit-Tests (Vitest, ohne *.wasm.test.ts)
+npm run test:wasm         # Echte-Wasm-Tests (*.wasm.test.ts, eigene Config vitest.wasm.config.ts)
 npm run test:coverage     # Coverage-Report
 npm run test:e2e          # Playwright E2E (App + Garage + DB erforderlich)
 ```
@@ -39,6 +40,8 @@ Stand 2026-10-22: 846 Tests in 78 Dateien (inkl. Unterordner `api/`, `components
 ssh testbox "tb-run 'gp200editor:build-wasm (cachytop)' -- bash -lc 'cd ~/work/<kopie> && bash scripts/build-wasm.sh'"
 rsync -a testbox:work/<kopie>/src/wasm-dist/ src/wasm-dist/   # + wasm/nam/.submodule-commit
 ```
+
+`tests/unit/namConvert.wasm.test.ts` (Muster `*.wasm.test.ts`) lädt die echten Module und konvertiert die Test-Modelle in `wasm/nam/testdata/` — CPU-lastig, zig Sekunden. Diese Dateien sind aus `npm run test` ausgeschlossen (`vitest.config.ts` `exclude`), weil sie parallele Worker aushungern und dateisystem-lastige Tests dann zufällig ins 5-s-Timeout laufen. Sie laufen allein über `npm run test:wasm` (`vitest.wasm.config.ts`) bzw. als eigene Stufe `wasm` in `scripts/local-ci.sh` (nach `test`, vor `build`).
 
 `tests/unit/wasm-artifacts.test.ts` prüft die sha256 jeder Datei, den Quell-Hash (`scripts/wasm-source-hash.mjs`: `wasm/snaptone{,-web}` Cargo + `src/**`, `wasm/nam/{CMakeLists.txt,nam_wrapper.*}`, Submodul-Commit, `scripts/build-wasm.sh`) und < 3 MB gzip für beide `.wasm`. Rot mit „wasm artefacts stale“ = Quellen geändert ohne Rebuild. Ohne git (rsync-Kopie, Docker-Kontext) liest der Hash den Submodul-Commit aus `wasm/nam/.submodule-commit`, das der Build in einem git-Checkout schreibt.
 

@@ -5,9 +5,11 @@
 # Stages (fail fast):
 #   1. lint       — ESLint via `next lint`
 #   2. typecheck  — `tsc --noEmit`
-#   3. test       — Vitest unit tests
-#   4. build      — `next build` (catches SSR/bundler errors)
-#   5. rust       — `cargo test --release` in wasm/snaptone, then a second pass
+#   3. test       — Vitest unit tests (without the real-wasm tests)
+#   4. wasm       — Vitest real-wasm conversion tests (`npm run test:wasm`), run
+#                   alone because they are CPU-bound and starve parallel workers
+#   5. build      — `next build` (catches SSR/bundler errors)
+#   6. rust       — `cargo test --release` in wasm/snaptone, then a second pass
 #                   with `--features bench-cli` (builds nam-render when cmake is
 #                   available, else fit_regression is skipped with a notice);
 #                   whole stage skipped when cargo is not installed (prod Docker)
@@ -56,6 +58,12 @@ run_test() {
   log_ok "Tests"
 }
 
+run_wasm() {
+  log_stage "Wasm conversion tests (vitest.wasm.config.ts)"
+  npx --no-install vitest run --config vitest.wasm.config.ts
+  log_ok "Wasm tests"
+}
+
 run_rust() {
   log_stage "Rust tests (wasm/snaptone, cargo test --release)"
   if ! command -v cargo >/dev/null 2>&1; then
@@ -96,7 +104,7 @@ run_build() {
 
 stages=("$@")
 if [ ${#stages[@]} -eq 0 ]; then
-  stages=(lint typecheck test build rust)
+  stages=(lint typecheck test wasm build rust)
 fi
 
 start_ts=$SECONDS
@@ -105,11 +113,12 @@ for stage in "${stages[@]}"; do
     lint)      run_lint ;;
     typecheck) run_typecheck ;;
     test)      run_test ;;
+    wasm)      run_wasm ;;
     build)     run_build ;;
     rust)      run_rust ;;
     *)
       log_fail "Unknown stage: $stage"
-      echo "Valid stages: lint, typecheck, test, build, rust"
+      echo "Valid stages: lint, typecheck, test, wasm, build, rust"
       exit 2
       ;;
   esac

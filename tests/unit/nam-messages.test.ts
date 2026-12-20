@@ -116,4 +116,17 @@ describe('namConvert messages', () => {
     expect(get(de, 'uploadSent')).toMatch(/gesendet/i);
     expect(JSON.stringify(de)).not.toMatch(/gespeichert/i);
   });
+
+  it('does not promise the device sound before the listening test', () => {
+    const de = load('de').namConvert as Record<string, string>;
+    expect(de.betaUnofficial).toMatch(/soll/);
+    expect(de.betaUnofficial).toMatch(/noch nicht/);
+    expect(de.betaUnofficial).not.toMatch(/kommt nah/);
+  });
+
+  it('describes the name filter as it works: printable ASCII incl. lowercase, no umlauts', () => {
+    const de = load('de').namConvert as Record<string, string>;
+    expect(de.nameHint).toMatch(/a–z/);
+    expect(de.nameHint).toMatch(/Umlaut/);
+  });
 });

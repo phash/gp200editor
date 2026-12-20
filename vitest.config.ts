@@ -1,4 +1,4 @@
-import { defineConfig } from 'vitest/config';
+import { configDefaults, defineConfig } from 'vitest/config';
 import react from '@vitejs/plugin-react';
 import path from 'path';
 
@@ -14,6 +14,10 @@ export default defineConfig({
     // import src/middleware.ts and locale-aware page modules.
     server: { deps: { inline: ['next-intl'] } },
     include: ['tests/unit/**/*.test.ts', 'tests/unit/**/*.test.tsx'],
+    // Real-wasm tests are CPU-bound for tens of seconds and starve the parallel
+    // workers (fs-walking tests then time out at random). They run on their own
+    // via `npm run test:wasm` (vitest.wasm.config.ts) and the `wasm` CI stage.
+    exclude: [...configDefaults.exclude, 'tests/unit/**/*.wasm.test.ts'],
   },
   resolve: {
     alias: {

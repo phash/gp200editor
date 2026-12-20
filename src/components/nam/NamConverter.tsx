@@ -65,12 +65,14 @@ export function NamConverter() {
   const [name, setName] = useState('');
   const [slot, setSlot] = useState<0 | 1>(0);
   const [dragging, setDragging] = useState(false);
-  /** Run id the last upload was started for; upload feedback only shows for the current result. */
-  const [uploadRun, setUploadRun] = useState<number | null>(null);
+  /** Run id + slot of the last upload; upload feedback only shows for the current result and names the slot sent. */
+  const [uploadRun, setUploadRun] = useState<{ run: number; slot: 0 | 1 } | null>(null);
   const [run, setRun] = useState(0);
 
   const runRef = useRef(0);
   const controllerRef = useRef<AbortController | null>(null);
+  const uploadRef = useRef(upload);
+  uploadRef.current = upload;
 
   // Leaving the page terminates a running conversion (the client kills its worker on abort).
   useEffect(() => () => {
@@ -88,6 +90,8 @@ export function NamConverter() {
   }, []);
 
   const handleFile = useCallback(async (file: File) => {
+    // A new file replaces the result being uploaded: stop that upload too.
+    if (uploadRef.current.state === 'sending') uploadRef.current.abort();
     controllerRef.current?.abort();
     controllerRef.current = null;
     const myRun = ++runRef.current;
@@ -167,7 +171,7 @@ export function NamConverter() {
   const result = conversion.status === 'done' ? conversion.result : null;
   const connected = midi.status === 'connected';
   const sending = upload.state === 'sending';
-  const uploadIsCurrent = uploadRun !== null && uploadRun === run;
+  const uploadIsCurrent = uploadRun !== null && uploadRun.run === run;
 
   // Upload outcome → analytics, once per transition.
   const prevUploadState = useRef(upload.state);
@@ -197,7 +201,7 @@ export function NamConverter() {
 
   const onUpload = () => {
     if (!result) return;
-    setUploadRun(run);
+    setUploadRun({ run, slot });
     void upload.upload(result.vtsi, name.trim() || 'snaptone', slot);
   };
 
@@ -254,9 +258,14 @@ export function NamConverter() {
         )}
 
         {conversion.status === 'converting' && (
-          <div data-testid="nam-progress" className="mt-4" role="status" aria-live="polite">
+          <div data-testid="nam-progress" className="mt-4">
             <div className="flex items-center justify-between font-mono-display text-xs mb-1" style={{ color: 'var(--accent-amber)' }}>
-              <span>{t(`phase.${conversion.phase}`)} … {percent} %</span>
+              {/* Live region holds the phase only, so screen readers hear phase changes, not every tick;
+                  the percentage is exposed through the progressbar's aria-valuenow. */}
+              <span>
+                <span role="status" aria-live="polite">{t(`phase.${conversion.phase}`)}</span>
+                <span aria-hidden> … {percent} %</span>
+              </span>
               <button type="button" onClick={cancelConversion} className="underline hover:text-[var(--text-primary)]" style={{ color: 'var(--text-muted)' }}>
                 {t('cancel')}
               </button>
@@ -366,7 +375,7 @@ export function NamConverter() {
 
             {uploadIsCurrent && upload.state === 'sent' && (
               <p role="status" className="text-sm mt-3" style={{ color: 'var(--accent-green)' }}>
-                {t('uploadSent', { slot: slot + 1 })}{' '}
+                {t('uploadSent', { slot: (uploadRun?.slot ?? slot) + 1 })}{' '}
                 <span style={{ color: 'var(--text-secondary)' }}>{t('uploadSentHint')}</span>
               </p>
             )}
