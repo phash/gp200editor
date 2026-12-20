@@ -29,3 +29,8 @@ required-features = ["bench-cli"]
 name = "snaptone-fit"
 path = "src/bin/snaptone-fit.rs"
 required-features = ["bench-cli"]
+
+[[test]]
+name = "fit_regression"
+path = "tests/fit_regression.rs"
+required-features = ["bench-cli"]
