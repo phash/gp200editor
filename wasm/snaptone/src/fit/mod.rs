@@ -21,6 +21,10 @@
 //! Objective throughout: the error-to-signal ratio of the engine output against the NAM output
 //! in the time domain (IR B by least squares absorbs the output level).
 //!
+//! Determinism: same input gives bit-identical output for one build on one CPU feature path
+//! (rustfft picks its SIMD kernels at runtime, so results may differ in the last bits across
+//! CPUs or targets).
+//!
 //! No level-wise or per-band harmonic analysis; level enters only through the broadband ESR over the whole stimulus (design-around rules 1–2).
 
 pub mod firls;

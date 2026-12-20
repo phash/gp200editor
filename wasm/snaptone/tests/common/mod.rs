@@ -119,20 +119,11 @@ pub fn synthetic_amp(x: &[f32], sr: u32, drive: f64) -> Vec<f32> {
     let mut mid = Rbj::peaking(800.0, 9.0, 0.8, sr);
     let mut lp = Rbj::lowpass(5000.0, 0.7, sr);
     let mut low = Rbj::peaking(110.0, 6.0, 2.0, sr);
-    let b0: f64 = std::env::var("BIAS")
-        .ok()
-        .and_then(|v| v.parse().ok())
-        .unwrap_or(0.1);
-    let nopre = std::env::var("NOPRE").is_ok();
-    let bias = (b0 * drive).tanh();
+    let bias = (0.1 * drive).tanh();
     x.iter()
         .map(|&v| {
-            let u = if nopre {
-                v as f64
-            } else {
-                mid.process(hp.process(v as f64))
-            };
-            let s = (drive * (u + b0)).tanh() - bias;
+            let u = mid.process(hp.process(v as f64));
+            let s = (drive * (u + 0.1)).tanh() - bias;
             (0.5 * low.process(lp.process(s))) as f32
         })
         .collect()
