@@ -54,9 +54,9 @@ fn run() -> Result<String, String> {
     let json = std::fs::read_to_string(&model).map_err(|e| format!("{}: {e}", model.display()))?;
     let (arch, sr) = nam_header(&json).map_err(|e| format!("{}: {e}", model.display()))?;
 
-    let start = Instant::now();
     let x = stimulus(sr).map_err(|e| e.to_string())?;
     let nam_out = render_nam(&nam_render, &model, &x)?;
+    let start = Instant::now();
     let fitted = fit(&nam_out, sr, &mut |_| {}).map_err(|e| e.to_string())?;
     let fit_ms = start.elapsed().as_millis();
 
