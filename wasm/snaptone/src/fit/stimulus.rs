@@ -1,7 +1,7 @@
 //! Deterministic multi-level stimulus for the NAM → SnapTone fit.
 //!
 //! Own design, unrelated to the acceptance signal [`crate::testsignal::test_di`]. 8 s in total:
-//! 0.1 s silence, three synchronized exponential sweeps (3.3 s), 17 additive-synthesis plucked
+//! 0.1 s silence, three synchronized exponential sweeps (3.3 s with gaps), 17 additive-synthesis plucked
 //! chord events (3.4 s), a low-passed noise staircase (1.1 s), 0.1 s silence. Everything lies
 //! in 20 Hz–19 kHz and the global peak is ≤ 0.708 (−3 dBFS). It is synthesised at 48 kHz and
 //! resampled for other rates like `test_di`.
@@ -104,10 +104,14 @@ fn synth_base() -> Vec<f32> {
     let mut rng = Rng(SEED);
     let mut out = vec![0.0f64; STIM_SECONDS * BASE_SR as usize];
     let mut at = secs(0.1);
-    for s in sweeps() {
-        out[at..at + s.len()].copy_from_slice(&s);
-        at += s.len() + secs(0.1);
+    let sw = sweeps();
+    // the sweep section is 3.3 s: the silences between and after the sweeps share what is left
+    let gap = (secs(3.3) - sw.iter().map(Vec::len).sum::<usize>()) / sw.len();
+    for s in &sw {
+        out[at..at + s.len()].copy_from_slice(s);
+        at += s.len() + gap;
     }
+    at = secs(0.1) + secs(3.3);
     let chords = chords(&mut rng);
     out[at..at + chords.len()].copy_from_slice(&chords);
     at += chords.len();
@@ -116,13 +120,13 @@ fn synth_base() -> Vec<f32> {
     out.iter().map(|&v| v as f32).collect()
 }
 
-/// Three synchronized exponential sweeps, 1.0 s each, at −30 / −18 / −6 dBFS peak.
+/// Three synchronized exponential sweeps, ≈ 1.03 s each, 20 Hz → 19 kHz, at −30 / −18 / −6 dBFS peak.
 fn sweeps() -> Vec<Vec<f64>> {
-    let n = secs(1.0);
+    // T = L·ln(f2/f1) so that each sweep really ends at F_HI (≈ 1.031 s)
     // Novák: L = round(T·f1 / ln(f2/f1)) / f1 makes the phase of the sweep start at a whole
     // number of cycles, so harmonic responses line up in time.
-    let t_nom = 1.0;
-    let l = (t_nom * F_LO / (F_HI / F_LO).ln()).round() / F_LO;
+    let l = (1.0 * F_LO / (F_HI / F_LO).ln()).round() / F_LO;
+    let n = secs(l * (F_HI / F_LO).ln());
     [-30.0, -18.0, -6.0]
         .iter()
         .map(|&lvl| {
@@ -170,10 +174,17 @@ fn chords(rng: &mut Rng) -> Vec<f64> {
             while f0 * k as f64 <= NOTE_F_MAX {
                 let w = 2.0 * std::f64::consts::PI * f0 * k as f64 / BASE_SR as f64;
                 let tau = 0.4 / (k as f64).sqrt() * BASE_SR as f64;
-                let amp = 1.0 / k as f64;
+                let d = (-1.0 / tau).exp();
+                // damped oscillator by complex recurrence: z[n+1] = d·e^{jw}·z[n], output Im z
+                let (c, sn) = (d * w.cos(), d * w.sin());
                 let ph = phase0 * k as f64;
-                for (i, v) in ev.iter_mut().enumerate() {
-                    *v += amp * (-(i as f64) / tau).exp() * (w * i as f64 + ph).sin();
+                let a = 1.0 / k as f64;
+                let (mut re, mut im) = (a * ph.cos(), a * ph.sin());
+                // stop once the envelope is below −100 dB (ln 1e5 ≈ 11.5 time constants)
+                let n_k = ((tau * 11.5).ceil() as usize).min(ring);
+                for v in ev[..n_k].iter_mut() {
+                    *v += im;
+                    (re, im) = (re * c - im * sn, re * sn + im * c);
                 }
                 k += 1;
             }
@@ -218,6 +229,8 @@ fn chords(rng: &mut Rng) -> Vec<f64> {
 }
 
 /// Six 0.18 s steps of white noise low-passed at 2 kHz (four cascaded one-poles) at RMS −46 … −10 dBFS (1.08 s, padded to 1.1 s).
+/// The step levels are exact before the segment is scaled to the peak bound; afterwards they are
+/// relative (all steps shifted by the same factor).
 fn noise_staircase(rng: &mut Rng) -> Vec<f64> {
     const RMS_DB: [f64; 6] = [-46.0, -36.0, -28.0, -22.0, -16.0, -10.0];
     let step = secs(0.18);

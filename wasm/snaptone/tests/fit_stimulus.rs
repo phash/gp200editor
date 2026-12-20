@@ -111,3 +111,20 @@ fn stimulus_is_not_the_test_di() {
         assert!(c.abs() < 0.05, "lag {lag}: {c}");
     }
 }
+
+#[test]
+fn sweeps_reach_19_khz() {
+    // The sweeps are synchronized (L = 0.15 s) and last L·ln(19000/20) s each; the section of
+    // 3.3 s starts at 0.1 s and the silences after each sweep share the remainder equally.
+    // Zero crossings in the last 14..2 ms of the third sweep give its frequency there.
+    let sr = 48_000usize;
+    let x = stimulus(48_000).unwrap();
+    let n = (0.15 * (19_000.0f64 / 20.0).ln() * sr as f64).round() as usize;
+    let gap = (3.3 * sr as f64).round() as usize / 3 - n;
+    let end = (0.1 * sr as f64) as usize + 3 * n + 2 * gap;
+    let win = &x[end - 14 * sr / 1000..end - 2 * sr / 1000];
+    assert!(win.iter().any(|v| v.abs() > 1e-6), "no signal at sweep end");
+    let crossings = win.windows(2).filter(|p| p[0] * p[1] < 0.0).count();
+    let hz = crossings as f64 / 2.0 / (win.len() as f64 / sr as f64);
+    assert!((16_500.0..19_500.0).contains(&hz), "end frequency {hz}");
+}
