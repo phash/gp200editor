@@ -63,6 +63,8 @@ run_rust() {
     return 0
   fi
   (cd wasm/snaptone && cargo test --release)
+  # Browser wrapper (native tests of the plain-Rust layer; the wasm32 build runs via scripts/build-wasm.sh)
+  (cd wasm/snaptone-web && cargo test --release)
   # Second pass with the CLI feature: snaptone-fit / snaptone-bench, the CLI tests and the
   # public ESR regression gate (fit_regression), which needs the nam-render reference renderer.
   local nam_render=""

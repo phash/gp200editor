@@ -7,4 +7,5 @@ test-results
 planung
 .git
 wasm/snaptone/target
+wasm/snaptone-web/target
 wasm/nam/build

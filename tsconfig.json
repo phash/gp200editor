@@ -38,6 +38,7 @@
   "exclude": [
     "node_modules",
     "wasm/nam/build",
-    "wasm/snaptone/target"
+    "wasm/snaptone/target",
+    "wasm/snaptone-web/target"
   ]
 }

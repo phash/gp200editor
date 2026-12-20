@@ -63,4 +63,5 @@ planung/
 playwright-report/
 
 wasm/snaptone/target/
+wasm/snaptone-web/target/
 wasm/nam/build/
