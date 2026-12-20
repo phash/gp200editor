@@ -44,7 +44,9 @@ const nextConfig = {
             // silent regression where the Matomo tracker blocked the first
             // interactive render. 'unsafe-inline' is already required for
             // Next.js hydration so the marginal security cost is small.
-            "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://musikersuche.org https://challenges.cloudflare.com",
+            // 'wasm-unsafe-eval' lets the /nam worker compile its wasm modules
+            // explicitly, so wasm keeps working if 'unsafe-eval' is ever dropped.
+            "script-src 'self' 'unsafe-inline' 'unsafe-eval' 'wasm-unsafe-eval' https://musikersuche.org https://challenges.cloudflare.com",
             "style-src 'self' 'unsafe-inline'",
             "img-src 'self' data: blob:",
             "font-src 'self'",

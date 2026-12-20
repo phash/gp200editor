@@ -125,6 +125,12 @@ describe('sitemap', () => {
     expect(ampEntries).toHaveLength(0);
   });
 
+  it('leaves out the unlisted /nam beta page in every locale', async () => {
+    (prisma.preset.findMany as ReturnType<typeof vi.fn>).mockResolvedValueOnce([]);
+    const urls = (await sitemap()).map((e) => e.url);
+    expect(urls.filter((u) => /\/nam$/.test(u))).toEqual([]);
+  });
+
   it('survives when prisma throws (DB unavailable at build time)', async () => {
     (prisma.preset.findMany as ReturnType<typeof vi.fn>).mockRejectedValueOnce(new Error('no db'));
     const entries = await sitemap();

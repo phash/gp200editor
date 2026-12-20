@@ -1,0 +1,119 @@
+import { describe, it, expect } from 'vitest';
+import fs from 'node:fs';
+import path from 'node:path';
+
+// The /nam beta page warns users before they write to their device. Parity
+// alone would accept seven copies of the English warning; this checks that
+// every locale has a complete, non-empty, actually translated namConvert block.
+
+const LOCALES = ['de', 'en', 'es', 'fr', 'it', 'pt', 'pt-BR'] as const;
+
+const REQUIRED_KEYS = [
+  'metaTitle',
+  'metaDescription',
+  'title',
+  'intro',
+  'betaTitle',
+  'betaUnofficial',
+  'betaPowerCycle',
+  'betaBackup',
+  'betaBrowser',
+  'privacyNote',
+  'dropTitle',
+  'dropHint',
+  'dropButton',
+  'modelLabel',
+  'rateKhz',
+  'progressLabel',
+  'cancel',
+  'phase.load',
+  'phase.inference',
+  'phase.fit',
+  'resultTitle',
+  'esrLabel',
+  'esrHint',
+  'nameLabel',
+  'nameHint',
+  'slotLabel',
+  'slot1',
+  'slot2',
+  'upload',
+  'uploading',
+  'abortUpload',
+  'uploadSent',
+  'uploadSentHint',
+  'uploadNeedsDevice',
+  'download',
+  'firmwareHint',
+  'powerCycleHint',
+  'errors.invalid_file',
+  'errors.unsupported_rate',
+  'errors.model_error',
+  'errors.silent',
+  'errors.fit_failed',
+  'errors.internal',
+  'uploadErrors.not_connected',
+  'uploadErrors.disconnected',
+  'uploadErrors.timeout',
+  'uploadErrors.aborted',
+  'uploadErrors.send_failed',
+  'replyLogTitle',
+  'replyLogHint',
+  'replyLogEmpty',
+  'replyLogCopy',
+  'replyLogCopied',
+  'feedbackTitle',
+  'feedbackBody',
+  'feedbackLink',
+  'feedbackLoginHint',
+  'licensesTitle',
+  'licensesIntro',
+  'licensesSource',
+  'licensesNotice',
+] as const;
+
+// Pure ICU format strings: identical in every language by design.
+const FORMAT_ONLY = new Set<string>(['rateKhz']);
+
+function load(locale: string): Record<string, unknown> {
+  return JSON.parse(fs.readFileSync(path.join(process.cwd(), 'messages', `${locale}.json`), 'utf-8'));
+}
+
+function get(block: unknown, dotted: string): unknown {
+  return dotted.split('.').reduce<unknown>(
+    (cur, part) => (cur && typeof cur === 'object' ? (cur as Record<string, unknown>)[part] : undefined),
+    block,
+  );
+}
+
+describe('namConvert messages', () => {
+  const en = load('en').namConvert;
+
+  for (const locale of LOCALES) {
+    it(`${locale} has every namConvert key with non-empty text`, () => {
+      const block = load(locale).namConvert;
+      expect(block, `${locale}.namConvert`).toBeDefined();
+      for (const key of REQUIRED_KEYS) {
+        const value = get(block, key);
+        expect(typeof value, `${locale}.namConvert.${key}`).toBe('string');
+        expect((value as string).trim().length, `${locale}.namConvert.${key}`).toBeGreaterThan(0);
+      }
+    });
+
+    if (locale !== 'en') {
+      it(`${locale} translates every namConvert text instead of copying English`, () => {
+        const block = load(locale).namConvert;
+        for (const key of REQUIRED_KEYS) {
+          if (FORMAT_ONLY.has(key)) continue;
+          expect(get(block, key), `${locale}.namConvert.${key}`).not.toBe(get(en, key));
+        }
+      });
+    }
+  }
+
+  it('never claims the upload was saved — the device sends no ack', () => {
+    const de = load('de').namConvert;
+    expect(get(de, 'uploadSent')).toMatch(/gesendet/i);
+    expect(JSON.stringify(de)).not.toMatch(/gespeichert/i);
+  });
+});

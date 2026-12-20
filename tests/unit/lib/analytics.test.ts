@@ -16,6 +16,11 @@ describe('trackEvent', () => {
     expect(window._paq).toEqual([['trackEvent', 'Editor', 'Download']]);
   });
 
+  it('accepts the SnapTone category for the /nam converter', () => {
+    trackEvent('SnapTone', 'Convert', 'WaveNet');
+    expect(window._paq).toEqual([['trackEvent', 'SnapTone', 'Convert', 'WaveNet']]);
+  });
+
   it('appends to an existing queue', () => {
     window._paq = [['disableCookies']];
     trackEvent('Account', 'Register');

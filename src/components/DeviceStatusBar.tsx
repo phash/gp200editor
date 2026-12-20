@@ -10,8 +10,10 @@ interface DeviceStatusBarProps {
   midiDevice: UseMidiDeviceReturn;
   currentPresetName: string | null;
   hasPreset: boolean;
-  onPullRequest: () => void;
-  onPushRequest: () => void;
+  /** Omit on pages without a preset (e.g. /nam): hides the Pull button. */
+  onPullRequest?: () => void;
+  /** Omit on pages without a preset (e.g. /nam): hides the Push button. */
+  onPushRequest?: () => void;
   onSaveToActiveSlot?: () => Promise<void>;
   onPresetNameChange?: (name: string) => void;
   /** Live-push progress while a freshly loaded preset is sent to the device. */
@@ -224,6 +226,7 @@ export function DeviceStatusBar({
                 {t('cancelSlotWrite')}
               </button>
             )}
+            {onPullRequest && (
             <button
               onClick={onPullRequest}
               disabled={slotWriteBusy}
@@ -232,6 +235,7 @@ export function DeviceStatusBar({
             >
               {t('pull')}
             </button>
+            )}
             {onSaveToActiveSlot && currentSlot !== null && hasPreset && (
               <button
                 onClick={() => setSaveConfirm(true)}
@@ -242,6 +246,7 @@ export function DeviceStatusBar({
                 {t('saveToActiveSlot', { slot: slotLabel })}
               </button>
             )}
+            {onPushRequest && (
             <button
               onClick={onPushRequest}
               disabled={!hasPreset || slotWriteBusy}
@@ -250,6 +255,7 @@ export function DeviceStatusBar({
             >
               {t('push')}
             </button>
+            )}
             <button
               onClick={disconnect}
               className="font-mono-display text-xs px-2 py-1 rounded"

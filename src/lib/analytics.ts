@@ -31,7 +31,8 @@ export type AnalyticsCategory =
   | 'Account'
   | 'Feedback'
   | 'Announcement'
-  | 'Support';
+  | 'Support'
+  | 'SnapTone';
 
 export function trackEvent(category: AnalyticsCategory, action: string, name?: string): void {
   push(name === undefined ? ['trackEvent', category, action] : ['trackEvent', category, action, name]);

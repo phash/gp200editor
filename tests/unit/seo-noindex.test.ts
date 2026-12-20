@@ -1,9 +1,17 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
+// /nam's metadata reads its title from next-intl; the page body (worker, wasm,
+// MIDI) is irrelevant here.
+vi.mock('next-intl/server', () => ({
+  getTranslations: vi.fn(async () => (key: string) => key),
+}));
+vi.mock('@/components/nam/NamConverter', () => ({ NamConverter: () => null }));
+
 import { generateMetadata as changelogMetadata } from '@/app/[locale]/changelog/page';
 import { generateMetadata as legalMetadata } from '@/app/[locale]/legal/page';
+import { generateMetadata as namMetadata } from '@/app/[locale]/nam/page';
 
 // Pages that exist for humans but must never compete for search impressions.
 // Both were measured in Google Search Console over 2026-04-30..2026-07-29:
@@ -20,6 +28,12 @@ describe('noindex pages', () => {
   it('marks /legal noindex while keeping its links crawlable', async () => {
     const meta = await legalMetadata({ params: Promise.resolve({ locale: 'en' }) });
     expect(meta.robots).toEqual({ index: false, follow: true });
+  });
+
+  it('keeps the unlisted /nam beta page out of the index and its links unfollowed', async () => {
+    // Beta tool, reachable only by direct link (Manuel 2026-12-20): no SEO goal yet.
+    const meta = await namMetadata({ params: Promise.resolve({ locale: 'de' as const }) });
+    expect(meta.robots).toEqual({ index: false, follow: false });
   });
 
   it('keeps the canonical + hreflang block on noindex pages', async () => {
