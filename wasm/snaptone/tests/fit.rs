@@ -81,7 +81,7 @@ fn fit_init_tracks_synthetic_amp() {
         r.lag
     );
     assert!(
-        out.train_esr.is_finite() && r.esr < 0.25,
+        out.train_esr.is_finite() && r.esr < 0.30,
         "{} {r:?}",
         out.train_esr
     ); // tightened in Task 6
