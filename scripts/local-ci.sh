@@ -7,8 +7,10 @@
 #   2. typecheck  — `tsc --noEmit`
 #   3. test       — Vitest unit tests
 #   4. build      — `next build` (catches SSR/bundler errors)
-#   5. rust       — `cargo test --release` in wasm/snaptone; skipped with a
-#                   notice when cargo is not installed (e.g. prod Docker)
+#   5. rust       — `cargo test --release` in wasm/snaptone, then a second pass
+#                   with `--features bench-cli` (builds nam-render when cmake is
+#                   available, else fit_regression is skipped with a notice);
+#                   whole stage skipped when cargo is not installed (prod Docker)
 #
 # Usage:
 #   bash scripts/local-ci.sh            # all stages
@@ -61,6 +63,25 @@ run_rust() {
     return 0
   fi
   (cd wasm/snaptone && cargo test --release)
+  # Second pass with the CLI feature: snaptone-fit / snaptone-bench, the CLI tests and the
+  # public ESR regression gate (fit_regression), which needs the nam-render reference renderer.
+  local nam_render=""
+  if command -v cmake >/dev/null 2>&1 \
+    && { command -v c++ >/dev/null 2>&1 || command -v g++ >/dev/null 2>&1 || command -v clang++ >/dev/null 2>&1; } \
+    && [ -d wasm/nam/NeuralAmpModelerCore/NAM ]; then
+    log_stage "nam-render (wasm/nam, cmake Release)"
+    cmake -S wasm/nam -B wasm/nam/build -DCMAKE_BUILD_TYPE=Release >/dev/null
+    cmake --build wasm/nam/build --target nam-render -j "$(nproc 2>/dev/null || echo 2)" >/dev/null
+    nam_render="$PWD/wasm/nam/build/nam-render"
+  else
+    log_warn "cmake, a C++ compiler or the NeuralAmpModelerCore submodule missing — fit_regression will be SKIPPED (no NAM_RENDER)"
+  fi
+  log_stage "Rust tests with CLI feature (cargo test --release --features bench-cli)"
+  if [ -n "$nam_render" ]; then
+    (cd wasm/snaptone && NAM_RENDER="$nam_render" cargo test --release --features bench-cli)
+  else
+    (cd wasm/snaptone && env -u NAM_RENDER cargo test --release --features bench-cli)
+  fi
   log_ok "Rust"
 }
 

@@ -27,6 +27,10 @@ Stand 2026-10-22: 846 Tests in 78 Dateien (inkl. Unterordner `api/`, `components
 - `validators.admin.test.ts` – Admin-Schemas (Patch/Warn/Query)
 - `errorLog.test.ts` – Error-Logging (Prisma-Mock)
 
+## Rust (`wasm/snaptone`)
+
+`bash scripts/local-ci.sh rust` (Teil von `npm run ci`) führt zwei Läufe aus: `cargo test --release` und `cargo test --release --features bench-cli` (CLI-Binaries, `fit_cli`, ESR-Regressionstor `fit_regression`). Sind `cmake`, ein C++-Compiler und das Submodul `wasm/nam/NeuralAmpModelerCore` vorhanden, baut die Stufe `wasm/nam/build/nam-render` (Release) und setzt `NAM_RENDER`; sonst erscheint eine Warnzeile und `fit_regression` wird übersprungen. Läufe > 30 s gehören auf testbox (`tb-run`).
+
 ## E2E-Tests (`tests/e2e/`)
 
 - `editor.spec.ts` – Datei-Upload, Preset-Anzeige, Effekt-Toggle

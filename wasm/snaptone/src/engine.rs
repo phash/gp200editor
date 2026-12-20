@@ -230,7 +230,7 @@ impl Default for Controls {
 
 /// Direct form II, plus-sign denominator convention, f64 state starting at 0.
 #[derive(Clone)]
-struct Biquad {
+pub(crate) struct Biquad {
     b: [f64; 3],
     a: [f64; 2],
     w1: f64,
@@ -238,7 +238,7 @@ struct Biquad {
 }
 
 impl Biquad {
-    fn new(b0: f64, b1: f64, b2: f64, a1: f64, a2: f64) -> Biquad {
+    pub(crate) fn new(b0: f64, b1: f64, b2: f64, a1: f64, a2: f64) -> Biquad {
         Biquad {
             b: [b0, b1, b2],
             a: [a1, a2],
@@ -246,7 +246,7 @@ impl Biquad {
             w2: 0.0,
         }
     }
-    fn process(&mut self, x: f64) -> f64 {
+    pub(crate) fn process(&mut self, x: f64) -> f64 {
         let w = x - self.a[0] * self.w1 - self.a[1] * self.w2;
         let y = self.b[0] * w + self.b[1] * self.w1 + self.b[2] * self.w2;
         self.w2 = self.w1;
@@ -373,6 +373,9 @@ impl Down2 {
     }
 }
 
+/// Halfband designs `(order, transition bandwidth)` of the oversampler stages ↑2, ↑2, ↓2, ↓2.
+pub(crate) const OS_DESIGN: [(usize, f64); 4] = [(7, 0.05), (5, 0.10), (4, 0.12), (6, 0.06)];
+
 /// 4× oversampling around a static nonlinearity (§4.6): ↑2 (7, 0.05) → ↑2 (5, 0.10) → f →
 /// ↓2 (4, 0.12) → ↓2 (6, 0.06). All states start at 0.
 #[derive(Clone)]
@@ -391,11 +394,12 @@ impl Default for Oversampler4x {
 
 impl Oversampler4x {
     pub fn new() -> Oversampler4x {
+        let [u1, u2, d1, d2] = OS_DESIGN;
         Oversampler4x {
-            up1: Up2::new(7, 0.05),
-            up2: Up2::new(5, 0.10),
-            down1: Down2::new(4, 0.12),
-            down2: Down2::new(6, 0.06),
+            up1: Up2::new(u1.0, u1.1),
+            up2: Up2::new(u2.0, u2.1),
+            down1: Down2::new(d1.0, d1.1),
+            down2: Down2::new(d2.0, d2.1),
         }
     }
 
@@ -413,16 +417,16 @@ impl Oversampler4x {
 // ---------- nonlinearity (§4.5) ----------
 
 #[derive(Clone, Copy)]
-struct Curve {
-    kp: f64,
-    kn: f64,
-    rp: f64,
-    rn: f64,
+pub(crate) struct Curve {
+    pub(crate) kp: f64,
+    pub(crate) kn: f64,
+    pub(crate) rp: f64,
+    pub(crate) rn: f64,
 }
 
 impl Curve {
     /// f(x) = K₊(1 − e^(−r₊x)) for x > 0, −K₋(1 − e^(r₋x)) for x ≤ 0; via expm1 for f64 accuracy.
-    fn apply(&self, x: f64) -> f64 {
+    pub(crate) fn apply(&self, x: f64) -> f64 {
         if x > 0.0 {
             -self.kp * (-self.rp * x).exp_m1()
         } else {

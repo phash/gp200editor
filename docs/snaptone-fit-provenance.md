@@ -104,9 +104,83 @@ Diese Literatur kann begrenzen, was ein Patent auf Sweep-/WH-Identifikation bean
 
 ## Clean-room record
 
-(Wird in Teil 2 fortgeschrieben.)
+(Teil 2: siehe Eintrag „Teil 2 (NAM → SnapTone-Fit)“ unten.)
 
 - **Interop-Spec `docs/snaptone-vtsi.md`:** geschrieben ausschließlich aus Firmware-Dekompilat und VTSI-Dateien (Task 4); Lesbarkeitsprüfung durch einen Agenten, der nur die Spec gelesen hat.
 - **Engine-Simulator `wasm/snaptone/src/engine.rs`:** geschrieben ausschließlich aus `docs/snaptone-vtsi.md` (Task 6).
 - **Bench/Baseline (Task 7):** Der Autor kannte die private Editor-Fit-Reimplementierung (fitpy) und das Orakel; öffentlich ausgegeben wird nur der generische ESR-Bench (`bench.rs`, `snaptone-bench`). Dieser Autor darf nicht zum Teil-2-Fit beitragen.
 - **Teil-2-Fit-Autoren:** dürfen lesen: `docs/snaptone-vtsi.md`, öffentlichen Code in `wasm/snaptone`, NAM-Testmodelle, öffentliche Literatur. Nie: `~/claude/gp200-re/fitpy`, `notes/fit`, `notes/engine`, Firmware-/Editor-Material, `samples/nam/oracle`.
+
+### Teil 2 (NAM → SnapTone-Fit), Stand 2026-12-21
+
+**Autoren:** die Subagenten der Tasks 1–9 des Teil-2-Plans (Task 1 Modell-Front, 2 Parametrisierung/Minimalphasen-IR, 3 Lineare Algebra/FIR-Least-Squares, 4 Stimulus, 5 Pipeline mit Startwerten, 6 Levenberg-Marquardt, 7 CLI, 8 Regressionstest, 9 diese Dokumentation). Dazu die Abnahmerunden von Task 10: Der Task-6-Autor hat auf Runde 1 und 2 der privaten Abnahme sowie auf die abschließende Gesamtprüfung reagiert (Commits `7eba19a`, `41f0377` und die abschließende Korrekturwelle). Es gibt keinen Autor aus Teil 1 (Bench/Baseline) unter ihnen.
+
+**Tatsächlich geöffnete Quellen (Vereinigung der Task-Berichte):**
+- Spec `docs/superpowers/specs/2026-12-20-nam-to-snaptone-design.md`, `docs/snaptone-vtsi.md` (Task 2 nur per grep der NL-Felder), `docs/snaptone-fit-provenance.md`, der Teil-2-Plan (Task-Briefs und `constraints.md`), `CLAUDE.md`, `scripts/local-ci.sh` (grep).
+- Öffentlicher Code in `wasm/snaptone/` (`src/engine.rs`, `fft.rs`, `lib.rs`, `esr.rs`, `vtsi.rs`, `bench.rs`, `resample.rs`, `testsignal.rs`, `namrender.rs`, `bin/snaptone-bench.rs`, die eigenen `src/fit/*` und `tests/*`, `Cargo.toml`) und `wasm/nam/` (nur die MIT-Testmodelle in `wasm/nam/testdata`, als JSON-Header gelesen bzw. an `nam-render` übergeben).
+- Literatur (alle aus allgemeinem Wissen zitiert, nicht online geöffnet):
+  - Novák, Simon, Kadlec, Lotton: *Nonlinear System Identification Using Exponential Swept-Sine Signal*, IEEE Trans. Instrum. Meas. 59(8), 2010, S. 2220–2229, DOI 10.1109/TIM.2009.2031836.
+  - Farina: *Simultaneous measurement of impulse response and distortion with a swept-sine technique*, AES 108th Convention, 2000, Preprint 5093.
+  - Oppenheim, Schafer: *Discrete-Time Signal Processing*, 3. Aufl., Prentice Hall 2010 (Abschn. 13.5 Cepstrum; Kap. 9 FFT; Kap. 7 Fensterentwurf).
+  - Golub, Van Loan: *Matrix Computations*, 4. Aufl., JHU Press 2013, 4.2 und 4.7.3.
+  - Makhoul: *Linear prediction: a tutorial review*, Proc. IEEE 63(4), 1975.
+  - Bristow-Johnson: *Cookbook formulae for audio EQ biquad filter coefficients* (RBJ-Formeln, nur im Test-Hilfscode `synthetic_amp`).
+  - Levenberg: *A method for the solution of certain non-linear problems in least squares*, Quart. Appl. Math. 2, 164–168, 1944.
+  - Marquardt: *An algorithm for least-squares estimation of nonlinear parameters*, J. SIAM 11(2), 431–441, 1963.
+  - Golub, Pereyra: *The differentiation of pseudo-inverses and nonlinear least squares problems whose variables separate*, SIAM J. Numer. Anal. 10(2), 413–432, 1973.
+  - Kaufman: *A variable projection method for solving separable nonlinear least squares problems*, BIT 15, 49–57, 1975.
+- Die Rust-Bibliothek `realfft` 3 (mit `rustfft` 6) wurde als Abhängigkeit eingebunden; ihre öffentliche API war aus allgemeinem Wissen bekannt, Quelltexte wurden nicht gelesen.
+
+**Zugriff:** Für die Fit-Autoren (Subagenten der Tasks 1–9) gilt: kein Zugriff auf `~/claude/gp200-re`, auf andere Pläne/Specs oder Git-Historie. Ausnahme: ein Lesezugriff auf den Planstand `c23041c` (Task 6, `fft.rs`); dieser enthielt nur Arbeit der Autoren dieses Plans (Tasks 1–5), keine ältere Historie und keine fremden Pläne. Kein Autor aus Teil 1 gehört zu den Teil-2-Subagenten (alle waren neu gestartet). Der Controller (Orchestrierung, Task 10) hatte Kenntnis des privaten Materials; er hat Fit-Inhalte nicht vorgegeben, sondern nur Prozess-, Laufzeit- und Testentscheidungen getroffen (unten aufgeführt); die private Abnahme gibt den Fit-Autoren nur anonyme Zahlen zurück. Das gilt auch für die Abnahmerunden von Task 10: Der Task-6-Autor erhielt in Runde 1 und 2 ausschließlich anonyme Tabellen (laufender Index, eigener Bench-ESR, Grenzwert, `fit_ms`), keine Modelle, Namen, Dateien oder Ausgaben, und hat nur mit öffentlichen Fällen gearbeitet. Für die abschließende Korrekturwelle erhielt er nur die Befundliste des öffentlichen Branch-Reviews (Code, Tests, Doku), ebenfalls ohne privates Material.
+
+**Abweichungen vom Plan und Entscheidungen des Controllers:**
+- R2: Der Geschwindigkeitsbericht `front_speed_report` bleibt ohne Assertion (im Plan als reine Messung vorgesehen).
+- R3: Minimalphasen-Energietest 16 → 32 Taps (≥ 90 %), da ±6-dB-Merkmale bei 300 Hz in 16 Taps nicht darstellbar.
+- R4: `fir_ls` mit iterativer Nachkorrektur (≤ 8 Durchläufe) gegenüber reiner Toeplitz-Lösung.
+- R5: Rauschtiefpass im Stimulus als vier kaskadierte Einpoler bei 2 kHz.
+- Task 4: Auch das 5-ms-Anschlagrauschen der Akkord-Ereignisse läuft durch vier kaskadierte Einpoler (bei 3 kHz) statt durch einen.
+- Task 4 Fix: Sweeps reichen bis 19 kHz; Stimulus-Synthese über rekursive Oszillatoren.
+- R6: Stimulus-Erzeugung bei 48 kHz in 309 ms akzeptiert (vorher 3621 ms; die Fit-Laufzeitgrenze schließt die Stimulus-Erzeugung nicht ein).
+- R7: Vorläufige Grenze des Tests nur mit Startwerten (`fit_init_tracks_synthetic_amp`) von 0,25 auf 0,30 gelockert; der Test entfiel mit Task 6, maßgeblich ist dessen ESR-Grenze.
+- Task 6: Chunking 24 × 2048 (+1024 Warm-up) statt 8 × 8192; zweiter Startwert (Hochpass am Eingang) im Startraster; IR-B-Sperrband über 18 kHz als Least-Squares-Strafterm; Kaufman-Variable-Projection pro Frequenz-Bin für die Gauss-Newton-Matrix; `realfft` als einzige neue Abhängigkeit (R10), MAX_ITERS 12.
+- R9 (Prüfung gegen Ausweichregeln): Die Projektion pro Frequenz-Bin ist eine Näherung der Gauss-Newton-Matrix (Faltung ist im Frequenzbereich diagonal), keine Analyse der Antwort, kein Breakup-Wert, keine pegel- oder bandweise Obertonsuche, keine Aufteilung in Vor- und Nachfilter → Regeln 1–2 nicht berührt. Das 18-kHz-Sperrband ist ein Least-Squares-Strafterm auf IR B, keine Tiefpassglättung des Betragsgangs einer IR mit Originalphase → Regel 3 nicht berührt.
+- R11/R11b: Der extrem asymmetrische synthetische Amp (Drive 30) liegt außerhalb der Modellklasse; eigener Test: Parameter endlich, VTSI-Rundreise, ESR unter der linearen Grundlinie (0,5 × Grundlinie ist nicht erreichbar) und ≤ 0,54.
+- R12: 96-kHz-Fall von `fit_rates_synthetic` mit eigener Grenze 0,075 (= Messwert 0,0599 × 1,25); 44,1 kHz behält 0,05 (inzwischen auf 0,035 verschärft).
+- R13: Determinismus gilt pro Build und CPU-Featurepfad (rustfft wählt SIMD zur Laufzeit).
+- R14: `fit_ms` misst nur `fit()`.
+- Private Abnahme Runde 1 (anonym: nur Index, eigener Bench-ESR, Grenzwert; 13/15 bestanden): Antwort ausschließlich mit öffentlichen Fällen (Commit `7eba19a`). Vier BQ_pre-Startwerte (Identität, Hochpass 150/400/900 Hz, Q ≈ 0,7) statt zwei; Startraster pro Startwert über jeden zweiten Drive-Wert (Faktor 4), die zwei besten Startwerte zusätzlich mit den Nachbar-Drives (Faktor 2); „Rennen“: beide Finalisten je 4 LM-Iterationen, danach setzt einer fort (insgesamt 12). Der beste Startwert des Grobrasters behält die Führung, außer der andere liegt nach dem Rennen um mehr als 20 % (`RACE_MARGIN`) tiefer. Die 20 % wurden an öffentlichen Fällen eingestellt (u. a. hält das MIT-Modell `wavenet` damit seine Grenze, es ist dadurch kein unabhängiger Beleg mehr) und nur gegen die anonymen Abnahmezahlen geprüft. Neue öffentliche Härtefälle: Vor-Emphase-Amp, zweistufige Verzerrung mit Koppelhochpass, Modell-Latenz. Auswahl nur über den breitbandigen Abschnitts-ESR → Regeln 1–3 nicht berührt.
+- Private Abnahme Runde 2 (anonym, 14/15), R15: Laufzeitwerte > 3 s unter Last auf geteilter Maschine gelten nicht als Laufzeitfehler; maßgeblich bleibt der öffentliche Laufzeittest auf ruhender Maschine.
+- R16: Task 10 bei 14 von 15 bestandenen Modellen abgenommen; der eine Fehlschlag bleibt als bekannte Grenze dokumentiert (siehe „Ergebnis der privaten Abnahme“).
+- Abschließende Korrekturwelle: Die Stille-Prüfung nutzt den RMS ohne den statischen Offset des Modells (mittlere Ausgabe in der Anfangsstille des Stimulus, 20–90 ms); eine reine Konstante gilt damit als stumm. Das Fit-Ziel behält den Offset vorerst: Das Abziehen (zuerst des Gesamtmittelwerts, dann des Offsets aus der Anfangsstille) lässt die synthetischen Fälle unverändert, bricht aber die öffentliche Grenze des MIT-Modells `lstm` (0,1216 → 0,1778 bei Grenze 0,15), weil dessen Referenzausgabe auf `test_di` zu rund 17 % der Energie aus Gleichanteil besteht und der Bench-ESR diesen mitzählt. Controller-Entscheidung R17: Das Fit-Ziel behält den Offset; der Fit bildet den Gleichanteil des Modells über die Kurvenasymmetrie nach, so wie der Bench ihn misst.
+
+**Öffentliche MIT-Regressionstabelle** (`wasm/snaptone/tests/fit_regression.rs`, Modelle aus `wasm/nam/testdata`; Bench-ESR auf `test_di`, die nie Teil des Stimulus ist). Stand nach der abschließenden Korrekturwelle (gemessen auf testbox, Werte identisch mit `7eba19a`/`41f0377`); die Grenzen stammen aus Task 8 (Messwert × 1,2, auf 2 Stellen aufgerundet) und wurden in Runde 1 nur verschärft, nie gelockert. „Gain“ ist die von `compare` gesuchte Eingangsverstärkung:
+
+| Fall | Architektur | Bench-ESR | Gain (dB) | Train-ESR | fit_ms | Grenze |
+|---|---|---|---|---|---|---|
+| wavenet | WaveNet | 0,0346 | 0,29 | 0,0490 | 2393 | 0,040 |
+| lstm | LSTM | 0,1216 | −6,03 | 0,0223 | 2427 | 0,15 |
+| slimmable_container | SlimmableContainer | 0,0490 | −6,74 | 0,0500 | 2410 | 0,059 |
+| A2 | SlimmableContainer | 0,1231 | 3,52 | 0,1260 | 2334 | 0,15 |
+| wavenet@44100 | WaveNet | 0,0278 | −0,69 | 0,0478 | 2344 | 0,033 |
+| lstm@96000 | LSTM | 0,2106 | 10,52 | 0,0382 | 2664 | 0,24 |
+
+Historisch (Stand Task 8, vor Runde 1): wavenet 0,0332, lstm 0,1945, slimmable_container 0,0877, A2 0,1295, wavenet@44100 0,0274, lstm@96000 0,1939.
+
+(`fit_ms` zählt nur `fit()` (R14). Laufzeitgrenze für 48-kHz-Fälle: < 3000 ms.)
+
+**Ergebnis der privaten Abnahme** (Task 10, anonym ausgewertet; R16): 14 von 15 privaten Modellen bestehen ihre Grenze. Der eine Fehlschlag ist ein Overdrive-Pedal-Modell mit geringer Verzerrung, dessen Fit vom Trainingsstimulus schlecht auf das unabhängige Abnahmesignal verallgemeinert (Trainings-ESR deutlich unter dem Bench-ESR). Er ist als bekannte Grenze akzeptiert.
+
+## Fit-Verfahren (Teil 2)
+
+1. **Stimulus** (deterministisch, 8 s): drei exponentielle Sweeps (Novák-synchronisiert, 20 Hz bis 19 kHz, −30/−18/−6 dBFS), 17 gezupfte Akkord-Ereignisse mit wechselnden Pegeln (je 5 ms Anschlagrauschen, Tiefpass aus vier kaskadierten Einpolern bei 3 kHz), eine Rauschtreppe (sechs Pegelstufen, Tiefpass aus vier kaskadierten Einpolern bei 2 kHz). Das NAM-Modell rendert diesen Stimulus bei seiner Rate.
+2. **Resampling** von Stimulus und NAM-Ausgabe auf 44,1 kHz (Zielrate des Geräts); das Ziel wird um 8 Samples verzögert, damit die kausale Engine es treffen kann.
+3. **Vorbereitung:** 24 Abschnitte à 2048 Samples (je 1024 Warm-up) gleichmäßig über den Stimulus.
+4. **Startwerte:** vier Eingangs-Biquad-Startwerte (Identität, Hochpass 150/400/900 Hz) × Grobraster jedes zweiten symmetrischen Drive-Werts (0,01 … 256), flaches IR A, IR B (1024 Taps) jeweils als Least-Squares-FIR von der Front-Ausgabe zum Ziel auf jedem zweiten Abschnitt; pro Biquad-Startwert bleibt der beste Drive, die zwei besten Startwerte probieren zusätzlich die Nachbar-Drives.
+5. **Optimierung:** Levenberg-Marquardt über alle Blockparameter (Biquad vor/nach, Bandgewinne von IR A, Kennlinie) gegen den breitbandigen ESR über alle Abschnitte; IR B wird je Kandidat per Least Squares neu gelöst (Variable Projection). Die Gauss-Newton-Matrix nutzt Kaufmans projizierte Jacobi-Matrix: Der Anteil jeder Spalte, den IR B aufnehmen könnte, wird abgezogen, genähert pro Frequenz-Bin (Faltung ist im Frequenzbereich diagonal). Diese Bin-Rechnung ist reine lineare Algebra innerhalb des einen breitbandigen Least-Squares-Schritts. Beide Finalisten erhalten 4 Iterationen; der im Grobraster beste setzt fort, außer der andere liegt um mehr als 20 % tiefer; insgesamt 12 Iterationen für den Gewinner. Jacobi-Spalten der Kennlinie analytisch, die übrigen als Vorwärtsdifferenzen.
+6. **IR A** entsteht minimalphasig aus den 10 Bandgewinnen (Cepstrum), nie durch Glättung einer vorhandenen IR; **IR B** hat ein Least-Squares-Sperrband über 18 kHz.
+7. **Export:** Endlösung für IR B über den gesamten Stimulus, Parameter in VTSI schreiben, zurücklesen, Trainings-ESR der gelesenen Parameter melden.
+
+Einhaltung der Ausweichregeln:
+- **Regeln 1/2:** Kein Breakup-Wert, keine pegel- oder bandweise Obertoneinsatz-Suche, kein Profil, das als Produkt von Vor- und Nachfilter gedeutet und aufgeteilt wird. Der Pegel geht nur über den breitbandigen ESR ein: im Optimierer über 24 gleichmäßig über den Stimulus verteilte Abschnitte, bei der Endlösung für IR B über den gesamten Stimulus. Rechnungen pro Frequenz-Bin gibt es nur innerhalb des breitbandigen Least-Squares-Schritts (Kaufman-Projektion der Gauss-Newton-Matrix, Faltungen per FFT); sie werten keine Antwort aus, suchen keinen Obertoneinsatz pro Band oder Pegel und trennen nicht Vor- und Nachfilter (Regel 1 nicht berührt).
+- **Regel 3:** Keine Tiefpassglättung eines Betragsgangs mit Rückkombination der Originalphase; IR A wird aus Zielgewinnen neu aufgebaut, IR B per Least Squares mit Strafterm bestimmt.
+- **Regel 4:** angewendet: direkte Optimierung aller Blockparameter gegen die NAM-Ausgabe (ESR), Farina/Novák-Exponential-Sweeps im Stimulus, Mehrpegel-Signale als Trainingsdaten.

@@ -36,6 +36,8 @@
     ".next/types/**/*.ts"
   ],
   "exclude": [
-    "node_modules"
+    "node_modules",
+    "wasm/nam/build",
+    "wasm/snaptone/target"
   ]
 }
