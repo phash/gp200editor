@@ -7,12 +7,13 @@
 //! Stages:
 //! 1. **Preparation** — validate the NAM output, resample, place `N_CHUNKS` chunks of `CHUNK`
 //!    samples (each preceded by `WARMUP` samples of filter warm-up) evenly over the stimulus.
-//! 2. **Initialisation** — for every symmetric drive in `DRIVES`, the parameter vector
-//!    θ = `theta_init(drive)` (identity filters, flat IR A) is rendered through the engine chain
-//!    without IR B ([`model::front`]) on the chunks; IR B (1024 taps) is the least-squares FIR
-//!    from that front output to the target ([`firls::fir_ls`]). The drive with the smallest
-//!    chunk ESR wins.
-//! 3. **Refinement** — direct optimisation of θ against the same objective (added in a later step).
+//! 2. **Initialisation** — for every symmetric drive in `DRIVES` and every BQ_pre start in
+//!    `PRE_INITS`, the parameter vector θ = `theta_init(drive)` (flat IR A, BQ_pre from the list,
+//!    identity BQ_post) is rendered through the engine chain without IR B ([`model::front`]) on
+//!    every second chunk; IR B (1024 taps) is the least-squares FIR from that front output to the
+//!    target ([`firls::fir_ls`]). The start with the smallest chunk ESR wins.
+//! 3. **Refinement** — Levenberg–Marquardt on θ against the chunk ESR over all chunks, IR B
+//!    re-solved for every candidate (`lm`).
 //! 4. **Final** — the front output over the whole stimulus gives the final least-squares IR B;
 //!    the parameters are written to a VTSI, parsed back, and the training ESR of the parsed
 //!    parameters (what the device sees) is reported.
@@ -24,6 +25,7 @@
 
 pub mod firls;
 pub mod linalg;
+mod lm;
 pub mod minphase;
 pub mod model;
 pub mod param;
@@ -34,25 +36,41 @@ pub use stimulus::{stimulus, stimulus_len, STIM_SECONDS};
 
 use crate::engine::{render, EngineParams};
 use crate::esr::esr;
-use crate::fft::convolve;
+use crate::fft::FirConvolver;
 use crate::vtsi::Vtsi;
-use firls::{fir_ls, Segment};
+use firls::{fir_ls, fir_ls_from, Segment};
 use model::front;
 use param::{theta_init, to_params, N_THETA};
+use std::f64::consts::PI;
 use std::fmt;
 
 /// Delay of the fit target in samples at 44.1 kHz: lets the causal engine (≈4.4-sample
 /// oversampler delay) match it; harmless on the device and for `bench::compare` (aligns ±256).
 pub const FIT_DELAY: usize = 8;
 
-const N_CHUNKS: usize = 8;
-const CHUNK: usize = 8192;
-const WARMUP: usize = 2048;
+const N_CHUNKS: usize = 24;
+const CHUNK: usize = 2048;
+const WARMUP: usize = 1024;
 const RIDGE: f64 = 1e-6;
 const DRIVES: [f64; 11] = [
     1e-2, 0.5, 1.0, 2.0, 4.0, 8.0, 16.0, 32.0, 64.0, 128.0, 256.0,
 ];
 const IR_B_TAPS: usize = 1024;
+/// Stop band of IR B. The stimulus ends at 19 kHz and has little energy above 18 kHz (the sweeps
+/// pass it in milliseconds, the chords stop at 18 kHz), so the target says almost nothing there;
+/// an unpenalised least-squares IR B boosts that band by tens of dB (inverting the oversampler's
+/// band edge) and fails on signals that do reach it. Its energy above `OOB_HZ` is penalised with
+/// weight `OOB_WEIGHT` relative to the data (see `oob_segment`).
+const OOB_HZ: f64 = 18_000.0;
+const OOB_WEIGHT: f64 = 1e-2;
+const OOB_LEN: usize = 511;
+/// BQ_pre starts of the initialisation (θ[0..4]): identity (zero pair = pole pair) and a
+/// high-pass (zeros near DC, poles r ≈ 0.98 near 150 Hz). The optimiser travels slowly through
+/// the flat ends of the zero/pole maps, so a high-pass input filter is offered as a start.
+const PRE_INITS: [[f64; 4]; 2] = [[0.0; 4], [6.0, -6.0, 4.0, -5.0]];
+/// `fir_ls` passes for IR B on the chunks (initialisation and optimiser): Toeplitz solution plus
+/// one refinement pass; the final IR B over the whole stimulus is solved to convergence.
+const INNER_PASSES: usize = 2;
 
 /// Result of [`fit`].
 pub struct FitOutput {
@@ -68,30 +86,74 @@ pub struct FitOutput {
 ///
 /// `progress` receives non-decreasing values in [0, 1]; the last call is exactly 1.0.
 pub fn fit(nam_out: &[f32], sr: u32, progress: &mut dyn FnMut(f32)) -> Result<FitOutput, FitError> {
+    fit_with(nam_out, sr, &DRIVES, &PRE_INITS, true, progress)
+}
+
+/// Linear baseline (test hook): the pipeline with the single drive `DRIVES[0]`, identity BQ_pre
+/// and no refinement.
+#[doc(hidden)]
+pub fn fit_linear_only(nam_out: &[f32], sr: u32) -> Result<FitOutput, FitError> {
+    fit_with(
+        nam_out,
+        sr,
+        &DRIVES[..1],
+        &PRE_INITS[..1],
+        false,
+        &mut |_| {},
+    )
+}
+
+fn fit_with(
+    nam_out: &[f32],
+    sr: u32,
+    drives: &[f64],
+    pre_inits: &[[f64; 4]],
+    refine: bool,
+    progress: &mut dyn FnMut(f32),
+) -> Result<FitOutput, FitError> {
     progress(0.0);
     let pb = prep::prepare(nam_out, sr)?;
 
     let mut best: Option<(f64, [f64; N_THETA])> = None;
-    for (i, &drive) in DRIVES.iter().enumerate() {
-        let theta = theta_init(drive);
-        let e = chunk_esr(&pb, &theta)?;
-        if best.is_none_or(|(b, _)| e < b) {
-            best = Some((e, theta));
+    let init_chunks: Vec<(usize, usize)> = pb.chunks.iter().step_by(2).copied().collect();
+    for (i, &drive) in drives.iter().enumerate() {
+        for pre in pre_inits {
+            let mut theta = theta_init(drive);
+            theta[..4].copy_from_slice(pre);
+            // A start whose IR B cannot be solved is skipped.
+            if let Some((e, _)) = chunk_fit(&pb, &init_chunks, &theta, None) {
+                if best.is_none_or(|(b, _)| e < b) {
+                    best = Some((e, theta));
+                }
+            }
         }
-        progress(0.15 * (i + 1) as f32 / DRIVES.len() as f32);
+        progress(0.15 * (i + 1) as f32 / drives.len() as f32);
     }
-    let (_, theta) = best.ok_or(FitError::Internal("init: no finite chunk ESR"))?;
+    let (_, theta0) = best.ok_or(FitError::Internal("init: no finite chunk ESR"))?;
 
-    // Task 6: refine θ here
+    let theta = if refine {
+        lm::refine(&pb, theta0, progress)
+    } else {
+        theta0
+    };
     progress(0.9);
 
     let z = front(&to_params(&theta, &[]), &pb.x);
-    let seg = Segment {
-        z: &z,
-        y: &pb.y,
-        skip: WARMUP,
-    };
-    let h_b = fir_ls(&[seg], IR_B_TAPS, RIDGE)
+    let oob = oob_segment(z[WARMUP..].iter().map(|v| v * v).sum());
+    let zero = vec![0.0; oob.len()];
+    let segs = [
+        Segment {
+            z: &z,
+            y: &pb.y,
+            skip: WARMUP,
+        },
+        Segment {
+            z: &oob,
+            y: &zero,
+            skip: IR_B_TAPS - 1,
+        },
+    ];
+    let h_b = fir_ls(&segs, IR_B_TAPS, RIDGE)
         .ok_or(FitError::Internal("final: IR B least squares failed"))?;
     progress(0.95);
 
@@ -118,34 +180,73 @@ pub fn fit(nam_out: &[f32], sr: u32, progress: &mut dyn FnMut(f32)) -> Result<Fi
     })
 }
 
-/// ESR over the chunks after the least-squares IR B for `theta` (residual from `WARMUP` on).
-fn chunk_esr(pb: &prep::Problem, theta: &[f64; N_THETA]) -> Result<f64, FitError> {
+/// Chunk ESR of `theta` over `chunks`: front on the chunks, IR B by least squares
+/// ([`fir_ls_from`] with the stop-band segment, warm start `h0`, `INNER_PASSES` passes), residual
+/// counted from `WARMUP` on. `None` if IR B cannot be solved or the ESR is not finite.
+fn chunk_fit(
+    pb: &prep::Problem,
+    chunks: &[(usize, usize)],
+    theta: &[f64; N_THETA],
+    h0: Option<&[f64]>,
+) -> Option<(f64, Vec<f64>)> {
     let p = to_params(theta, &[]);
-    let zs: Vec<Vec<f64>> = pb
-        .chunks
+    let zs: Vec<Vec<f64>> = chunks
         .iter()
         .map(|&(a, b)| front(&p, &pb.x[a..b]))
         .collect();
-    let segs: Vec<Segment> = zs
+    let mut segs: Vec<Segment> = zs
         .iter()
-        .zip(&pb.chunks)
+        .zip(chunks)
         .map(|(z, &(a, b))| Segment {
             z,
             y: &pb.y[a..b],
             skip: WARMUP,
         })
         .collect();
-    let h = fir_ls(&segs, IR_B_TAPS, RIDGE)
-        .ok_or(FitError::Internal("init: IR B least squares failed"))?;
+    let n_data = segs.len();
+    let oob = oob_segment(zs.iter().flat_map(|z| &z[WARMUP..]).map(|v| v * v).sum());
+    let zero = vec![0.0; oob.len()];
+    segs.push(Segment {
+        z: &oob,
+        y: &zero,
+        skip: IR_B_TAPS - 1,
+    });
+    let h = fir_ls_from(&segs, IR_B_TAPS, RIDGE, h0, INNER_PASSES)?;
+    let conv = FirConvolver::new(&h);
     let (mut err, mut sig) = (0.0, 0.0);
-    for s in &segs {
-        let yh = convolve(s.z, &h);
+    for s in &segs[..n_data] {
+        let yh = conv.apply(s.z);
         for (&y, &yh) in s.y.iter().zip(&yh).skip(s.skip) {
             err += (y - yh).powi(2);
             sig += y * y;
         }
     }
-    Ok(if sig > 0.0 { err / sig } else { f64::INFINITY })
+    let e = err / sig;
+    e.is_finite().then_some((e, h))
+}
+
+/// Extra least-squares segment that penalises the energy of IR B above `OOB_HZ` (target 0):
+/// a windowed-sinc high-pass of `OOB_LEN` taps, scaled to `OOB_WEIGHT · energy` (energy of the
+/// counted front output), padded with `IR_B_TAPS − 1` zeros on both sides so that its residual
+/// is exactly the high-passed IR B.
+fn oob_segment(energy: f64) -> Vec<f64> {
+    let lag = IR_B_TAPS - 1;
+    let c = (OOB_LEN - 1) as f64 / 2.0;
+    let fc = OOB_HZ / 44_100.0;
+    let g = (OOB_WEIGHT * energy).sqrt();
+    let mut z = vec![0.0; OOB_LEN + 2 * lag];
+    for (n, v) in z[lag..lag + OOB_LEN].iter_mut().enumerate() {
+        let t = n as f64 - c;
+        let sinc = if t == 0.0 {
+            2.0 * fc
+        } else {
+            (2.0 * PI * fc * t).sin() / (PI * t)
+        };
+        let hann = 0.5 - 0.5 * (2.0 * PI * (n as f64 + 1.0) / (OOB_LEN as f64 + 1.0)).cos();
+        let delta = if t == 0.0 { 1.0 } else { 0.0 };
+        *v = g * (delta - sinc * hann);
+    }
+    z
 }
 
 /// Errors of the NAM → SnapTone fit.

@@ -1,15 +1,31 @@
 mod common;
 
 use snaptone::bench::{self, BenchResult};
-use snaptone::engine::EngineParams;
-use snaptone::fit::{fit, stimulus, stimulus_len, FitError, FitOutput};
+use snaptone::engine::{self, EngineParams};
+use snaptone::fit::param::{theta_init, to_params};
+use snaptone::fit::{fit, fit_linear_only, stimulus, stimulus_len, FitError, FitOutput};
 use snaptone::testsignal;
 use snaptone::vtsi::Vtsi;
+use std::sync::{RwLock, RwLockReadGuard};
+
+/// The runtime test takes this lock exclusively, every other test shares it: the timed fit
+/// never competes with other fits for the CPU, the rest still run in parallel.
+static TIMING: RwLock<()> = RwLock::new(());
+
+fn shared() -> RwLockReadGuard<'static, ()> {
+    TIMING.read().unwrap_or_else(|e| e.into_inner())
+}
 
 fn run(sr: u32, sys: impl Fn(&[f32], u32) -> Vec<f32>) -> (FitOutput, BenchResult) {
     let out = fit(&sys(&stimulus(sr).unwrap(), sr), sr, &mut |_| {}).unwrap();
     let r = bench::compare(&sys(&testsignal::test_di(sr), sr), sr, &out.params);
     (out, r)
+}
+
+/// Bench result of the linear baseline (`fit_linear_only`) for the system `sys`.
+fn linear_baseline(sr: u32, sys: impl Fn(&[f32], u32) -> Vec<f32>) -> BenchResult {
+    let out = fit_linear_only(&sys(&stimulus(sr).unwrap(), sr), sr).unwrap();
+    bench::compare(&sys(&testsignal::test_di(sr), sr), sr, &out.params)
 }
 
 fn amp10(x: &[f32], sr: u32) -> Vec<f32> {
@@ -18,6 +34,7 @@ fn amp10(x: &[f32], sr: u32) -> Vec<f32> {
 
 #[test]
 fn fit_rejects_bad_nam_output() {
+    let _g = shared();
     let n = stimulus_len(48_000).unwrap();
     let ok = vec![0.1f32; n];
     assert!(matches!(
@@ -51,6 +68,7 @@ fn fit_rejects_bad_nam_output() {
 
 #[test]
 fn fit_output_is_a_valid_vtsi_roundtrip() {
+    let _g = shared();
     let (out, _) = run(48_000, amp10);
     let back = EngineParams::from_vtsi(&Vtsi::parse(out.vtsi.as_bytes()).unwrap()).unwrap();
     assert_eq!(back, out.params);
@@ -58,37 +76,8 @@ fn fit_output_is_a_valid_vtsi_roundtrip() {
 }
 
 #[test]
-fn fit_init_tracks_synthetic_amp() {
-    let t0 = std::time::Instant::now();
-    let out = fit(
-        &amp10(&stimulus(48_000).unwrap(), 48_000),
-        48_000,
-        &mut |_| {},
-    )
-    .unwrap();
-    let dt = t0.elapsed();
-    let r = bench::compare(
-        &amp10(&testsignal::test_di(48_000), 48_000),
-        48_000,
-        &out.params,
-    );
-    println!(
-        "fit@48k: {:.3} s, train ESR {:.4}, bench ESR {:.4} (gain {:.1} dB, lag {})",
-        dt.as_secs_f64(),
-        out.train_esr,
-        r.esr,
-        r.gain_db,
-        r.lag
-    );
-    assert!(
-        out.train_esr.is_finite() && r.esr < 0.30,
-        "{} {r:?}",
-        out.train_esr
-    ); // tightened in Task 6
-}
-
-#[test]
 fn fit_is_deterministic() {
+    let _g = shared();
     let y = amp10(&stimulus(48_000).unwrap(), 48_000);
     let a = fit(&y, 48_000, &mut |_| {}).unwrap();
     let b = fit(&y, 48_000, &mut |_| {}).unwrap();
@@ -97,6 +86,7 @@ fn fit_is_deterministic() {
 
 #[test]
 fn fit_progress_is_monotone() {
+    let _g = shared();
     let y = amp10(&stimulus(44_100).unwrap(), 44_100);
     let mut seen = Vec::new();
     fit(&y, 44_100, &mut |p| seen.push(p)).unwrap();
@@ -104,4 +94,167 @@ fn fit_progress_is_monotone() {
     assert!(seen.windows(2).all(|w| w[0] <= w[1]), "{seen:?}");
     assert!(seen.iter().all(|p| (0.0..=1.0).contains(p)), "{seen:?}");
     assert_eq!(*seen.last().unwrap(), 1.0);
+}
+
+/// Engine parameters from a non-trivial θ: bands ±6 dB, drive 8, asymmetry s = 0.3,
+/// resonant BQ_post (poles r ≈ 0.98 near 800 Hz), and a decaying 600-tap IR B.
+fn target_params() -> EngineParams {
+    let mut t = theta_init(8.0);
+    let bands = [3.0, -6.0, 6.0, -3.0, 4.0, -6.0, 6.0, -4.0, 2.0, -2.0];
+    t[4..14].copy_from_slice(&bands);
+    t[16] = 0.3;
+    t[17..21].copy_from_slice(&[2.2, -3.0, 3.9, -3.3]);
+    let h_b: Vec<f64> = (0..600)
+        .map(|k| 0.5 * (-(k as f64) / 90.0).exp() * (0.07 * k as f64).cos())
+        .collect();
+    to_params(&t, &h_b)
+}
+
+#[test]
+fn fit_self_consistency() {
+    let _g = shared();
+    let (_, r) = run(44_100, |x, _| engine::render(&target_params(), x, 1.0));
+    println!("self-consistency: {r:?}");
+    assert!(r.esr < 0.00067, "{r:?}"); // brief 0.01; measured 0.000536
+    assert!(
+        r.gain_db.abs() < 1.0,
+        "level convention input_gain = 1: {r:?}"
+    );
+}
+
+#[test]
+fn fit_tracks_synthetic_amp() {
+    let _g = shared();
+    for drive in [3.0, 10.0, 30.0] {
+        let (out, r) = run(48_000, |x, sr| common::synthetic_amp(x, sr, drive));
+        println!(
+            "synthetic_amp drive {drive}: train {:.4}, {r:?}",
+            out.train_esr
+        );
+        assert!(r.esr < 0.05, "drive {drive}: {r:?}");
+    }
+}
+
+#[test]
+fn fit_beats_linear_baseline() {
+    let _g = shared();
+    let (_, r) = run(48_000, amp10);
+    let base = linear_baseline(48_000, amp10);
+    println!(
+        "drive 10: fit {:.4}, linear baseline {:.4}",
+        r.esr, base.esr
+    );
+    // brief 0.5; measured fit/baseline = 0.0367 / 0.2638 = 0.139
+    assert!(r.esr <= 0.18 * base.esr, "fit {r:?} baseline {base:?}");
+}
+
+#[test]
+fn fit_clean_models() {
+    let _g = shared();
+    let identity = |x: &[f32], _: u32| x.iter().map(|v| 0.5 * v).collect::<Vec<f32>>();
+    let eq = |x: &[f32], sr: u32| common::rbj_peaking(x, sr, 2500.0, 6.0, 1.0);
+    for (name, (out, r)) in [
+        ("identity", run(48_000, identity)),
+        ("peaking EQ", run(48_000, eq)),
+    ] {
+        let p = &out.params;
+        println!("{name}: {r:?}, rates {} {}", p.nl_pos_rate, p.nl_neg_rate);
+        assert!(r.esr < 0.02, "{name}: {r:?}");
+        assert!(
+            p.nl_pos_rate <= 2.0 && p.nl_neg_rate <= 2.0,
+            "{name}: rates {} {}",
+            p.nl_pos_rate,
+            p.nl_neg_rate
+        );
+    }
+}
+
+/// Largest pole radius of `1 + a1·z⁻¹ + a2·z⁻²`.
+fn max_pole_radius(a1: f64, a2: f64) -> f64 {
+    let d = a1 * a1 - 4.0 * a2;
+    if d < 0.0 {
+        a2.sqrt()
+    } else {
+        ((-a1 + d.sqrt()) / 2.0)
+            .abs()
+            .max(((-a1 - d.sqrt()) / 2.0).abs())
+    }
+}
+
+#[test]
+fn fit_hard_clipper() {
+    let _g = shared();
+    let clip = |x: &[f32], _: u32| {
+        x.iter()
+            .map(|v| (40.0 * v).clamp(-0.3, 0.3))
+            .collect::<Vec<f32>>()
+    };
+    let (out, r) = run(48_000, clip);
+    let base = linear_baseline(48_000, clip);
+    let p = &out.params;
+    println!("hard clipper: fit {r:?}, linear baseline {base:?}");
+    let coefs = [
+        p.pre_b0, p.pre_b1, p.pre_b2, p.pre_a1, p.pre_a2, p.post_b0, p.post_b1, p.post_b2,
+        p.post_a1, p.post_a2,
+    ];
+    assert!(coefs.iter().all(|&c| (c as f32).is_finite()), "{coefs:?}");
+    assert!(p.ir_a.iter().chain(&p.ir_b).all(|v| v.is_finite()));
+    let nl = [p.nl_pos_limit, p.nl_neg_limit, p.nl_pos_rate, p.nl_neg_rate];
+    assert!(nl.iter().all(|v| v.is_finite() && *v > 0.0), "{nl:?}");
+    assert!(max_pole_radius(p.pre_a1, p.pre_a2) <= 0.9995);
+    assert!(max_pole_radius(p.post_a1, p.post_a2) <= 0.9995);
+    // brief 0.5; measured fit/baseline = 0.0257 / 0.3775 = 0.068
+    assert!(r.esr < 0.085 * base.esr, "fit {r:?} baseline {base:?}");
+}
+
+#[test]
+fn fit_latency_and_polarity() {
+    let _g = shared();
+    let (_, plain) = run(48_000, amp10);
+    let delayed = |x: &[f32], sr: u32| {
+        let y = amp10(x, sr);
+        let mut d = vec![0.0f32; 37];
+        d.extend_from_slice(&y[..y.len() - 37]);
+        d
+    };
+    let negated = |x: &[f32], sr: u32| amp10(x, sr).iter().map(|v| -v).collect::<Vec<f32>>();
+    let (_, rd) = run(48_000, delayed);
+    let (_, rn) = run(48_000, negated);
+    println!(
+        "plain {:.4}, delayed {:.4}, negated {:.4}",
+        plain.esr, rd.esr, rn.esr
+    );
+    for (name, r) in [("delayed", rd), ("negated", rn)] {
+        assert!(
+            r.esr <= 1.2 * plain.esr + 1e-3,
+            "{name}: {r:?} plain {plain:?}"
+        );
+    }
+}
+
+#[test]
+fn fit_rates_synthetic() {
+    let _g = shared();
+    for sr in [44_100, 96_000] {
+        let (out, r) = run(sr, amp10);
+        println!("synthetic_amp drive 10 @ {sr}: {r:?}");
+        assert!(r.esr < 0.05, "{sr}: {r:?}");
+        let back = EngineParams::from_vtsi(&Vtsi::parse(out.vtsi.as_bytes()).unwrap()).unwrap();
+        assert_eq!(back, out.params);
+    }
+}
+
+#[test]
+fn fit_runtime_48k() {
+    if cfg!(debug_assertions) {
+        eprintln!("fit_runtime_48k: skipped in debug");
+        return;
+    }
+    let y = amp10(&stimulus(48_000).unwrap(), 48_000);
+    let _g = TIMING.write().unwrap_or_else(|e| e.into_inner());
+    let t0 = std::time::Instant::now();
+    let out = fit(&y, 48_000, &mut |_| {}).unwrap();
+    let dt = t0.elapsed().as_secs_f64();
+    println!("fit@48k: {dt:.3} s (train ESR {:.4})", out.train_esr);
+    assert!(dt < 3.0, "fit took {dt:.3} s");
 }
