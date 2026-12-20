@@ -446,4 +446,28 @@ describe('useMidiDevice', () => {
     expect(result.current.presetNames[3]).not.toBe('Aborted');
     logSpy.mockRestore();
   });
+
+  describe('raw SysEx send and listener', () => {
+    it('sendRawSysEx throws Not connected before connect', () => {
+      const { result } = renderHook(() => useMidiDevice());
+      expect(() => result.current.sendRawSysEx(new Uint8Array([0xF0, 0xF7]))).toThrow('Not connected');
+    });
+
+    it('sendRawSysEx sends the bytes and addRawListener sees messages until unsubscribed', async () => {
+      const { result } = renderHook(() => useMidiDevice());
+      await act(async () => { await result.current.connect(); });
+      await waitFor(() => expect(result.current.status).toBe('connected'));
+      const seen: Uint8Array[] = [];
+      let unsub!: () => void;
+      act(() => { unsub = result.current.addRawListener((d) => seen.push(d)); });
+      const msg = new Uint8Array([0xF0, 1, 2, 0xF7]);
+      act(() => result.current.sendRawSysEx(msg));
+      expect(mockMidi.sentMessages.at(-1)).toEqual(msg);
+      act(() => mockMidi.emit(new Uint8Array([0xF0, 9, 0xF7])));
+      expect(seen).toHaveLength(1);
+      unsub();
+      act(() => mockMidi.emit(new Uint8Array([0xF0, 8, 0xF7])));
+      expect(seen).toHaveLength(1);
+    });
+  });
 });

@@ -69,6 +69,10 @@ export interface UseMidiDeviceReturn {
   sendPatchPan: (deviceValue: number) => void;
   sendPatchTempo: (bpm: number) => void;
   sendRawChunks: (chunks: Uint8Array[], delayMs: number, onProgress?: (i: number, total: number) => void) => Promise<void>;
+  /** Send one raw SysEx message; throws 'Not connected' synchronously without an output. */
+  sendRawSysEx: (msg: Uint8Array) => void;
+  /** Observe every incoming MIDI message (before normal handling); returns unsubscribe. */
+  addRawListener: (cb: (data: Uint8Array) => void) => () => void;
   sendExpParamSelect: (page: number, item: number, blockIndex: number, paramIdx: number) => void;
   sendExpMinMax: (page: number, item: number, min: number, max: number) => void;
   setOnDeviceChange: (cb: ((slot: number | null) => void) | null) => void;
@@ -190,8 +194,19 @@ export function useMidiDevice(): UseMidiDeviceReturn {
     suppressFxFor,
   } = send;
 
+  // Every temporary onmidimessage swap delegates to onMidiMessage, so notifying
+  // raw listeners here sees all incoming messages.
+  const rawListenersRef = useRef<Set<(data: Uint8Array) => void>>(new Set());
+  const addRawListener = useCallback((cb: (data: Uint8Array) => void) => {
+    rawListenersRef.current.add(cb);
+    return () => { rawListenersRef.current.delete(cb); };
+  }, []);
+
   const onMidiMessage = useCallback((event: { data: unknown }) => {
     const data = getBytes(event.data);
+    for (const l of Array.from(rawListenersRef.current)) {
+      try { l(data); } catch { /* listener errors must not break device handling */ }
+    }
     // sub=0x08 D→H: multipurpose — preset change echo vs FX state response
     // Distinguish by data[14]: 0x08 = preset change echo, other = FX state response
     if (isSysEx(data, 0x12, 0x08) && data.length >= 28) {
@@ -644,6 +659,8 @@ export function useMidiDevice(): UseMidiDeviceReturn {
     sendExpParamSelect: send.sendExpParamSelect,
     sendExpMinMax: send.sendExpMinMax,
     sendRawChunks: send.sendRawChunks,
+    sendRawSysEx: send.sendRawSysEx,
+    addRawListener,
     setOnDeviceChange: send.setOnDeviceChange,
     setOnDeviceToggle: send.setOnDeviceToggle,
     setOnDeviceEffectChange: send.setOnDeviceEffectChange,

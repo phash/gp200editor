@@ -48,6 +48,7 @@ export interface UseMidiSendReturn {
     delayMs: number,
     onProgress?: (i: number, total: number) => void,
   ) => Promise<void>;
+  sendRawSysEx: (msg: Uint8Array) => void;
   // Device-callback setters
   setOnDeviceChange: (cb: OnDeviceChange | null) => void;
   setOnDeviceToggle: (cb: OnDeviceToggle | null) => void;
@@ -266,6 +267,11 @@ export function useMidiSend(opts: UseMidiSendOpts): UseMidiSendReturn {
     [],
   );
 
+  const sendRawSysEx = useCallback((msg: Uint8Array): void => {
+    if (!outputRef.current) throw new Error('Not connected');
+    outputRef.current.send(msg);
+  }, [outputRef]);
+
   return {
     sendEffectChange,
     sendToggle,
@@ -282,6 +288,7 @@ export function useMidiSend(opts: UseMidiSendOpts): UseMidiSendReturn {
     sendExpParamSelect,
     sendExpMinMax,
     sendRawChunks,
+    sendRawSysEx,
     setOnDeviceChange: (cb) => {
       onDeviceChangeRef.current = cb;
     },
