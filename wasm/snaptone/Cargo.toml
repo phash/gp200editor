@@ -6,13 +6,15 @@ edition = "2021"
 [lib]
 path = "src/lib.rs"
 
-# The library stays dependency-free (it is built for wasm). tempfile is only for the snaptone-bench CLI
+# The library's only dependency is realfft (pure Rust, wasm-capable; real FFTs for the fit's runtime
+# budget, spec §8). tempfile is only for the snaptone-bench CLI
 # (and the tests, as a dev-dependency):
 # build it with `cargo build --release --features bench-cli --bin snaptone-bench`.
 [features]
 bench-cli = ["dep:tempfile"]
 
 [dependencies]
+realfft = "3"
 tempfile = { version = "3", optional = true }
 
 [dev-dependencies]

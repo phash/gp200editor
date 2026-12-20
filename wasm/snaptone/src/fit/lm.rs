@@ -31,10 +31,11 @@ use super::param::{to_params, N_THETA};
 use super::prep::Problem;
 use super::{chunk_fit, RIDGE, WARMUP};
 use crate::engine::{EngineParams, Oversampler4x};
-use crate::fft::{Fft, FirConvolver};
+use crate::fft::{FirConvolver, RealPlan};
+use realfft::num_complex::Complex;
 
 /// Iteration limit, forward-difference step in θ, initial damping.
-pub(crate) const MAX_ITERS: usize = 8;
+pub(crate) const MAX_ITERS: usize = 12;
 pub(crate) const FD_STEP: f64 = 1e-4;
 pub(crate) const LAMBDA0: f64 = 1e-2;
 /// Rejected candidates per iteration before giving up, damping factors on accept / reject.
@@ -175,13 +176,15 @@ fn normal_equations(
     let n = N_THETA;
     let len_max = prob.chunks.iter().map(|&(a, b)| b - a).max()?;
     let nf = (len_max + h_b.len()).next_power_of_two();
-    let fft = Fft::new(nf);
+    let plan = RealPlan::new(nf);
+    let mut buf = vec![0.0; nf];
+    let mut zs = vec![Complex::new(0.0, 0.0); nf / 2 + 1];
+    let mut js = zs.clone();
     let bins = nf / 2 + 1;
     // Per frequency bin, summed over chunks: S = Σ|Z|², A_i = Σ conj(Z)·J_i (J_i: spectrum of the
     // counted part of column i).
     let mut s_zz = vec![0.0; bins];
-    let mut a_re = vec![vec![0.0; bins]; n];
-    let mut a_im = vec![vec![0.0; bins]; n];
+    let mut a_zj = vec![vec![Complex::new(0.0, 0.0); bins]; n];
     let mut jtj = vec![0.0; n * n];
     let mut jte = vec![0.0; n];
     for &(a, b) in &prob.chunks {
@@ -225,20 +228,14 @@ fn normal_equations(
                 jtj[i * n + j] += dot(&cols[i][WARMUP..], &cols[j][WARMUP..]);
             }
         }
-        let (zr, zi, _, _) = pair_spectra(&fft, &tr.z, &[]);
-        for k in 0..bins {
-            s_zz[k] += zr[k] * zr[k] + zi[k] * zi[k];
+        plan.forward(&tr.z, &mut buf, &mut zs);
+        for (s, z) in s_zz.iter_mut().zip(&zs) {
+            *s += z.norm_sqr();
         }
-        for i in (0..n).step_by(2) {
-            let other: &[f64] = if i + 1 < n { &cols[i + 1] } else { &[] };
-            let (ar, ai, br, bi) = pair_spectra(&fft, &cols[i], other);
-            for (m, (cr, ci)) in [(i, (ar, ai)), (i + 1, (br, bi))] {
-                if m < n {
-                    for k in 0..bins {
-                        a_re[m][k] += zr[k] * cr[k] + zi[k] * ci[k];
-                        a_im[m][k] += zr[k] * ci[k] - zi[k] * cr[k];
-                    }
-                }
+        for (col, a) in cols.iter().zip(a_zj.iter_mut()) {
+            plan.forward(col, &mut buf, &mut js);
+            for ((a, z), j) in a.iter_mut().zip(&zs).zip(&js) {
+                *a += z.conj() * j;
             }
         }
     }
@@ -255,7 +252,7 @@ fn normal_equations(
         let w = if k == 0 || k == nf / 2 { 1.0 } else { 2.0 } / (nf as f64 * s);
         for i in 0..n {
             for j in 0..=i {
-                jtj[i * n + j] -= w * (a_re[i][k] * a_re[j][k] + a_im[i][k] * a_im[j][k]);
+                jtj[i * n + j] -= w * (a_zj[i][k].conj() * a_zj[j][k]).re;
             }
         }
     }
@@ -268,32 +265,6 @@ fn normal_equations(
         .chain(&jte)
         .all(|v| v.is_finite())
         .then_some((jtj, jte))
-}
-
-/// Spectra (bins 0..=N/2) of two real signals, zero-padded to the plan size, from one complex
-/// transform: `(re_a, im_a, re_b, im_b)`.
-fn pair_spectra(fft: &Fft, a: &[f64], b: &[f64]) -> (Vec<f64>, Vec<f64>, Vec<f64>, Vec<f64>) {
-    let nf = fft.len();
-    let mut xr = vec![0.0; nf];
-    let mut xi = vec![0.0; nf];
-    xr[..a.len()].copy_from_slice(a);
-    xi[..b.len()].copy_from_slice(b);
-    fft.run(&mut xr, &mut xi, false);
-    let bins = nf / 2 + 1;
-    let (mut ar, mut ai, mut br, mut bi) = (
-        vec![0.0; bins],
-        vec![0.0; bins],
-        vec![0.0; bins],
-        vec![0.0; bins],
-    );
-    for k in 0..bins {
-        let j = (nf - k) % nf;
-        ar[k] = 0.5 * (xr[k] + xr[j]);
-        ai[k] = 0.5 * (xi[k] - xi[j]);
-        br[k] = 0.5 * (xi[k] + xi[j]);
-        bi[k] = -0.5 * (xr[k] - xr[j]);
-    }
-    (ar, ai, br, bi)
 }
 
 /// Carries a change `da` of the curve input through the linearised curve, the oversampler and
