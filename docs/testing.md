@@ -31,6 +31,17 @@ Stand 2026-10-22: 846 Tests in 78 Dateien (inkl. Unterordner `api/`, `components
 
 `bash scripts/local-ci.sh rust` (Teil von `npm run ci`) führt zwei Läufe aus: `cargo test --release` und `cargo test --release --features bench-cli` (CLI-Binaries, `fit_cli`, ESR-Regressionstor `fit_regression`). Sind `cmake`, ein C++-Compiler und das Submodul `wasm/nam/NeuralAmpModelerCore` vorhanden, baut die Stufe `wasm/nam/build/nam-render` (Release) und setzt `NAM_RENDER`; sonst erscheint eine Warnzeile und `fit_regression` wird übersprungen. Läufe > 30 s gehören auf testbox (`tb-run`).
 
+## Wasm-Artefakte (`src/wasm-dist/`)
+
+`nam.mjs`/`nam.wasm` (NeuralAmpModelerCore, Emscripten) und `snaptone_web.{js,d.ts}`/`snaptone_web_bg.wasm` (`wasm/snaptone-web`) sind eingecheckt; `manifest.json` hält Quell-Hash, sha256 je Datei und Toolchain. Gebaut wird nur mit `scripts/build-wasm.sh` auf testbox (gepinntes `emscripten/emsdk`-Image, `cargo` wasm32 + `wasm-bindgen` 0.2.130):
+
+```bash
+ssh testbox "tb-run 'gp200editor:build-wasm (cachytop)' -- bash -lc 'cd ~/work/<kopie> && bash scripts/build-wasm.sh'"
+rsync -a testbox:work/<kopie>/src/wasm-dist/ src/wasm-dist/   # + wasm/nam/.submodule-commit
+```
+
+`tests/unit/wasm-artifacts.test.ts` prüft die sha256 jeder Datei, den Quell-Hash (`scripts/wasm-source-hash.mjs`: `wasm/snaptone{,-web}` Cargo + `src/**`, `wasm/nam/{CMakeLists.txt,nam_wrapper.*}`, Submodul-Commit, `scripts/build-wasm.sh`) und < 3 MB gzip für beide `.wasm`. Rot mit „wasm artefacts stale“ = Quellen geändert ohne Rebuild. Ohne git (rsync-Kopie, Docker-Kontext) liest der Hash den Submodul-Commit aus `wasm/nam/.submodule-commit`, das der Build in einem git-Checkout schreibt.
+
 ## E2E-Tests (`tests/e2e/`)
 
 - `editor.spec.ts` – Datei-Upload, Preset-Anzeige, Effekt-Toggle

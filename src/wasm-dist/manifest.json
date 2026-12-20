@@ -1,0 +1,15 @@
+{
+  "sourceHash": "5f549cd986790f634f1aea52883361aa3e097164b3f7979715e01d000a44ba14",
+  "artifacts": {
+    "nam.mjs": "96d70369c57662f1a44d10aa7be3f2198e7c2e076163aa68d0b9eaacb42c1377",
+    "nam.wasm": "084f9f321c96cd3665a8e3a1efab1bee87f29dfc0971481484222506c13b030d",
+    "snaptone_web.d.ts": "0795401d375ca8d667e75f14ce30707cc6f8dbc8e3a4c21c4f08cd81ed99db1e",
+    "snaptone_web.js": "2952d3338e4d316942d4b71dab2c08e3a8f0d6047b6c762a93985555e713edbc",
+    "snaptone_web_bg.wasm": "e96eb57ba65a0899c26052964dec6156279c4cfcdaafebb0b9586c24472b1e7b"
+  },
+  "toolchain": {
+    "rust": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+    "wasmBindgen": "0.2.130",
+    "emsdk": "emscripten/emsdk:7.0.5"
+  }
+}
