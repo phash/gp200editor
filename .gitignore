@@ -62,3 +62,5 @@ screens/
 planung/
 playwright-report/
 
+wasm/snaptone/target/
+wasm/nam/build/

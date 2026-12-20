@@ -570,6 +570,8 @@ Assignment responses contain controller name and configuration data. Also used f
 
 IR upload is a multi-chunk transfer (23+ chunks for a full IR). Not yet reliably implemented due to USB timing issues.
 
+SnapTone (VTSI) upload uses the same `sub=0x1C` path (kind `0x40`, 183 stream bytes per chunk); container, upload stream, chunking and device signal model are specified in [`docs/snaptone-vtsi.md`](snaptone-vtsi.md).
+
 ---
 
 ## 7. Block IDs

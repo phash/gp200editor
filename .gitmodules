@@ -1,0 +1,3 @@
+[submodule "wasm/nam/NeuralAmpModelerCore"]
+	path = wasm/nam/NeuralAmpModelerCore
+	url = https://github.com/sdatkinson/NeuralAmpModelerCore
