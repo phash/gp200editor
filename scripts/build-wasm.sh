@@ -11,7 +11,8 @@
 # Needs: docker, cargo with the wasm32-unknown-unknown target, wasm-bindgen CLI 0.2.130, node.
 set -euo pipefail
 
-EMSDK_IMAGE="emscripten/emsdk:7.0.5"
+# Tag for humans, digest for reproducibility (docker pull of 7.0.5 on 2026-12-20).
+EMSDK_IMAGE="emscripten/emsdk:7.0.5@sha256:b65cf3fb6a6737d45401458342164e1e5a1f20b5917bc4dc6c445bae6a0f10c1"
 WASM_BINDGEN_VERSION="0.2.130"
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -41,9 +42,25 @@ rm -rf "$DIST" "$NAM_BUILD"
 mkdir -p "$DIST"
 
 # --- snaptone-web (Rust) ---------------------------------------------------------------
+# Path independence: cargo hashes the absolute path of the `../snaptone` path dependency into
+# its crate metadata; that hash ends up in symbol names, which drive the linker's data layout.
+# So the crates are always compiled from one fixed directory, and the remaining absolute
+# paths (panic locations: that directory, the cargo registry, the toolchain) are remapped
+# so no home directory leaks into the public artefact.
+RUST_SRC="/tmp/gp200editor-snaptone-wasm"
+CARGO_HOME_DIR="${CARGO_HOME:-$HOME/.cargo}"
+RUST_SYSROOT="$(rustc --print sysroot)"
 (
-  cd wasm/snaptone-web
-  RUSTFLAGS="-C target-feature=+simd128" cargo build --release --locked --target wasm32-unknown-unknown
+  exec 9>"$RUST_SRC.lock"
+  flock 9
+  rm -rf "$RUST_SRC"
+  mkdir -p "$RUST_SRC"
+  rsync -a --exclude target wasm/snaptone wasm/snaptone-web "$RUST_SRC/"
+  cd "$RUST_SRC/snaptone-web"
+  CARGO_TARGET_DIR="$ROOT/wasm/snaptone-web/target" \
+  RUSTFLAGS="-C target-feature=+simd128 --remap-path-prefix=$RUST_SRC=/build --remap-path-prefix=$CARGO_HOME_DIR=/cargo --remap-path-prefix=$RUST_SYSROOT=/rustc" \
+    cargo build --release --locked --target wasm32-unknown-unknown
+  rm -rf "$RUST_SRC"
 )
 wasm-bindgen --target web --out-dir "$DIST" \
   wasm/snaptone-web/target/wasm32-unknown-unknown/release/snaptone_web.wasm
