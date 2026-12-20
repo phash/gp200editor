@@ -448,3 +448,6 @@ Kalibrierung (späterer Task): ein einziger Skalar `input_gain`, der den ESR zwi
 zugehörigen NAM-Modell über die private Testsammlung minimiert. Das ist eine Black-Box-Messung an Dateien, kein
 Wissen aus dem Valeton-Editor. Bis zum Gerätetest bleibt der Pegelbezug offen.
 
+## 8. NAM → SnapTone-Fit (Teil 2)
+
+Der Fit (`wasm/snaptone/src/fit`) erzeugt aus der Antwort eines NAM-Modells auf einen festen Stimulus eine VTSI nach §3/§7.3 durch direkte Optimierung aller Blockparameter gegen den ESR (Verfahren, Herkunft und Ausweichregeln: `docs/snaptone-fit-provenance.md`). Private Abnahme: 14 von 15 Modellen bestehen ihre Grenze. Bekannte Grenze: Der eine Fehlschlag ist ein Overdrive-Pedal-Modell mit geringer Verzerrung, dessen Fit vom Trainingsstimulus schlecht auf das unabhängige Abnahmesignal verallgemeinert (Trainings-ESR deutlich unter dem Bench-ESR).
