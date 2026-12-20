@@ -2,15 +2,58 @@
 
 > Ingenieurs-Einschätzung, **keine Rechtsberatung**. Kein Freedom-to-Operate-Gutachten.
 
-KEIN RELEVANTES PATENT GEFUNDEN (vorläufig — Datenbankrecherche ausstehend) — die Websuche fand kein einschlägiges Patent, ersetzt aber keine Abfrage in Espacenet/DPMAregister.
+EIN RELEVANTES AKTIVES PATENT GEFUNDEN (EP3121608B1, Positive Grid) — Teil 2 nur mit den Ausweichregeln unten; Rücksprache mit Manuel vor Start von Teil 2.
 
 ## Gate
 
-- Vor Start von Teil 2 prüft Manuel Espacenet und DPMAregister von Hand.
+- Vor Start von Teil 2 prüft Manuel Espacenet und DPMAregister von Hand. **Erledigt 2026-12-21 (Espacenet, siehe nächster Abschnitt); DPMAregister nicht separat, DE-Treffer sind in Espacenet enthalten.**
 - Anmelder: Kemper (eingegrenzt mit „profil*“ oder per CPC), Changsha Hotone / 长沙幻音, Hotone, Valeton.
 - Ergebnisse kommen mit Datum in die Treffertabelle dieses Dokuments.
 - Vor einer EU-Veröffentlichung ist ein Gutachten eines Patentanwalts optional.
 - Findet die Prüfung einen relevanten Treffer: stoppen und Rücksprache.
+
+## Espacenet-/Google-Patents-Recherche 2026-12-21
+
+Ausgeführt im Browser (Espacenet Smart Search, Ansprüche über Google Patents gelesen). Ergänzt die Websuche vom 2026-12-20 und schließt die Gate-Prüfung für die Anmelder.
+
+**Abfragen (Espacenet, vollständig):**
+1. `pa="hotone"` (100 Treffer, davon die meisten Shandong Hotone Environment Tech, Wasseraufbereitung, irrelevant)
+2. `pa="hotone audio" or pa="changsha hotone" or pa="shenzhen hotone"` (11 Treffer, alle gesichtet)
+3. `pa="valeton" or pa="长沙幻音" or pa="幻音"` (79 Treffer; Anmelder heißt in Espacenet „CHANGSHA HUANYIN TECH CO LTD“)
+4. `pa="changsha huanyin" and ta any "audio sound amplifier tone effect impulse model neural distortion"` (42 Treffer, alle gesichtet)
+5. `pa="magic sound" and ta any "amplifier tone distortion model modeling impulse cabinet neural simulation"` (4 Treffer, fremde Firmen)
+6. `pa="kemper christoph"` und `in="kemper christoph"` (6 bzw. 8 Treffer, alle gesichtet; ein „Profiling“-Patent von Kemper existiert unter diesen Namen nicht)
+7. `ta any "guitar amplifier amp" and ta any "capture capturing profiling profile" and ta any "model modeling modelling simulation emulation"` (832 Treffer, erste 40 nach Relevanz gesichtet)
+8. `ta any "nonlinear non-linear" and ta any "guitar amplifier audio effect" and ta any "identification identifying modeling modelling fitting capture" and ta any "filter impulse Hammerstein convolution"` (840 Treffer, erste 40 nach Relevanz gesichtet)
+
+**Treffer mit Bewertung:**
+
+| Nummer | Titel | Anmelder | Status | Kern von Anspruch 1 | Relevant? |
+|---|---|---|---|---|---|
+| **EP3121608B1** | Method of modeling characteristics of a non linear system | Positive Grid LLC | **erteilt, aktiv bis 2036-06-28** | Breakup-Wert des Instruments bestimmen; Testsignal 1 (weißes Rauschen oder Chirp) auf Basis des Breakup-Werts → Profil A = Produkt der Frequenzgänge von Vor- und Endstufe; Testsignal 2 mit steigenden Pegeln, je Frequenzband den Punkt suchen, an dem Obertöne entstehen und sich die Pegel-Änderungsrate ändert → Profil B; daraus Frequenzgang der Vorstufe ableiten; Modell aus A und B | **ja — Ausweichregeln nötig** (siehe unten). Unser geplanter Fit (direkte ESR-Optimierung der ganzen Kette gegen die NAM-Ausgabe) erfüllt die Merkmalskombination nicht, eine pegel-/bandweise Obertoneinsatz-Analyse zur Trennung von Vor- und Nach-Filter würde sie aber nachbilden |
+| DE102015110938B4 | Verfahren zur Modifizierung einer Impulsantwort eines Klangwandlers | Christoph Kemper | erteilt, aktiv | IR → FFT → Amplituden-/Phasengang trennen → Amplitudengang mit digitalem (IIR-)Tiefpass glätten → mit Originalphase zurück → IFFT | **ja — Ausweichregel**: diese Glättung der IR nicht verwenden |
+| US12289586B2 | Differential modeling of analog effects devices and guitar amplifiers | Christoph Kemper | US erteilt, aktiv bis 2043 | Übertragungsfunktion bei Default-Stellung anpassen, dann inverse Analogfunktion (Default) und Analogfunktion (Zielstellung) vor/nach der Übertragungsfunktion anwenden | nein: wir modellieren keine Regler-Stellungen per inverser Analogfunktion; nur US |
+| US11463057B2 | Method for adapting a sound converter to a reference sound converter | Christoph Kemper | US erteilt | (Familie von US12289586) | nein, wie oben |
+| WO2026056739A1 | Method and device for cloning reverberator | Changsha Hotone Audio | Anmeldung, anhängig | Testsignal senden, Antwort aufnehmen, Dekonvolution → IR, IR segmentieren, FFT je Segment → Klon-Samples auswählen | nein: Hall-Klonen über segmentierte IR; wir fitten ein nichtlineares Blockmodell gegen NAM. Beobachten, falls es in EP/DE erteilt wird |
+| WO2026056745A1 | Seamless loading method for ultra-long pulse response | Changsha Hotone Audio | Anmeldung, anhängig | lange IR segmentieren, beim Umschalten segmentweise falten | nein: Geräte-Laufzeit, nicht unser Fit; unsere App lädt keine IR in Echtzeit |
+| CN112150992B | Tone simulation method for plucked instrument | Changsha Huanyin (= 长沙幻音) | nur CN, erteilt 2024-08-09 | Nichtlinearer Frequenzgang-Differenzmodell zwischen synthetischem und Ziel-Zupfinstrument aus linearen und höheren Impulsantwort-Anteilen, dann lineares Modell des Ziels | nein: Differenzmodell zweier Instrumente; zudem nur in China wirksam |
+| CN115331649A | Musical instrument timbre modeling | Changsha Huanyin | nur CN | STFT-Amplitudenspektrum in Ton- und Rauschanteil trennen | nein |
+| CN118865922B | Preset generation by deep learning | Hotone Audio | nur CN | Song hochladen, Cloud-Netz leitet Preset ab | nein |
+| CN119007697B | Numerical control distortion simulation equipment | Hotone Audio | nur CN | analoge Verzerrungsschaltung, digital gesteuert | nein (Hardware) |
+| CN106971016A | Wireless-updatable digital effect device | Changsha Huanyin | zurückgezogen | – | nein |
+| EP4203400B1 | Determining linear filters and a non-linear function modelling a power amplifier | Mitsubishi Electric R&D Centre Europe | erteilt, aktiv | Kommunikationskanal als Filter → Nichtlinearität → Filter, Schätzung über Pilotsequenzen | nein: Anspruch auf Kommunikationssystem (Sender/Empfänger/Kanal) beschränkt; zeigt aber Stand der Technik zu Wiener-Hammerstein-Identifikation |
+| EP4436115A1 | Improved method for identification of a Wiener-Hammerstein model | Mitsubishi Electric R&D Centre Europe | Anmeldung, anhängig | Breitband-Pilot, dann bandbegrenzter Pilot höherer Amplitude im Durchlassband des Filters | nein: Telekommunikationskanal; nicht nachbilden (keine bandbegrenzten Zweitsignale in Filter-Durchlassbändern als Identifikationsschritt) |
+
+Kein Patent von Valeton gefunden. Hotone-Patente sind überwiegend nur in China angemeldet; die beiden WO-Anmeldungen betreffen nicht unser Verfahren.
+
+**Ausweichregeln für den Fit in Teil 2 (verbindlich):**
+1. Keine Bestimmung eines „Breakup-Werts“ mit anschließender pegelweiser Suche nach Obertoneinsatz je Frequenzband, um Vor- und Nach-Filter zu trennen (EP3121608B1).
+2. Kein Profil aus Rauschen/Chirp, das als Produkt von Vor- und Nach-Filter interpretiert und später aufgeteilt wird, in Kombination mit Regel 1.
+3. IR-Glättung nicht durch Tiefpassfilterung des Amplitudengangs mit Rückkombination der Originalphase (DE102015110938B4); stattdessen z. B. Fensterung im Zeitbereich oder direkte Optimierung.
+4. Erlaubt und vorgesehen: direkte Optimierung aller Blockparameter gegen die NAM-Ausgabe (ESR), Exponential-Sweeps nach Farina/Novák als Startwert-Schätzung, Mehrpegel-Signale als Trainingsdaten.
+5. Jede Abweichung von 1–4 in Teil 2 vor Umsetzung mit diesem Dokument abgleichen.
+
+Ein Patentanwalt sollte EP3121608B1 vor einer EU-Veröffentlichung kurz gegen den fertigen Fit lesen.
 
 ## Patent search
 
