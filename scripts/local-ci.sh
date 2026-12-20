@@ -7,6 +7,8 @@
 #   2. typecheck  — `tsc --noEmit`
 #   3. test       — Vitest unit tests
 #   4. build      — `next build` (catches SSR/bundler errors)
+#   5. rust       — `cargo test --release` in wasm/snaptone; skipped with a
+#                   notice when cargo is not installed (e.g. prod Docker)
 #
 # Usage:
 #   bash scripts/local-ci.sh            # all stages
@@ -52,6 +54,16 @@ run_test() {
   log_ok "Tests"
 }
 
+run_rust() {
+  log_stage "Rust tests (wasm/snaptone, cargo test --release)"
+  if ! command -v cargo >/dev/null 2>&1; then
+    log_warn "cargo not found — skipping Rust stage"
+    return 0
+  fi
+  (cd wasm/snaptone && cargo test --release)
+  log_ok "Rust"
+}
+
 run_build() {
   log_stage "Build (next build)"
   # Skip prisma generate — the dev environment already has it.
@@ -61,7 +73,7 @@ run_build() {
 
 stages=("$@")
 if [ ${#stages[@]} -eq 0 ]; then
-  stages=(lint typecheck test build)
+  stages=(lint typecheck test build rust)
 fi
 
 start_ts=$SECONDS
@@ -71,9 +83,10 @@ for stage in "${stages[@]}"; do
     typecheck) run_typecheck ;;
     test)      run_test ;;
     build)     run_build ;;
+    rust)      run_rust ;;
     *)
       log_fail "Unknown stage: $stage"
-      echo "Valid stages: lint, typecheck, test, build"
+      echo "Valid stages: lint, typecheck, test, build, rust"
       exit 2
       ;;
   esac

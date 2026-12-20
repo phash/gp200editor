@@ -6,3 +6,5 @@ playwright-report
 test-results
 planung
 .git
+wasm/snaptone/target
+wasm/nam/build

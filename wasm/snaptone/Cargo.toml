@@ -1,0 +1,24 @@
+[package]
+name = "snaptone"
+version = "0.1.0"
+edition = "2021"
+
+[lib]
+path = "src/lib.rs"
+
+# The library stays dependency-free (it is built for wasm). tempfile is only for the snaptone-bench CLI
+# (and the tests, as a dev-dependency):
+# build it with `cargo build --release --features bench-cli --bin snaptone-bench`.
+[features]
+bench-cli = ["dep:tempfile"]
+
+[dependencies]
+tempfile = { version = "3", optional = true }
+
+[dev-dependencies]
+tempfile = "3"
+
+[[bin]]
+name = "snaptone-bench"
+path = "src/bin/snaptone-bench.rs"
+required-features = ["bench-cli"]
