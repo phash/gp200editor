@@ -39,6 +39,7 @@ export function useSnapToneUpload() {
   const reasonRef = useRef<SnapToneUploadError | null>(null);
   const tailTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const unsubRef = useRef<(() => void) | null>(null);
+  const unmountedRef = useRef(false);
 
   const stopListening = useCallback(() => {
     if (tailTimerRef.current) clearTimeout(tailTimerRef.current);
@@ -55,9 +56,13 @@ export function useSnapToneUpload() {
     }
   }, [midi.status]);
 
-  useEffect(() => () => {
-    controllerRef.current?.abort();
-    stopListening();
+  useEffect(() => {
+    unmountedRef.current = false;
+    return () => {
+      unmountedRef.current = true;
+      controllerRef.current?.abort();
+      stopListening();
+    };
   }, [stopListening]);
 
   const abort = useCallback(() => {
@@ -113,16 +118,26 @@ export function useSnapToneUpload() {
       setProgress(1);
       setState('sent');
     } catch (err) {
-      const name = (err as { name?: string })?.name;
-      setErrorCode(
-        reasonRef.current ??
-          (name === 'AbortError' ? 'aborted' : name === 'TimeoutError' ? 'timeout' : 'send_failed'),
-      );
-      setState('error');
+      const errName = (err as { name?: string })?.name;
+      const errMsg = (err as { message?: string })?.message;
+      if (!unmountedRef.current) {
+        setErrorCode(
+          reasonRef.current ??
+            (errName === 'AbortError' ? 'aborted'
+              : errName === 'TimeoutError' ? 'timeout'
+              : errMsg === 'Not connected' ? 'disconnected'
+              : 'send_failed'),
+        );
+        setState('error');
+      }
     } finally {
       controllerRef.current = null;
-      // Keep listening for late device replies, then release the listener.
-      tailTimerRef.current = setTimeout(stopListening, REPLY_TAIL_MS);
+      if (unmountedRef.current) {
+        stopListening();
+      } else {
+        // Keep listening for late device replies, then release the listener.
+        tailTimerRef.current = setTimeout(stopListening, REPLY_TAIL_MS);
+      }
     }
   }, [stopListening]);
 

@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { renderHook, act } from '@testing-library/react';
 
 const ctx = {
@@ -7,7 +7,7 @@ const ctx = {
   addRawListener: vi.fn(),
 };
 let listener: ((d: Uint8Array) => void) | null = null;
-const unsub = vi.fn();
+const unsub = vi.fn(() => { listener = null; });
 
 vi.mock('@/contexts/MidiDeviceContext', () => ({
   useMidiDeviceContext: () => ctx,
@@ -60,8 +60,7 @@ describe('useSnapToneUpload', () => {
     }
     await act(async () => { await p; });
     expect(result.current.errorCode).toBe('disconnected');
-    expect(ctx.sendRawSysEx.mock.calls.length).toBeLessThan(45);
-    expect(ctx.sendRawSysEx.mock.calls.length).toBeGreaterThanOrEqual(10);
+    expect(ctx.sendRawSysEx).toHaveBeenCalledTimes(10);
   });
 
   it('logs incoming SysEx as hex and unsubscribes at the end', async () => {
@@ -77,10 +76,17 @@ describe('useSnapToneUpload', () => {
   }, 10000);
 
   it('maps a throwing send to send_failed', async () => {
-    ctx.sendRawSysEx = vi.fn(() => { throw new Error('Not connected'); });
+    ctx.sendRawSysEx = vi.fn(() => { throw new Error('boom'); });
     const { result } = renderHook(() => useSnapToneUpload());
     await act(async () => { await result.current.upload(VTSI, 'x', 0); });
     expect(result.current.errorCode).toBe('send_failed');
+  });
+
+  it("maps 'Not connected' thrown mid-upload to disconnected", async () => {
+    ctx.sendRawSysEx = vi.fn(() => { throw new Error('Not connected'); });
+    const { result } = renderHook(() => useSnapToneUpload());
+    await act(async () => { await result.current.upload(VTSI, 'x', 0); });
+    expect(result.current.errorCode).toBe('disconnected');
   });
 
   it('abort() yields aborted', async () => {
@@ -90,5 +96,55 @@ describe('useSnapToneUpload', () => {
     act(() => result.current.abort());
     await act(async () => { await p; });
     expect(result.current.errorCode).toBe('aborted');
+  });
+
+  describe('with fake timers', () => {
+    beforeEach(() => { vi.useFakeTimers(); });
+    afterEach(() => { vi.useRealTimers(); });
+
+    it('status flip while sleeping between chunks aborts via the effect path', async () => {
+      const { result, rerender } = renderHook(() => useSnapToneUpload());
+      let p!: Promise<void>;
+      act(() => { p = result.current.upload(VTSI, 'x', 0); });
+      // chunk 1 is sent synchronously; let a few more go out
+      await act(async () => { await vi.advanceTimersByTimeAsync(5 * 20 + 5); });
+      const sentBefore = ctx.sendRawSysEx.mock.calls.length;
+      expect(sentBefore).toBeGreaterThan(1);
+      expect(sentBefore).toBeLessThan(45);
+      // flip mid-sleep (no timer advance): only the effect can notice
+      ctx.status = 'disconnected';
+      act(() => { rerender(); });
+      await act(async () => { await p; });
+      expect(ctx.sendRawSysEx).toHaveBeenCalledTimes(sentBefore);
+      expect(result.current.errorCode).toBe('disconnected');
+    });
+
+    it('records a reply ~1 s after the last chunk but not after 3 s', async () => {
+      const { result } = renderHook(() => useSnapToneUpload());
+      let p!: Promise<void>;
+      act(() => { p = result.current.upload(VTSI, 'x', 0); });
+      await act(async () => { await vi.advanceTimersByTimeAsync(45 * 20 + 50); await p; });
+      expect(result.current.state).toBe('sent');
+      await act(async () => { await vi.advanceTimersByTimeAsync(1000); });
+      listener?.(new Uint8Array([0xf0, 0x11, 0xf7]));
+      await act(async () => { await vi.advanceTimersByTimeAsync(2100); });
+      expect(unsub).toHaveBeenCalledTimes(1);
+      const logged = result.current.replyLog;
+      expect(logged).toContain('f0 11 f7');
+      // after the window the listener is gone; a late delivery must not be logged
+      expect(listener).toBeNull();
+      expect(result.current.replyLog).not.toContain('f0 22 f7');
+    });
+
+    it('arms nothing after unmount mid-upload', async () => {
+      const { result, unmount } = renderHook(() => useSnapToneUpload());
+      let p!: Promise<void>;
+      act(() => { p = result.current.upload(VTSI, 'x', 0); });
+      await act(async () => { await vi.advanceTimersByTimeAsync(3 * 20); });
+      unmount();
+      await act(async () => { await vi.advanceTimersByTimeAsync(100); await p; });
+      expect(unsub).toHaveBeenCalledTimes(1);
+      expect(vi.getTimerCount()).toBe(0);
+    });
   });
 });
