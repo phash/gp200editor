@@ -15,7 +15,8 @@
 //!    is kept; the `RACE_STARTS` best of these also try their neighbouring drives.
 //! 3. **Refinement** — Levenberg–Marquardt on θ against the chunk ESR over all chunks, IR B
 //!    re-solved for every candidate (`lm`): `RACE_ITERS` iterations for each finalist, then
-//!    one of them continues (the best initial start unless another is clearly ahead).
+//!    one of them continues (the best start on the coarse grid unless another is clearly
+//!    ahead).
 //! 4. **Final** — the front output over the whole stimulus gives the final least-squares IR B;
 //!    the parameters are written to a VTSI, parsed back, and the training ESR of the parsed
 //!    parameters (what the device sees) is reported.
@@ -85,8 +86,8 @@ const PRE_INITS: [[f64; 4]; 4] = [
 const RACE_STARTS: usize = 2;
 const RACE_ITERS: usize = 4;
 /// After `RACE_ITERS` iterations the ESR still predicts the final basin only roughly (slow
-/// starters exist); the finalist with the smallest initial ESR keeps the lead unless another
-/// one's ESR is lower by more than this fraction.
+/// starters exist); the finalist that was best on the coarse grid keeps the lead unless the
+/// other one's ESR is lower by more than this fraction. Set on public cases only.
 const RACE_MARGIN: f64 = 0.2;
 /// `fir_ls` passes for IR B on the chunks (initialisation and optimiser): Toeplitz solution plus
 /// one refinement pass; the final IR B over the whole stimulus is solved to convergence.
@@ -185,7 +186,8 @@ fn fit_with(
                 runs.push(r);
             }
         }
-        // runs[0] is the start with the smallest initial ESR; another finalist takes over only
+        // runs[0] is the best start on the coarse grid (the list is ordered by the coarse-grid
+        // ESR; the neighbour-drive pass does not reorder it); another finalist takes over only
         // if it is clearly ahead after the race.
         let lead = runs.first().map_or(f64::INFINITY, |r| r.esr);
         let pick = (0..runs.len())

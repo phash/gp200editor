@@ -50,7 +50,7 @@ const BANDS: std::ops::Range<usize> = 4..14;
 const CURVE: std::ops::Range<usize> = 14..17;
 /// Columns that act before the curve (BQ_pre and bands, θ[0..14)).
 const N_LIN: usize = 14;
-/// Lanes of the lockstep oversampler for those columns (padded for vectorisation).
+/// Lanes of the lockstep oversampler for those columns (one per column).
 const LANES: usize = N_LIN;
 const _: () = assert!(BQ_PRE.start == 0 && BQ_PRE.end == BANDS.start && BANDS.end == N_LIN);
 /// Largest change of one θ component per step (each component is clipped): band gains are in
@@ -256,8 +256,8 @@ fn normal_equations(
         let cols: Vec<Vec<f64>> = (0..n)
             .map(|i| {
                 let dz = match i {
-                    _ if i < N_LIN => lin.next().unwrap_or_default(),
-                    _ if CURVE.contains(&i) => nl.next().unwrap_or_default(),
+                    _ if i < N_LIN => lin.next().expect("one lane per BQ_pre / band column"),
+                    _ if CURVE.contains(&i) => nl.next().expect("three curve columns"),
                     _ => filter(bq_post(&perturbed[i]), &tr.v)
                         .iter()
                         .zip(&tr.z)
