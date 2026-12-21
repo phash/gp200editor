@@ -136,4 +136,42 @@ describe('BetaTesterBanner', () => {
     expect(screen.getByRole('link', { name: 'betaBanner.cta' })).not.toHaveAttribute('tabindex', '-1');
     expect(screen.getByRole('button', { name: 'betaBanner.dismiss' })).not.toHaveAttribute('tabindex', '-1');
   });
+
+  describe('reserves space at the page bottom while visible (footer stays reachable)', () => {
+    beforeEach(() => {
+      Object.defineProperty(HTMLElement.prototype, 'offsetHeight', { configurable: true, get: () => 48 });
+      document.body.style.paddingBottom = '';
+    });
+    afterEach(() => {
+      delete (HTMLElement.prototype as unknown as Record<string, unknown>).offsetHeight;
+      document.body.style.paddingBottom = '';
+    });
+
+    it('pads the body by the banner height and releases it on dismiss', () => {
+      render(<BetaTesterBanner />);
+      expect(document.body.style.paddingBottom).toBe('');
+      act(() => {
+        vi.advanceTimersByTime(BETA_BANNER_SHOW_DELAY_MS);
+      });
+      expect(document.body.style.paddingBottom).toBe('48px');
+      fireEvent.click(screen.getByRole('button', { name: 'betaBanner.dismiss' }));
+      expect(document.body.style.paddingBottom).toBe('');
+    });
+
+    it('releases the space on route change and unmount', () => {
+      const { rerender, unmount } = renderAndWait();
+      expect(document.body.style.paddingBottom).toBe('48px');
+      pathname = '/nam';
+      rerender(<BetaTesterBanner />);
+      expect(document.body.style.paddingBottom).toBe('');
+      pathname = '/gallery';
+      rerender(<BetaTesterBanner />);
+      act(() => {
+        vi.advanceTimersByTime(BETA_BANNER_SHOW_DELAY_MS);
+      });
+      expect(document.body.style.paddingBottom).toBe('48px');
+      unmount();
+      expect(document.body.style.paddingBottom).toBe('');
+    });
+  });
 });

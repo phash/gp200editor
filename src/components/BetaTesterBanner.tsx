@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { Link, usePathname } from '@/i18n/routing';
 import { trackEvent } from '@/lib/analytics';
@@ -23,6 +23,7 @@ export function BetaTesterBanner() {
   const t = useTranslations('betaBanner');
   const pathname = usePathname();
   const [visible, setVisible] = useState(false);
+  const barRef = useRef<HTMLElement>(null);
 
   useEffect(() => {
     // A route change hides the banner at once; it re-appears only if the new page qualifies.
@@ -49,6 +50,25 @@ export function BetaTesterBanner() {
     return () => window.clearTimeout(timer);
   }, [pathname]);
 
+  // The bar overlays the page bottom: while it shows, pad <body> by its height so the footer
+  // (legal links) stays reachable. Bottom padding moves nothing above it (no layout shift).
+  useEffect(() => {
+    const bar = barRef.current;
+    if (!visible || !bar) return;
+    const body = document.body;
+    const before = body.style.paddingBottom;
+    const apply = () => {
+      body.style.paddingBottom = `${bar.offsetHeight}px`;
+    };
+    apply();
+    const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(apply);
+    observer?.observe(bar);
+    return () => {
+      observer?.disconnect();
+      body.style.paddingBottom = before;
+    };
+  }, [visible]);
+
   if (!visible) return null;
 
   const dismiss = () => {
@@ -67,6 +87,7 @@ export function BetaTesterBanner() {
   // isOtherModalOpen() does not take the bar for a modal.
   return (
     <section
+      ref={barRef}
       aria-label={t('label')}
       className="fixed bottom-0 left-0 right-0 z-30 flex flex-wrap items-center justify-center gap-x-4 gap-y-2 px-4 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] text-sm"
       style={{

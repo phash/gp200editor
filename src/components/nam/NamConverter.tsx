@@ -196,6 +196,7 @@ export function NamConverter() {
     void upload.upload(result.vtsi, name.trim() || 'snaptone', slot);
   };
 
+  const uploadSent = uploadIsCurrent && upload.state === 'sent';
   const uploadError = uploadIsCurrent && upload.state === 'error' && upload.errorCode ? upload.errorCode : null;
   const showReplyLog = uploadIsCurrent
     && (upload.state === 'sent' || (upload.state === 'error' && upload.errorCode !== 'not_connected'));
@@ -371,9 +372,10 @@ export function NamConverter() {
               <p className="text-xs mt-2" style={{ color: 'var(--text-muted)' }}>{t('uploadNeedsDevice')}</p>
             )}
 
-            {/* Always mounted: screen readers announce a live region's text changes, not its insertion. */}
-            <p data-testid="nam-upload-status" role="status" className="text-sm empty:hidden mt-3" style={{ color: 'var(--accent-green)' }}>
-              {uploadIsCurrent && upload.state === 'sent' && (
+            {/* Always mounted and never display:none: screen readers announce a live region's text
+                changes, not its insertion. The margin only applies with content (no empty gap). */}
+            <p data-testid="nam-upload-status" role="status" className={`text-sm${uploadSent ? ' mt-3' : ''}`} style={{ color: 'var(--accent-green)' }}>
+              {uploadSent && (
                 <>
                   {t('uploadSent', { slot: (uploadRun?.slot ?? slot) + 1 })}{' '}
                   <span style={{ color: 'var(--text-secondary)' }}>{t('uploadSentHint')}</span>

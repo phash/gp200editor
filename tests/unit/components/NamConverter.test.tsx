@@ -233,11 +233,17 @@ describe('NamConverter', () => {
     const live = screen.getByTestId('nam-upload-status');
     expect(live.getAttribute('role')).toBe('status');
     expect(live.textContent).toBe('');
+    // in the a11y tree while empty: no display:none utility, no hidden/aria-hidden, no empty-gap margin
+    expect(live.className).not.toMatch(/\b(hidden|empty:hidden|sr-only)\b/);
+    expect(live.hasAttribute('hidden')).toBe(false);
+    expect(live.hasAttribute('aria-hidden')).toBe(false);
+    expect(live.className).not.toMatch(/\bmt-/);
     fireEvent.click(screen.getByTestId('nam-upload'));
     uploadState.state = 'sent';
     fireEvent.change(screen.getByTestId('nam-name-input'), { target: { value: 'Q' } });
     expect(screen.getByTestId('nam-upload-status')).toBe(live);
     expect(live.textContent).toContain('namConvert.uploadSent');
+    expect(live.className).toMatch(/\bmt-3\b/);
   });
 
   it('aborts the running conversion when the page unmounts', async () => {
