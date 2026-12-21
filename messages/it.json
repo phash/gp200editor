@@ -981,5 +981,11 @@
     "licensesIntro": "La conversione usa queste librerie, eseguite come WebAssembly nel tuo browser:",
     "licensesNotice": "I testi completi delle licenze si trovano nel codice sorgente del progetto:",
     "licensesSource": "Vedi le note di licenza"
+  },
+  "betaBanner": {
+    "label": "Cercasi beta tester",
+    "text": "Cercasi beta tester: converti file .nam in SnapTone per GP-200 nel browser (non ufficiale, beta)",
+    "cta": "Provalo",
+    "dismiss": "Chiudi l'invito beta"
   }
 }

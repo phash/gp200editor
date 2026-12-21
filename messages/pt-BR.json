@@ -981,5 +981,11 @@
     "licensesIntro": "A conversão usa estas bibliotecas, rodando como WebAssembly no seu navegador:",
     "licensesNotice": "Os textos completos das licenças estão no código-fonte do projeto:",
     "licensesSource": "Ver avisos de licença"
+  },
+  "betaBanner": {
+    "label": "Procuramos beta testers",
+    "text": "Procuramos beta testers: converta arquivos .nam em SnapTones do GP-200 no navegador (não oficial, beta)",
+    "cta": "Experimentar",
+    "dismiss": "Fechar o convite beta"
   }
 }

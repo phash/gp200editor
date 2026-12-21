@@ -86,6 +86,21 @@ function get(block: unknown, dotted: string): unknown {
   );
 }
 
+describe('betaBanner messages', () => {
+  const KEYS = ['label', 'text', 'cta', 'dismiss'] as const;
+  const en = load('en').betaBanner as Record<string, string>;
+  for (const locale of LOCALES) {
+    it(`${locale} has non-empty betaBanner text${locale === 'en' ? '' : ' that differs from English'}`, () => {
+      const block = load(locale).betaBanner as Record<string, string>;
+      expect(block, `${locale}.betaBanner`).toBeDefined();
+      for (const key of KEYS) {
+        expect(block[key]?.trim().length, `${locale}.betaBanner.${key}`).toBeGreaterThan(0);
+        if (locale !== 'en') expect(block[key], `${locale}.betaBanner.${key}`).not.toBe(en[key]);
+      }
+    });
+  }
+});
+
 describe('namConvert messages', () => {
   const en = load('en').namConvert;
 

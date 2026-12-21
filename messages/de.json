@@ -981,5 +981,11 @@
     "licensesIntro": "Die Umwandlung nutzt diese Bibliotheken, als WebAssembly in deinem Browser:",
     "licensesNotice": "Die vollständigen Lizenztexte liegen im Quellcode des Projekts:",
     "licensesSource": "Lizenzhinweise ansehen"
+  },
+  "betaBanner": {
+    "label": "Beta-Tester gesucht",
+    "text": "Beta-Tester gesucht: .nam-Dateien im Browser in GP-200-SnapTones umwandeln (inoffiziell, Beta)",
+    "cta": "Ausprobieren",
+    "dismiss": "Hinweis schließen"
   }
 }
