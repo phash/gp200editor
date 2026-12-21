@@ -5,6 +5,7 @@ const ctx = {
   status: 'connected' as string,
   sendRawSysEx: vi.fn(),
   addRawListener: vi.fn(),
+  pauseNameLoading: vi.fn(async () => {}),
 };
 let listener: ((d: Uint8Array) => void) | null = null;
 const unsub = vi.fn(() => { listener = null; });
@@ -14,7 +15,7 @@ vi.mock('@/contexts/MidiDeviceContext', () => ({
 }));
 
 import { SNAPTONE_VTSI_SIZE } from '@/core/SnapToneCodec';
-import { useSnapToneUpload } from '@/hooks/useSnapToneUpload';
+import { useSnapToneUpload, snapToneUploadTimeoutMs } from '@/hooks/useSnapToneUpload';
 
 const VTSI = new Uint8Array(SNAPTONE_VTSI_SIZE).fill(1);
 
@@ -25,6 +26,7 @@ beforeEach(() => {
   listener = null;
   unsub.mockClear();
   ctx.addRawListener = vi.fn((cb) => { listener = cb; return unsub; });
+  ctx.pauseNameLoading = vi.fn(async () => {});
 });
 
 describe('useSnapToneUpload', () => {
@@ -89,6 +91,31 @@ describe('useSnapToneUpload', () => {
     expect(result.current.errorCode).toBe('disconnected');
   });
 
+  it('maps InvalidStateError (USB unplugged mid-send) to disconnected', async () => {
+    ctx.sendRawSysEx = vi.fn(() => { throw new DOMException('port closed', 'InvalidStateError'); });
+    const { result } = renderHook(() => useSnapToneUpload());
+    await act(async () => { await result.current.upload(VTSI, 'x', 0); });
+    expect(result.current.errorCode).toBe('disconnected');
+  });
+
+  it('stops a running preset-name load before the first chunk', async () => {
+    let release!: () => void;
+    ctx.pauseNameLoading = vi.fn(() => new Promise<void>((r) => { release = r; }));
+    const { result } = renderHook(() => useSnapToneUpload());
+    let p!: Promise<void>;
+    act(() => { p = result.current.upload(VTSI, 'x', 0); });
+    await act(async () => { await new Promise((r) => setTimeout(r, 30)); });
+    expect(ctx.pauseNameLoading).toHaveBeenCalledTimes(1);
+    expect(ctx.sendRawSysEx).not.toHaveBeenCalled();
+    await act(async () => { release(); await p; });
+    expect(ctx.sendRawSysEx).toHaveBeenCalledTimes(45);
+    expect(ctx.pauseNameLoading.mock.invocationCallOrder[0]).toBeLessThan(ctx.sendRawSysEx.mock.invocationCallOrder[0]);
+  });
+
+  it('sizes the timeout for background-tab timer throttling (~1 s per gap)', () => {
+    expect(snapToneUploadTimeoutMs(45)).toBeGreaterThanOrEqual(45 * 1000 + 5000);
+  });
+
   it('abort() yields aborted', async () => {
     const { result } = renderHook(() => useSnapToneUpload());
     let p!: Promise<void>;
@@ -126,14 +153,27 @@ describe('useSnapToneUpload', () => {
       await act(async () => { await vi.advanceTimersByTimeAsync(45 * 20 + 50); await p; });
       expect(result.current.state).toBe('sent');
       await act(async () => { await vi.advanceTimersByTimeAsync(1000); });
-      listener?.(new Uint8Array([0xf0, 0x11, 0xf7]));
+      // capture the listener while the window is open, so the late call below really reaches the hook
+      const captured = listener!;
+      expect(captured).toBeTypeOf('function');
+      act(() => captured(new Uint8Array([0xf0, 0x11, 0xf7])));
       await act(async () => { await vi.advanceTimersByTimeAsync(2100); });
       expect(unsub).toHaveBeenCalledTimes(1);
-      const logged = result.current.replyLog;
-      expect(logged).toContain('f0 11 f7');
-      // after the window the listener is gone; a late delivery must not be logged
-      expect(listener).toBeNull();
+      expect(result.current.replyLog).toContain('f0 11 f7');
+      // after the window: a late delivery through the old callback must not be logged
+      act(() => captured(new Uint8Array([0xf0, 0x22, 0xf7])));
       expect(result.current.replyLog).not.toContain('f0 22 f7');
+    });
+
+    it('finishes a throttled stream (1 s per gap, as in a background tab) without timing out', async () => {
+      ctx.sendRawSysEx = vi.fn(() => { vi.setSystemTime(Date.now() + 1000); });
+      const { result } = renderHook(() => useSnapToneUpload());
+      let p!: Promise<void>;
+      act(() => { p = result.current.upload(VTSI, 'x', 0); });
+      await act(async () => { await vi.advanceTimersByTimeAsync(45 * 20 + 50); await p; });
+      expect(ctx.sendRawSysEx).toHaveBeenCalledTimes(45);
+      expect(result.current.errorCode).toBeNull();
+      expect(result.current.state).toBe('sent');
     });
 
     it('arms nothing after unmount mid-upload', async () => {

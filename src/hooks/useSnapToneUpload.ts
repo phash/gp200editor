@@ -13,7 +13,13 @@ export type SnapToneUploadError =
   | 'aborted'
   | 'send_failed';
 
-const UPLOAD_TIMEOUT_MS = 15_000;
+/**
+ * Budget for the whole send loop. Background tabs throttle the 20 ms gaps to ~1 s each, so the
+ * budget allows ~1.1 s per chunk plus slack: a slow but valid stream is never cut off mid-way.
+ */
+export function snapToneUploadTimeoutMs(chunkCount: number): number {
+  return chunkCount * 1100 + 5000;
+}
 const REPLY_TAIL_MS = 3_000;
 const REPLY_LOG_MAX = 200;
 
@@ -89,12 +95,21 @@ export function useSnapToneUpload() {
     reasonRef.current = null;
     setState('sending');
 
-    unsubRef.current = midiRef.current.addRawListener((data) => {
-      if (data[0] !== 0xf0) return;
+    // The device may still deliver a message to a callback it copied before unsubscribe:
+    // the flag keeps such a late call out of the log.
+    let listening = true;
+    const unsubscribe = midiRef.current.addRawListener((data) => {
+      if (!listening || data[0] !== 0xf0) return;
       setReplyLog((prev) => [...prev, toHex(data)].slice(-REPLY_LOG_MAX));
     });
+    unsubRef.current = () => {
+      listening = false;
+      unsubscribe();
+    };
 
     try {
+      // The background preset-name loader must not interleave its read requests with the stream.
+      await midiRef.current.pauseNameLoading();
       const chunks = buildSnapToneChunks(buildSnapToneStream(vtsi, name, slot));
       await uploadSnapTone(
         {
@@ -110,7 +125,7 @@ export function useSnapToneUpload() {
         chunks,
         {
           interChunkDelayMs: SNAPTONE_INTER_CHUNK_DELAY_MS,
-          timeoutMs: UPLOAD_TIMEOUT_MS,
+          timeoutMs: snapToneUploadTimeoutMs(chunks.length),
           signal: controller.signal,
           onProgress: (sent, total) => setProgress(sent / total),
         },
@@ -125,7 +140,8 @@ export function useSnapToneUpload() {
           reasonRef.current ??
             (errName === 'AbortError' ? 'aborted'
               : errName === 'TimeoutError' ? 'timeout'
-              : errMsg === 'Not connected' ? 'disconnected'
+              // 'Not connected': no output port; InvalidStateError: port closed (USB unplugged)
+              : errMsg === 'Not connected' || errName === 'InvalidStateError' ? 'disconnected'
               : 'send_failed'),
         );
         setState('error');

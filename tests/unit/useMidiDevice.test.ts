@@ -447,6 +447,22 @@ describe('useMidiDevice', () => {
     logSpy.mockRestore();
   });
 
+  it('pauseNameLoading stops a running preset-name load (no further read requests)', async () => {
+    const logSpy = vi.spyOn(console, 'log').mockImplementation(() => {});
+    const { result } = renderHook(() => useMidiDevice());
+    await act(async () => { await result.current.connect(); });
+    await waitFor(() => expect(result.current.status).toBe('connected'));
+    const reads = () => mockMidi.sentMessages.filter((m) => m[8] === 0x11 && m[9] === 0x10).length;
+    let loading!: Promise<void>;
+    act(() => { loading = result.current.loadPresetNames(); });
+    await waitFor(() => expect(reads()).toBeGreaterThan(0));
+    await act(async () => { await result.current.pauseNameLoading(); });
+    const after = reads();
+    await act(async () => { await new Promise((r) => setTimeout(r, 700)); await loading; });
+    expect(reads()).toBe(after);
+    logSpy.mockRestore();
+  }, 10000);
+
   describe('raw SysEx send and listener', () => {
     it('sendRawSysEx throws Not connected before connect', () => {
       const { result } = renderHook(() => useMidiDevice());

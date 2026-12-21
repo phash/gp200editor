@@ -73,6 +73,8 @@ export interface UseMidiDeviceReturn {
   sendRawSysEx: (msg: Uint8Array) => void;
   /** Observe every incoming MIDI message (before normal handling); returns unsubscribe. */
   addRawListener: (cb: (data: Uint8Array) => void) => () => void;
+  /** Stop the background preset-name loader; resolves once its loop has ended (max ~1 s). */
+  pauseNameLoading: () => Promise<void>;
   sendExpParamSelect: (page: number, item: number, blockIndex: number, paramIdx: number) => void;
   sendExpMinMax: (page: number, item: number, min: number, max: number) => void;
   setOnDeviceChange: (cb: ((slot: number | null) => void) | null) => void;
@@ -661,6 +663,7 @@ export function useMidiDevice(): UseMidiDeviceReturn {
     sendRawChunks: send.sendRawChunks,
     sendRawSysEx: send.sendRawSysEx,
     addRawListener,
+    pauseNameLoading,
     setOnDeviceChange: send.setOnDeviceChange,
     setOnDeviceToggle: send.setOnDeviceToggle,
     setOnDeviceEffectChange: send.setOnDeviceEffectChange,
