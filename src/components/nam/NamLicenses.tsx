@@ -7,7 +7,11 @@ const LIBRARIES = [
   { name: 'nlohmann/json', license: 'MIT', holder: '© 2013–2025 Niels Lohmann', url: 'https://github.com/nlohmann/json' },
   { name: 'realfft', license: 'MIT', holder: '© 2020 Henrik Enquist and RealFFT contributors', url: 'https://github.com/HEnquist/realfft' },
   { name: 'RustFFT', license: 'MIT OR Apache-2.0', holder: '© 2015 The RustFFT Developers', url: 'https://github.com/ejmahler/RustFFT' },
-  { name: 'wasm-bindgen / js-sys', license: 'MIT OR Apache-2.0', holder: '© 2014 Alex Crichton', url: 'https://github.com/rustwasm/wasm-bindgen' },
+  { name: 'wasm-bindgen / js-sys', license: 'MIT OR Apache-2.0', holder: '© 2014 Alex Crichton', url: 'https://github.com/wasm-bindgen/wasm-bindgen' },
+  { name: 'console_error_panic_hook', license: 'MIT OR Apache-2.0', holder: '© 2018 Nick Fitzgerald', url: 'https://github.com/rustwasm/console_error_panic_hook' },
+  { name: 'Emscripten', license: 'MIT OR NCSA', holder: '© 2010–2014 Emscripten authors', url: 'https://github.com/emscripten-core/emscripten' },
+  { name: 'LLVM libc++ / libc++abi / libunwind', license: 'Apache-2.0 WITH LLVM-exception', holder: '© LLVM Project contributors', url: 'https://github.com/llvm/llvm-project' },
+  { name: 'musl libc', license: 'MIT', holder: '© 2005–2020 Rich Felker, et al.', url: 'https://musl.libc.org' },
 ] as const;
 
 const NOTICES_URL = 'https://github.com/phash/gp200editor/blob/master/THIRD_PARTY_NOTICES.md';

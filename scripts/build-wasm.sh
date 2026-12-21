@@ -38,8 +38,26 @@ have_bindgen="$(wasm-bindgen --version | awk '{print $2}')"
   exit 1
 }
 
-rm -rf "$DIST" "$NAM_BUILD"
-mkdir -p "$DIST"
+# --- private work dir --------------------------------------------------------------------
+# Fixed path (the Rust crates must compile from one fixed directory, see below — the path is
+# part of the artefact bytes), but private: created 0700 by this user and refused if it is a
+# symlink, belongs to someone else or is open to others (no pre-planted files or symlinks in
+# shared /tmp). The flock file and the staging output live inside it.
+WORK="/tmp/gp200editor-snaptone-wasm"
+if [ ! -e "$WORK" ] && [ ! -L "$WORK" ]; then
+  mkdir -m 700 "$WORK"
+fi
+if [ -L "$WORK" ] || [ ! -d "$WORK" ] || [ "$(stat -c %u "$WORK")" != "$(id -u)" ] || [ "$(stat -c %a "$WORK")" != "700" ]; then
+  echo "refusing $WORK: must be a directory owned by $(id -un) with mode 700 (not a symlink)" >&2
+  exit 1
+fi
+exec 9>"$WORK/lock"
+flock 9
+
+# Build into a staging dir; src/wasm-dist is only replaced once both modules built.
+STAGE="$(mktemp -d "$WORK/dist.XXXXXX")"
+trap 'rm -rf "$STAGE" "$WORK/snaptone" "$WORK/snaptone-web"' EXIT
+rm -rf "$NAM_BUILD"
 
 # --- snaptone-web (Rust) ---------------------------------------------------------------
 # Path independence: cargo hashes the absolute path of the `../snaptone` path dependency into
@@ -47,37 +65,34 @@ mkdir -p "$DIST"
 # So the crates are always compiled from one fixed directory, and the remaining absolute
 # paths (panic locations: that directory, the cargo registry, the toolchain) are remapped
 # so no home directory leaks into the public artefact.
-RUST_SRC="/tmp/gp200editor-snaptone-wasm"
+RUST_SRC="$WORK"
 CARGO_HOME_DIR="${CARGO_HOME:-$HOME/.cargo}"
 RUST_SYSROOT="$(rustc --print sysroot)"
 (
-  exec 9>"$RUST_SRC.lock"
-  flock 9
-  rm -rf "$RUST_SRC"
-  mkdir -p "$RUST_SRC"
+  rm -rf "$RUST_SRC/snaptone" "$RUST_SRC/snaptone-web"
   rsync -a --exclude target wasm/snaptone wasm/snaptone-web "$RUST_SRC/"
   cd "$RUST_SRC/snaptone-web"
   CARGO_TARGET_DIR="$ROOT/wasm/snaptone-web/target" \
   RUSTFLAGS="-C target-feature=+simd128 --remap-path-prefix=$RUST_SRC=/build --remap-path-prefix=$CARGO_HOME_DIR=/cargo --remap-path-prefix=$RUST_SYSROOT=/rustc" \
     cargo build --release --locked --target wasm32-unknown-unknown
-  rm -rf "$RUST_SRC"
 )
-wasm-bindgen --target web --out-dir "$DIST" \
+rm -rf "$RUST_SRC/snaptone" "$RUST_SRC/snaptone-web"
+wasm-bindgen --target web --out-dir "$STAGE" \
   wasm/snaptone-web/target/wasm32-unknown-unknown/release/snaptone_web.wasm
-rm -f "$DIST/snaptone_web_bg.wasm.d.ts"
+rm -f "$STAGE/snaptone_web_bg.wasm.d.ts"
 
 # --- NAM (C++ via Emscripten) ----------------------------------------------------------
 # Flags live in wasm/nam/CMakeLists.txt (if(EMSCRIPTEN) branch, target nam_wasm).
 # Runs as root inside the container (the emsdk cache must be writable for the
-# wasm-exceptions libc++ variant); ownership is handed back at the end.
+# wasm-exceptions libc++ variant); an EXIT trap hands ownership back even when the build fails.
 docker run --rm -v "$ROOT":/src -w /src "$EMSDK_IMAGE" bash -c "
   set -e
+  trap 'chown -R $(id -u):$(id -g) $NAM_BUILD 2>/dev/null || true' EXIT
   emcmake cmake -S wasm/nam -B $NAM_BUILD -DCMAKE_BUILD_TYPE=Release
   cmake --build $NAM_BUILD --target nam_wasm -j\$(nproc)
-  chown -R $(id -u):$(id -g) $NAM_BUILD
 "
-cp "$NAM_BUILD/nam.mjs" "$NAM_BUILD/nam.wasm" "$DIST/"
-chmod 644 "$DIST"/*   # emcc marks nam.wasm executable; keep git modes stable
+cp "$NAM_BUILD/nam.mjs" "$NAM_BUILD/nam.wasm" "$STAGE/"
+chmod 644 "$STAGE"/*   # emcc marks nam.wasm executable; mktemp files are 600; keep git modes stable
 
 # --- manifest --------------------------------------------------------------------------
 RUST_VERSION="$(rustc --version)" EMSDK_IMAGE="$EMSDK_IMAGE" WASM_BINDGEN_VERSION="$WASM_BINDGEN_VERSION" \
@@ -85,7 +100,7 @@ node --input-type=module -e "
 import { createHash } from 'node:crypto';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { computeSourceHash } from '$ROOT/scripts/wasm-source-hash.mjs';
-const dist = '$ROOT/$DIST';
+const dist = '$STAGE';
 const files = ['nam.mjs', 'nam.wasm', 'snaptone_web.d.ts', 'snaptone_web.js', 'snaptone_web_bg.wasm'];
 const artifacts = Object.fromEntries(
   files.map((f) => [f, createHash('sha256').update(readFileSync(dist + '/' + f)).digest('hex')]),
@@ -101,4 +116,10 @@ const manifest = {
 };
 writeFileSync(dist + '/manifest.json', JSON.stringify(manifest, null, 2) + '\n');
 "
+chmod 644 "$STAGE/manifest.json"
+
+# --- swap in ----------------------------------------------------------------------------
+rm -rf "$DIST"
+mkdir -p "$DIST"
+cp -p "$STAGE"/* "$DIST/"
 ls -l "$DIST"
