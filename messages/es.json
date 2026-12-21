@@ -950,8 +950,9 @@
     "uploadSent": "Enviado a la ranura SnapTone {slot}.",
     "uploadSentHint": "El equipo no confirma la recepción: comprueba la ranura en tu GP-200.",
     "uploadNeedsDevice": "Conecta la GP-200 por USB para escribir (Chrome o Edge). La descarga siempre está disponible.",
+    "keepTabVisible": "Mantén esta pestaña en primer plano durante el envío.",
     "download": "Descargar .vtsi",
-    "firmwareHint": "El firmware {version} es anterior a 1.8; el envío solo se ha probado a partir de 1.8. Puedes intentarlo igualmente.",
+    "firmwareHint": "Probado a partir del firmware 1.8. Firmware anterior: el envío es posible, pero no se ha probado.",
     "powerCycleHint": "Apaga y vuelve a encender la GP-200 antes de reintentarlo. Puedes seguir descargando el .vtsi.",
     "errors": {
       "invalid_file": "No es un archivo .nam válido (o pesa más de 20 MB).",

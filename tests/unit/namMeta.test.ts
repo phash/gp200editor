@@ -55,6 +55,15 @@ describe('parseNamMeta', () => {
     expect(codeOf(() => parseNamMeta('{"architecture":"WaveNet","sample_rate":"fast"}'))).toBe('invalid_file');
   });
 
+  it('rejects "sample_rate": null with invalid_file (NAM core cannot read it either)', () => {
+    expect(codeOf(() => parseNamMeta('{"architecture":"WaveNet","sample_rate":null}'))).toBe('invalid_file');
+  });
+
+  it('treats a finite sample_rate <= 0 as the 48000 default, like nam_wrapper', () => {
+    expect(parseNamMeta('{"architecture":"WaveNet","sample_rate":0}').sampleRate).toBe(48000);
+    expect(parseNamMeta('{"architecture":"WaveNet","sample_rate":-1}').sampleRate).toBe(48000);
+  });
+
   it('ignores a non-string metadata name', () => {
     expect(parseNamMeta('{"architecture":"WaveNet","metadata":{"name":42}}').name).toBeNull();
   });

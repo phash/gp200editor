@@ -4,8 +4,8 @@
  */
 import createNamModule from '../wasm-dist/nam.mjs';
 import initSnaptone, * as snaptone from '../wasm-dist/snaptone_web.js';
-import { runConversion, type NamModule, type SnaptoneWeb } from '../core/namConvert';
-import { NamConvertError, type ConvertPhase } from '../core/namMeta';
+import type { NamModule, SnaptoneWeb } from '../core/namConvert';
+import { createConvertHandler, type ConvertModules } from './namConvertHandler';
 
 interface WorkerScope {
   postMessage(msg: unknown, transfer?: Transferable[]): void;
@@ -13,7 +13,7 @@ interface WorkerScope {
 }
 const scope = self as unknown as WorkerScope;
 
-let modules: Promise<{ nam: NamModule; snaptone: SnaptoneWeb }> | null = null;
+let modules: Promise<ConvertModules> | null = null;
 
 function loadModules() {
   modules ??= (async () => {
@@ -32,16 +32,7 @@ function loadModules() {
   return modules;
 }
 
-scope.addEventListener('message', async (ev) => {
-  const msg = ev.data;
-  if (msg?.type !== 'convert' || typeof msg.json !== 'string') return;
-  try {
-    const mods = await loadModules();
-    const result = await runConversion(mods, msg.json, (phase: ConvertPhase, fraction: number) =>
-      scope.postMessage({ type: 'progress', phase, fraction }),
-    );
-    scope.postMessage({ type: 'done', result }, [result.vtsi.buffer]);
-  } catch (e) {
-    scope.postMessage({ type: 'error', code: e instanceof NamConvertError ? e.code : 'internal' });
-  }
+const handle = createConvertHandler(loadModules, (msg, transfer) => scope.postMessage(msg, transfer));
+scope.addEventListener('message', (ev) => {
+  void handle(ev.data);
 });

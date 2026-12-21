@@ -950,8 +950,9 @@
     "uploadSent": "Envoyé vers l'emplacement SnapTone {slot}.",
     "uploadSentHint": "L'appareil ne confirme pas la réception : vérifiez l'emplacement sur votre GP-200.",
     "uploadNeedsDevice": "Connectez le GP-200 en USB pour l'écriture (Chrome ou Edge). Le téléchargement reste toujours possible.",
+    "keepTabVisible": "Gardez cet onglet au premier plan pendant l'envoi.",
     "download": "Télécharger le .vtsi",
-    "firmwareHint": "Le firmware {version} est antérieur à 1.8 ; l'envoi n'a été testé qu'à partir de 1.8. Vous pouvez quand même essayer.",
+    "firmwareHint": "Testé à partir du firmware 1.8. Firmware plus ancien : envoi possible, mais non testé.",
     "powerCycleHint": "Éteignez puis rallumez le GP-200 avant de réessayer. Vous pouvez toujours télécharger le .vtsi.",
     "errors": {
       "invalid_file": "Ce n'est pas un fichier .nam valide (ou il dépasse 20 Mo).",
@@ -983,8 +984,8 @@
     "licensesSource": "Voir les mentions de licence"
   },
   "betaBanner": {
-    "label": "Beta-testeurs recherchés",
-    "text": "Beta-testeurs recherchés : convertissez des fichiers .nam en SnapTones GP-200 dans votre navigateur (non officiel, bêta)",
+    "label": "Bêta-testeurs recherchés",
+    "text": "Bêta-testeurs recherchés : convertissez des fichiers .nam en SnapTones GP-200 dans votre navigateur (non officiel, bêta)",
     "cta": "Essayer",
     "dismiss": "Fermer l'invitation bêta"
   }

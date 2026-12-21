@@ -950,8 +950,9 @@
     "uploadSent": "Inviato allo slot SnapTone {slot}.",
     "uploadSentHint": "Il dispositivo non conferma la ricezione: controlla lo slot sul tuo GP-200.",
     "uploadNeedsDevice": "Collega il GP-200 via USB per scrivere (Chrome o Edge). Il download è sempre disponibile.",
+    "keepTabVisible": "Tieni questa scheda in primo piano durante l'invio.",
     "download": "Scarica .vtsi",
-    "firmwareHint": "Il firmware {version} è precedente alla 1.8: l'invio è stato testato solo dalla 1.8 in poi. Puoi comunque provare.",
+    "firmwareHint": "Testato dal firmware 1.8 in poi. Firmware precedente: invio possibile, ma non testato.",
     "powerCycleHint": "Spegni e riaccendi il GP-200 prima di riprovare. Puoi ancora scaricare il .vtsi.",
     "errors": {
       "invalid_file": "Non è un file .nam valido (oppure supera i 20 MB).",

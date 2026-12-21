@@ -30,4 +30,20 @@ test.describe('A11y: NAM Beta Page', () => {
       .analyze();
     expect(results.violations).toHaveLength(0);
   });
+
+  test('Fehlerzustand (ungültige Datei) hat keine Accessibility-Verstöße', async ({ page }) => {
+    await page.goto('/de/nam', { waitUntil: 'domcontentloaded' });
+    // Hydration: a file chosen before React attaches onChange would be ignored ('load' capped: Matomo).
+    await page.waitForLoadState('load', { timeout: 15_000 }).catch(() => undefined);
+    await page.getByTestId('nam-dropzone').locator('input[type="file"]').setInputFiles({
+      name: 'broken.nam',
+      mimeType: 'application/json',
+      buffer: Buffer.from('not json'),
+    });
+    await expect(page.getByTestId('nam-error')).toBeVisible();
+    const results = await new AxeBuilder({ page })
+      .withTags(['wcag2a', 'wcag2aa'])
+      .analyze();
+    expect(results.violations).toHaveLength(0);
+  });
 });

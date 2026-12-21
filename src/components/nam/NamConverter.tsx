@@ -23,9 +23,6 @@ import { NamReplyLog } from './NamReplyLog';
 /** Largest .nam we read. Common WaveNet captures are well under 1 MB; anything this big is not a model. */
 export const NAM_MAX_FILE_BYTES = 20 * 1024 * 1024;
 
-/** Lowest firmware the SnapTone upload was captured on. Older → hint only, upload stays allowed. */
-const MIN_FIRMWARE: readonly [number, number] = [1, 8];
-
 const FEEDBACK_HREF = '/feedback?from=/nam&category=BUG';
 
 type Conversion =
@@ -42,12 +39,6 @@ interface ModelInfo {
 
 function baseName(fileName: string): string {
   return fileName.replace(/\.[^.]*$/, '');
-}
-
-function isFirmwareBelowMinimum(values: number[]): boolean {
-  if (values.length < 2) return false;
-  const [major, minor] = values;
-  return major < MIN_FIRMWARE[0] || (major === MIN_FIRMWARE[0] && minor < MIN_FIRMWARE[1]);
 }
 
 function downloadName(name: string): string {
@@ -205,7 +196,6 @@ export function NamConverter() {
     void upload.upload(result.vtsi, name.trim() || 'snaptone', slot);
   };
 
-  const firmwareOld = connected && !!midi.deviceInfo && isFirmwareBelowMinimum(midi.deviceInfo.firmwareValues);
   const uploadError = uploadIsCurrent && upload.state === 'error' && upload.errorCode ? upload.errorCode : null;
   const showReplyLog = uploadIsCurrent
     && (upload.state === 'sent' || (upload.state === 'error' && upload.errorCode !== 'not_connected'));
@@ -213,6 +203,13 @@ export function NamConverter() {
 
   const panel = { border: '1px solid var(--border-subtle)', background: 'var(--bg-surface)' };
   const amberBtn = { border: '1px solid rgba(212,162,78,0.5)', color: 'var(--accent-amber)', background: 'rgba(212,162,78,0.08)' };
+  // Red only for the frame: --accent-red text on the tinted panel is 3.6:1, below WCAG AA.
+  const errorBox = {
+    color: 'var(--text-primary)',
+    border: '1px solid rgba(196,78,78,0.5)',
+    borderLeft: '3px solid var(--accent-red)',
+    background: 'rgba(196,78,78,0.06)',
+  };
 
   return (
     <div>
@@ -288,7 +285,7 @@ export function NamConverter() {
         )}
 
         {conversion.status === 'error' && (
-          <p data-testid="nam-error" role="alert" className="mt-4 text-sm rounded px-3 py-2" style={{ color: 'var(--accent-red)', border: '1px solid rgba(196,78,78,0.4)', background: 'rgba(196,78,78,0.06)' }}>
+          <p data-testid="nam-error" role="alert" className="mt-4 text-sm rounded px-3 py-2" style={errorBox}>
             {t(`errors.${conversion.code}`)}
           </p>
         )}
@@ -337,11 +334,10 @@ export function NamConverter() {
               </fieldset>
             </div>
 
-            {firmwareOld && (
-              <p data-testid="nam-firmware-hint" className="text-xs mb-3" style={{ color: 'var(--accent-amber)' }}>
-                {t('firmwareHint', { version: midi.deviceInfo!.firmwareValues.join('.') })}
-              </p>
-            )}
+            {/* Static: the device does not report its firmware version over SysEx. */}
+            <p data-testid="nam-firmware-hint" className="text-xs mb-3" style={{ color: 'var(--accent-amber)' }}>
+              {t('firmwareHint')}
+            </p>
 
             <div className="flex flex-wrap items-center gap-3">
               <button
@@ -369,18 +365,23 @@ export function NamConverter() {
                 {t('download')}
               </button>
             </div>
+            {/* Background tabs throttle the chunk timer; the upload is slower but still completes. */}
+            <p data-testid="nam-tab-hint" className="text-xs mt-2" style={{ color: 'var(--text-muted)' }}>{t('keepTabVisible')}</p>
             {!connected && (
               <p className="text-xs mt-2" style={{ color: 'var(--text-muted)' }}>{t('uploadNeedsDevice')}</p>
             )}
 
-            {uploadIsCurrent && upload.state === 'sent' && (
-              <p role="status" className="text-sm mt-3" style={{ color: 'var(--accent-green)' }}>
-                {t('uploadSent', { slot: (uploadRun?.slot ?? slot) + 1 })}{' '}
-                <span style={{ color: 'var(--text-secondary)' }}>{t('uploadSentHint')}</span>
-              </p>
-            )}
+            {/* Always mounted: screen readers announce a live region's text changes, not its insertion. */}
+            <p data-testid="nam-upload-status" role="status" className="text-sm empty:hidden mt-3" style={{ color: 'var(--accent-green)' }}>
+              {uploadIsCurrent && upload.state === 'sent' && (
+                <>
+                  {t('uploadSent', { slot: (uploadRun?.slot ?? slot) + 1 })}{' '}
+                  <span style={{ color: 'var(--text-secondary)' }}>{t('uploadSentHint')}</span>
+                </>
+              )}
+            </p>
             {uploadError && (
-              <p data-testid="nam-error" role="alert" className="mt-3 text-sm rounded px-3 py-2" style={{ color: 'var(--accent-red)', border: '1px solid rgba(196,78,78,0.4)', background: 'rgba(196,78,78,0.06)' }}>
+              <p data-testid="nam-error" role="alert" className="mt-3 text-sm rounded px-3 py-2" style={errorBox}>
                 {t(`uploadErrors.${uploadError}`)}{' '}
                 {uploadError !== 'not_connected' && (
                   <span style={{ color: 'var(--text-primary)' }}>{t('powerCycleHint')}</span>

@@ -950,8 +950,9 @@
     "uploadSent": "Enviado para a posição SnapTone {slot}.",
     "uploadSentHint": "O equipamento não confirma a receção: verifique a posição na sua GP-200.",
     "uploadNeedsDevice": "Ligue a GP-200 por USB para escrever (Chrome ou Edge). A transferência está sempre disponível.",
+    "keepTabVisible": "Mantenha este separador em primeiro plano durante o envio.",
     "download": "Transferir .vtsi",
-    "firmwareHint": "O firmware {version} é anterior à 1.8; o envio só foi testado a partir da 1.8. Pode tentar na mesma.",
+    "firmwareHint": "Testado a partir do firmware 1.8. Firmware anterior: envio possível, mas não testado.",
     "powerCycleHint": "Desligue e volte a ligar a GP-200 antes de tentar de novo. Pode continuar a transferir o .vtsi.",
     "errors": {
       "invalid_file": "Não é um ficheiro .nam válido (ou tem mais de 20 MB).",

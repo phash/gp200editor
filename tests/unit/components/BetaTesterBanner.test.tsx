@@ -15,7 +15,9 @@ const trackEvent = vi.fn();
 vi.mock('@/lib/analytics', () => ({ trackEvent: (...a: unknown[]) => trackEvent(...a) }));
 
 import { BetaTesterBanner, BETA_BANNER_SHOW_DELAY_MS } from '@/components/BetaTesterBanner';
+import { WHATS_NEW_SHOW_DELAY_MS } from '@/components/WhatsNewDialog';
 import { BETA_BANNER_ID, BETA_BANNER_DISMISSED_KEY } from '@/lib/betaBanner';
+import { isOtherModalOpen } from '@/lib/whatsNew';
 import { installMemoryStorage } from '../memoryStorage';
 
 function setWebdriver(value: boolean) {
@@ -97,5 +99,41 @@ describe('BetaTesterBanner', () => {
     document.body.appendChild(dialog);
     renderAndWait();
     expect(screen.queryByRole('region')).toBeNull();
+  });
+
+  it('hides at once when the route changes, then re-checks after the delay', () => {
+    const { rerender } = renderAndWait();
+    expect(screen.getByRole('region')).toBeInTheDocument();
+    pathname = '/nam';
+    rerender(<BetaTesterBanner />);
+    expect(screen.queryByRole('region')).toBeNull();
+    act(() => {
+      vi.advanceTimersByTime(BETA_BANNER_SHOW_DELAY_MS);
+    });
+    expect(screen.queryByRole('region')).toBeNull();
+    pathname = '/gallery';
+    rerender(<BetaTesterBanner />);
+    expect(screen.queryByRole('region')).toBeNull();
+    act(() => {
+      vi.advanceTimersByTime(BETA_BANNER_SHOW_DELAY_MS);
+    });
+    expect(screen.getByRole('region')).toBeInTheDocument();
+  });
+
+  it('waits longer than the WhatsNew dialog, so it can see that dialog first', () => {
+    expect(BETA_BANNER_SHOW_DELAY_MS).toBe(WHATS_NEW_SHOW_DELAY_MS + 600);
+    expect(BETA_BANNER_SHOW_DELAY_MS).toBeGreaterThan(WHATS_NEW_SHOW_DELAY_MS);
+  });
+
+  it('overlays the page as a fixed bottom bar that the modal detection does not mistake for a dialog', () => {
+    renderAndWait();
+    const region = screen.getByRole('region');
+    expect(region.className).toMatch(/\bfixed\b/);
+    expect(region.className).toMatch(/\bbottom-0\b/);
+    expect(region.className).not.toMatch(/\binset-0\b/);
+    expect(isOtherModalOpen(document)).toBe(false);
+    // keyboard reachable: the CTA and the close button stay in the tab order
+    expect(screen.getByRole('link', { name: 'betaBanner.cta' })).not.toHaveAttribute('tabindex', '-1');
+    expect(screen.getByRole('button', { name: 'betaBanner.dismiss' })).not.toHaveAttribute('tabindex', '-1');
   });
 });

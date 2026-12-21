@@ -10,9 +10,10 @@ import {
   shouldShowBetaBanner,
 } from '@/lib/betaBanner';
 import { isOtherModalOpen, safeStorage } from '@/lib/whatsNew';
+import { WHATS_NEW_SHOW_DELAY_MS } from '@/components/WhatsNewDialog';
 
-/** Later than WhatsNewDialog (1200 ms) so it can see that dialog and stay away. */
-export const BETA_BANNER_SHOW_DELAY_MS = 1800;
+/** Later than WhatsNewDialog so it can see that dialog and stay away. */
+export const BETA_BANNER_SHOW_DELAY_MS = WHATS_NEW_SHOW_DELAY_MS + 600;
 
 /**
  * Slim invitation to beta-test the unlisted /nam page. Client-only: renders
@@ -24,6 +25,8 @@ export function BetaTesterBanner() {
   const [visible, setVisible] = useState(false);
 
   useEffect(() => {
+    // A route change hides the banner at once; it re-appears only if the new page qualifies.
+    setVisible(false);
     const timer = window.setTimeout(() => {
       const local = safeStorage(() => window.localStorage);
       let dismissed: string | null = null;
@@ -59,13 +62,17 @@ export function BetaTesterBanner() {
   };
 
   // No "Shown" event: Matomo counts events as actions, which would hide bounces.
+  // Fixed bottom overlay: appearing late must not push the page down (no layout shift).
+  // z-30 stays below the mobile menu (z-40) and every dialog (z-50/60); no `inset-0`, so
+  // isOtherModalOpen() does not take the bar for a modal.
   return (
     <section
       aria-label={t('label')}
-      className="flex flex-wrap items-center justify-center gap-x-4 gap-y-2 px-4 py-2 text-sm"
+      className="fixed bottom-0 left-0 right-0 z-30 flex flex-wrap items-center justify-center gap-x-4 gap-y-2 px-4 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] text-sm"
       style={{
         background: 'var(--bg-surface)',
-        borderBottom: '1px solid var(--accent-amber-dim)',
+        borderTop: '1px solid var(--accent-amber-dim)',
+        boxShadow: '0 -4px 16px rgba(0,0,0,0.5)',
         color: 'var(--text-primary)',
       }}
     >

@@ -68,12 +68,14 @@ export function parseNamMeta(json: string): NamMeta {
   if (!isRecord(doc) || typeof doc.architecture !== 'string' || doc.architecture === '') {
     throw new NamConvertError('invalid_file', 'missing architecture');
   }
+  // Mirrors nam_wrapper.cpp: a missing key or a value <= 0 means the 48 kHz default. A present
+  // but non-numeric value (including null) is unreadable for NAM core (json type_error).
   let sampleRate = DEFAULT_SAMPLE_RATE;
-  if (doc.sample_rate !== undefined && doc.sample_rate !== null) {
+  if (doc.sample_rate !== undefined) {
     if (typeof doc.sample_rate !== 'number' || !Number.isFinite(doc.sample_rate)) {
       throw new NamConvertError('invalid_file', 'bad sample_rate');
     }
-    sampleRate = doc.sample_rate;
+    if (doc.sample_rate > 0) sampleRate = doc.sample_rate;
   }
   const meta = doc.metadata;
   const name = isRecord(meta) && typeof meta.name === 'string' ? meta.name : null;

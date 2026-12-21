@@ -45,6 +45,7 @@ const REQUIRED_KEYS = [
   'uploadNeedsDevice',
   'download',
   'firmwareHint',
+  'keepTabVisible',
   'powerCycleHint',
   'errors.invalid_file',
   'errors.unsupported_rate',
@@ -87,6 +88,10 @@ function get(block: unknown, dotted: string): unknown {
 }
 
 describe('betaBanner messages', () => {
+  it('fr spells bêta with the accent throughout', () => {
+    expect(JSON.stringify(load('fr').betaBanner)).not.toMatch(/Beta|beta(?!\w)/);
+  });
+
   const KEYS = ['label', 'text', 'cta', 'dismiss'] as const;
   const en = load('en').betaBanner as Record<string, string>;
   for (const locale of LOCALES) {
@@ -130,6 +135,17 @@ describe('namConvert messages', () => {
     const de = load('de').namConvert;
     expect(get(de, 'uploadSent')).toMatch(/gesendet/i);
     expect(JSON.stringify(de)).not.toMatch(/gespeichert/i);
+  });
+
+  it('states the firmware note statically (firmware is not readable over SysEx)', () => {
+    for (const locale of LOCALES) {
+      const text = get(load(locale).namConvert, 'firmwareHint') as string;
+      expect(text, locale).toContain('1.8');
+      expect(text, locale).not.toContain('{version}');
+    }
+    expect(get(load('de').namConvert, 'firmwareHint')).toBe(
+      'Getestet ab Firmware 1.8. Ältere Firmware: Upload möglich, aber ungetestet.',
+    );
   });
 
   it('does not promise the device sound before the listening test', () => {

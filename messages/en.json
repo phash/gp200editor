@@ -950,8 +950,9 @@
     "uploadSent": "Sent to SnapTone slot {slot}.",
     "uploadSentHint": "The device does not confirm receipt – check the slot on your GP-200.",
     "uploadNeedsDevice": "Connect the GP-200 over USB to write it (Chrome or Edge). Downloading always works.",
+    "keepTabVisible": "Keep this tab in the foreground while sending.",
     "download": "Download .vtsi",
-    "firmwareHint": "Firmware {version} is older than 1.8 – the upload has only been tested from 1.8 on. You can still try.",
+    "firmwareHint": "Tested from firmware 1.8 on. Older firmware: upload possible, but untested.",
     "powerCycleHint": "Switch the GP-200 off and on again before you retry. You can still download the .vtsi.",
     "errors": {
       "invalid_file": "This is not a valid .nam file (or it is larger than 20 MB).",

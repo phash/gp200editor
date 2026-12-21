@@ -208,19 +208,64 @@ describe('NamConverter', () => {
     expect(trackEvent).toHaveBeenCalledWith('SnapTone', 'Error', 'timeout');
   });
 
-  it('warns on firmware older than 1.8 but still allows the upload', async () => {
+  it('shows the static firmware note next to the upload controls with the real deviceInfo shape', async () => {
     midi.status = 'connected';
-    midi.deviceInfo = { deviceType: 0, firmwareValues: [1, 7, 2], versionAccepted: true };
+    // parseIdentityResponse never carries the firmware version: firmwareValues is always []
+    midi.deviceInfo = { deviceType: 0, firmwareValues: [], versionAccepted: true };
     await convertOnce();
-    expect(screen.getByTestId('nam-firmware-hint')).toBeInTheDocument();
+    expect(screen.getByTestId('nam-firmware-hint').textContent).toBe('namConvert.firmwareHint');
     expect(screen.getByTestId('nam-upload')).toBeEnabled();
   });
 
-  it('shows no firmware hint on 1.8 or newer', async () => {
-    midi.status = 'connected';
-    midi.deviceInfo = { deviceType: 0, firmwareValues: [1, 8, 0], versionAccepted: true };
+  it('shows the firmware note without a device too', async () => {
     await convertOnce();
-    expect(screen.queryByTestId('nam-firmware-hint')).toBeNull();
+    expect(screen.getByTestId('nam-firmware-hint')).toBeInTheDocument();
+  });
+
+  it('asks to keep the tab in the foreground next to the upload button', async () => {
+    await convertOnce();
+    expect(screen.getByTestId('nam-tab-hint').textContent).toBe('namConvert.keepTabVisible');
+  });
+
+  it('keeps the upload status live region mounted and fills it once sent', async () => {
+    midi.status = 'connected';
+    await convertOnce();
+    const live = screen.getByTestId('nam-upload-status');
+    expect(live.getAttribute('role')).toBe('status');
+    expect(live.textContent).toBe('');
+    fireEvent.click(screen.getByTestId('nam-upload'));
+    uploadState.state = 'sent';
+    fireEvent.change(screen.getByTestId('nam-name-input'), { target: { value: 'Q' } });
+    expect(screen.getByTestId('nam-upload-status')).toBe(live);
+    expect(live.textContent).toContain('namConvert.uploadSent');
+  });
+
+  it('aborts the running conversion when the page unmounts', async () => {
+    let signal: AbortSignal | undefined;
+    convertNam.mockImplementationOnce((_j, _p, s) => {
+      signal = s;
+      return new Promise(() => {});
+    });
+    const { unmount } = render(<NamConverter />);
+    drop(namFile());
+    await waitFor(() => expect(convertNam).toHaveBeenCalled());
+    expect(signal?.aborted).toBe(false);
+    unmount();
+    expect(signal?.aborted).toBe(true);
+  });
+
+  it('recovers from an internal error: the next drop converts normally', async () => {
+    convertNam.mockRejectedValueOnce(new NamConvertError('internal'));
+    render(<NamConverter />);
+    drop(namFile('first.nam'));
+    const err = await screen.findByTestId('nam-error');
+    expect(err.textContent).toContain('namConvert.errors.internal');
+    convertNam.mockResolvedValueOnce(result({ suggestedName: 'Second' }));
+    drop(namFile('second.nam'));
+    await screen.findByTestId('nam-result');
+    expect(screen.queryByTestId('nam-error')).toBeNull();
+    expect((screen.getByTestId('nam-name-input') as HTMLInputElement).value).toBe('Second');
+    expect(convertNam).toHaveBeenCalledTimes(2);
   });
 
   it('aborts the running conversion when a second file is dropped and never shows the stale result', async () => {
