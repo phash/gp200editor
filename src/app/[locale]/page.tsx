@@ -132,7 +132,7 @@ export default async function HomePage({ params }: Props) {
               <span className="w-2.5 h-2.5 rounded-full" style={{ background: 'var(--accent-green)' }} aria-hidden />
               <span
                 className="ml-3 font-mono-display text-[10px] tracking-wider"
-                style={{ color: 'var(--text-muted)' }}
+                style={{ color: 'var(--text-secondary)' }}
               >
                 preset-forge.com/editor
               </span>
