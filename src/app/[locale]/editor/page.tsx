@@ -274,6 +274,13 @@ export default function EditorPage() {
     }
   }, [midiDevice.status]);
 
+  // Leaving the editor (e.g. for /nam) must not leave a live push or slot write streaming to the
+  // device: the MIDI connection outlives this page and other pages send on it.
+  useEffect(() => () => {
+    pushAbortRef.current?.abort();
+    slotWriteRef.current?.abort();
+  }, []);
+
   const handleFile = useCallback((buffer: Uint8Array, filename: string) => {
     try {
       let decoded: GP200Preset;

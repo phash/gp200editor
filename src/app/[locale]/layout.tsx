@@ -11,6 +11,7 @@ import { Navbar } from '@/components/Navbar';
 import { MatomoRouteTracker } from '@/components/MatomoRouteTracker';
 import { AnalyticsClickTracker } from '@/components/AnalyticsClickTracker';
 import { WhatsNewDialog } from '@/components/WhatsNewDialog';
+import { BetaTesterBanner } from '@/components/BetaTesterBanner';
 import { ClientProviders } from './ClientProviders';
 import { buildAlternates, localeUrl, BASE_URL, type Locale } from '@/lib/hreflang';
 import { serializeJsonLd } from '@/lib/jsonLd';
@@ -116,6 +117,8 @@ export default async function LocaleLayout({ children, params }: Props) {
         <NextIntlClientProvider messages={messages}>
           <ClientProviders>
             <Navbar />
+            {/* Client-only beta call-out for the unlisted /nam page; renders nothing on the server. */}
+            <BetaTesterBanner />
             <main className="flex-1">{children}</main>
             <Footer />
           </ClientProviders>

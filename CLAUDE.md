@@ -26,7 +26,7 @@ npm run test:e2e                 # Playwright E2E (App muss laufen + Garage + DB
 npm run lint                     # ESLint
 npm run build                    # Production Build
 npx next start -p 3123           # Prod-Build lokal servieren — Header, Canonicals, Redirects prüfen; Amp/Share-Seiten brauchen vorher `docker compose up -d postgres garage`
-npm run ci                       # Lokale CI: lint + typecheck + test + build + rust (ersetzt GH Actions; rust = cargo test in wasm/snaptone, ohne cargo übersprungen)
+npm run ci                       # Lokale CI: lint + typecheck + test + wasm (`npm run test:wasm`, echte Wasm-Tests allein) + build + rust (ersetzt GH Actions; rust = cargo test in wasm/snaptone, ohne cargo übersprungen)
 bash scripts/local-ci.sh lint typecheck   # Einzelne Stages
 npx vitest run path/test.ts -t "pattern"  # Single-File + Test-Name-Grep (schnelles TDD-Iterate)
 ```
@@ -112,7 +112,7 @@ src/
 | Tests + E2E-Konventionen | [`docs/testing.md`](docs/testing.md) |
 | Library / Preset-Ingest | [`docs/library-ingest.md`](docs/library-ingest.md) |
 | SysEx-Protokoll (USB MIDI) | [`docs/sysex-protocol.md`](docs/sysex-protocol.md) |
-| SnapTone/VTSI (Format, Upload, Geräte-Signalmodell) | [`docs/snaptone-vtsi.md`](docs/snaptone-vtsi.md) · Clean-Room-Herkunft + Patent-Gate: [`docs/snaptone-fit-provenance.md`](docs/snaptone-fit-provenance.md) |
+| SnapTone/VTSI (Format, Upload, Geräte-Signalmodell, `/nam`-Browser-Build §8.1) | [`docs/snaptone-vtsi.md`](docs/snaptone-vtsi.md) · Wasm-Artefakte `src/wasm-dist/` nur via `scripts/build-wasm.sh` (testbox) neu bauen · Clean-Room-Herkunft + Patent-Gate: [`docs/snaptone-fit-provenance.md`](docs/snaptone-fit-provenance.md) |
 | Deployment + Docker + Hardware | [`docs/deployment.md`](docs/deployment.md) |
 | Guides (Long-Form, pro Locale) | `src/content/guides/{en,de,es,pt-BR}.ts` · Struktur-Parität per `tests/unit/guides-content.test.ts` · Roadmap `docs/content-roadmap.md` |
 | SEO-Meta | Seiten: `metaTitle`/`metaDescription` in `messages/*.json` · Share-Seiten: `src/lib/presetMeta.ts` |

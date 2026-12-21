@@ -1,7 +1,8 @@
 # Tests
 
 ```bash
-npm run test              # Unit-Tests (Vitest)
+npm run test              # Unit-Tests (Vitest, ohne *.wasm.test.ts)
+npm run test:wasm         # Echte-Wasm-Tests (*.wasm.test.ts, eigene Config vitest.wasm.config.ts)
 npm run test:coverage     # Coverage-Report
 npm run test:e2e          # Playwright E2E (App + Garage + DB erforderlich)
 ```
@@ -31,6 +32,19 @@ Stand 2026-10-22: 846 Tests in 78 Dateien (inkl. Unterordner `api/`, `components
 
 `bash scripts/local-ci.sh rust` (Teil von `npm run ci`) führt zwei Läufe aus: `cargo test --release` und `cargo test --release --features bench-cli` (CLI-Binaries, `fit_cli`, ESR-Regressionstor `fit_regression`). Sind `cmake`, ein C++-Compiler und das Submodul `wasm/nam/NeuralAmpModelerCore` vorhanden, baut die Stufe `wasm/nam/build/nam-render` (Release) und setzt `NAM_RENDER`; sonst erscheint eine Warnzeile und `fit_regression` wird übersprungen. Läufe > 30 s gehören auf testbox (`tb-run`).
 
+## Wasm-Artefakte (`src/wasm-dist/`)
+
+`nam.mjs`/`nam.wasm` (NeuralAmpModelerCore, Emscripten) und `snaptone_web.{js,d.ts}`/`snaptone_web_bg.wasm` (`wasm/snaptone-web`) sind eingecheckt; `manifest.json` hält Quell-Hash, sha256 je Datei und Toolchain. Gebaut wird nur mit `scripts/build-wasm.sh` auf testbox (gepinntes `emscripten/emsdk`-Image, `cargo` wasm32 + `wasm-bindgen` 0.2.130):
+
+```bash
+ssh testbox "tb-run 'gp200editor:build-wasm (cachytop)' -- bash -lc 'cd ~/work/<kopie> && bash scripts/build-wasm.sh'"
+rsync -a testbox:work/<kopie>/src/wasm-dist/ src/wasm-dist/   # + wasm/nam/.submodule-commit
+```
+
+`tests/unit/namConvert.wasm.test.ts` (Muster `*.wasm.test.ts`) lädt die echten Module und konvertiert die Test-Modelle in `wasm/nam/testdata/` — CPU-lastig, zig Sekunden. Diese Dateien sind aus `npm run test` ausgeschlossen (`vitest.config.ts` `exclude`), weil sie parallele Worker aushungern und dateisystem-lastige Tests dann zufällig ins 5-s-Timeout laufen. Sie laufen allein über `npm run test:wasm` (`vitest.wasm.config.ts`) bzw. als eigene Stufe `wasm` in `scripts/local-ci.sh` (nach `test`, vor `build`).
+
+`tests/unit/wasm-artifacts.test.ts` prüft die sha256 jeder Datei, den Quell-Hash (`scripts/wasm-source-hash.mjs`: `wasm/snaptone{,-web}` Cargo + `src/**`, `wasm/nam/{CMakeLists.txt,nam_wrapper.*}`, Submodul-Commit, `scripts/build-wasm.sh`) und < 3 MB gzip für beide `.wasm`. Rot mit „wasm artefacts stale“ = Quellen geändert ohne Rebuild. Ohne git (rsync-Kopie, Docker-Kontext) liest der Hash den Submodul-Commit aus `wasm/nam/.submodule-commit`, das der Build in einem git-Checkout schreibt.
+
 ## E2E-Tests (`tests/e2e/`)
 
 - `editor.spec.ts` – Datei-Upload, Preset-Anzeige, Effekt-Toggle
@@ -43,6 +57,12 @@ Stand 2026-10-22: 846 Tests in 78 Dateien (inkl. Unterordner `api/`, `components
 - `comments-flow.spec.ts` – Kommentar posten → antworten → bearbeiten → soft-delete (Antwort bleibt)
 - `audio-upload.spec.ts` – Audio-Snippet im Save-Dialog hochladen, erscheint auf der Share-Seite
 - `playlists.spec.ts`, `gallery*.spec.ts`, `i18n-locales.spec.ts`, `offline.spec.ts`, `library-share-seo.spec.ts`, `verify-reminder.spec.ts`, `firmware-compat.spec.ts`
+- `nam.spec.ts` – `/nam`-Beta: Warnung, `noindex`, kein Navbar-Link; konvertiert `wasm/nam/testdata/{wavenet,lstm,A2}.nam` im echten Chromium (Worker + Wasm unter der Site-CSP), Download = 8192 Byte, beide `.wasm` von `/_next/static/media/` mit `Content-Type: application/wasm`, Laufzeit < 30 s (`NAM_TOTAL_MS=<n>` im Log). Braucht weder DB noch Garage. Gegen einen Prod-Build laufen lassen (Dev-Server kompiliert den Worker erst beim ersten Aufruf und verfälscht die Zeit):
+  ```bash
+  npm run build && npx next start -p 3123 &
+  TMPDIR=$HOME/.tmp-playwright PLAYWRIGHT_BASE_URL=http://localhost:3123 npx playwright test tests/e2e/nam.spec.ts --workers=1 --reporter=list
+  ```
+  Auf testbox über `tb-run`; danach Server beenden (der `next-server`-Kindprozess überlebt ein `kill` auf `npx`) und `.next` löschen. `a11y.spec.ts` prüft `/de/nam` mit.
 - `midi-*.spec.ts` – MIDI-Handshake/Diagnose; `midi-hardware.spec.ts` braucht echtes Gerät (`playwright-hw.config.ts`)
 
 ## E2E-Konventionen (wichtig für parallele Tests)

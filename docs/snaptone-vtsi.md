@@ -451,3 +451,26 @@ Wissen aus dem Valeton-Editor. Bis zum Gerätetest bleibt der Pegelbezug offen.
 ## 8. NAM → SnapTone-Fit (Teil 2)
 
 Der Fit (`wasm/snaptone/src/fit`) erzeugt aus der Antwort eines NAM-Modells auf einen festen Stimulus eine VTSI nach §3/§7.3 durch direkte Optimierung aller Blockparameter gegen den ESR (Verfahren, Herkunft und Ausweichregeln: `docs/snaptone-fit-provenance.md`). Private Abnahme: 14 von 15 Modellen bestehen ihre Grenze. Bekannte Grenze: Der eine Fehlschlag ist ein Overdrive-Pedal-Modell mit geringer Verzerrung, dessen Fit vom Trainingsstimulus schlecht auf das unabhängige Abnahmesignal verallgemeinert (Trainings-ESR deutlich unter dem Bench-ESR).
+
+### 8.1 Browser-Build und `/nam` (Teil 3)
+
+Die Seite `/nam` (öffentlich, aber nicht verlinkt: `noindex`, nicht in Sitemap/Navbar/Hilfe) konvertiert ein `.nam`-Modell komplett im Browser. Das Modell verlässt den Rechner nie.
+
+**Ablauf:** `src/components/nam/NamConverter.tsx` → `convertNam()` (`src/lib/namConvertClient.ts`) startet je Konvertierung einen eigenen Modul-Worker `src/workers/namConvert.worker.ts` und beendet ihn danach (auch bei Abbruch, Fehler oder neuer Datei — kein veralteter Treffer). Der Worker lädt `nam.mjs`/`nam.wasm` (NeuralAmpModelerCore) und `snaptone_web` aus `src/wasm-dist/` und ruft `runConversion()` (`src/core/namConvert.ts`): Modell laden → Inferenz auf den Stimulus → Fit → 8192-Byte-VTSI.
+
+**Worker-Protokoll:**
+
+| Richtung | Nachricht |
+|---|---|
+| Seite → Worker | `{ type: 'convert', json: string }` (Inhalt der `.nam`-Datei) |
+| Worker → Seite | `{ type: 'progress', phase: 'load' \| 'inference' \| 'fit', fraction: 0…1 }` |
+| Worker → Seite | `{ type: 'done', result }` — `result: ConvertResult` — `vtsi` (Uint8Array, als Transferable), `trainEsr`, `architecture`, `sampleRate`, `suggestedName`, `timings` |
+| Worker → Seite | `{ type: 'error', code }` — Code aus `CONVERT_ERROR_CODES` (`src/core/namMeta.ts`); Unbekanntes, Wasm-Panic oder Worker-`error`-Event → `internal` |
+
+**Assets und CSP:** Der Worker importiert die Module per `new URL('../wasm-dist/….wasm', import.meta.url)`, webpack legt sie content-gehasht unter `/_next/static/media/*.wasm` ab (kein `public/`, damit `public/sw.js` nichts Veraltetes cached). Next liefert sie mit `Content-Type: application/wasm` aus (nötig für `instantiateStreaming`). CSP (`next.config.mjs`): `script-src … 'wasm-unsafe-eval'`, `worker-src 'self'`; keine `blob:`-Worker, kein SharedArrayBuffer, kein COOP/COEP. `node:`-Importe aus `nam.mjs` blendet ein `IgnorePlugin` für `src/wasm-dist` aus.
+
+**Laufzeit** (Chromium/Playwright, Prod-Build auf testbox unter Last, Datei gewählt → Ergebnis inkl. Wasm-Laden, 2026-12-21): `wavenet.nam` 7,3 s, `lstm.nam` 7,0 s, `A2.nam` (SlimmableContainer, 666 KB) 8,0 s — Budget 30 s, geprüft von `tests/e2e/nam.spec.ts` (`NAM_TOTAL_MS=` im Log).
+
+**Upload von `/nam`** (`src/hooks/useSnapToneUpload.ts`): stoppt vor Chunk 1 den Hintergrund-Lader der Preset-Namen (`pauseNameLoading()` am MIDI-Kontext), damit keine Lese-Requests zwischen die Chunks geraten; der Editor bricht beim Verlassen einen laufenden Live-Push/Slot-Write ab. Gesamtbudget `45 × 1,1 s + 5 s`, weil Hintergrund-Tabs die 20-ms-Pausen auf ~1 s drosseln (Hinweis „Tab im Vordergrund lassen“ auf der Seite). `InvalidStateError` beim Senden (USB gezogen) → Fehler `disconnected`. Die Firmware-Version kommt nicht per SysEx (`firmwareValues` ist immer leer), daher steht der Hinweis „getestet ab 1.8“ statisch neben dem Upload.
+
+**Artefakte neu bauen:** Nach jeder Änderung an `wasm/snaptone{,-web}`, `wasm/nam/{CMakeLists.txt,nam_wrapper.*}`, am Submodul-Commit oder an `scripts/build-wasm.sh` muss `scripts/build-wasm.sh` auf testbox laufen und `src/wasm-dist/` (+ `wasm/nam/.submodule-commit`) zurückkopiert und eingecheckt werden; sonst wird `tests/unit/wasm-artifacts.test.ts` rot („wasm artefacts stale“ mit Verweis auf das Skript). Befehle, Quell-Hash und `npm run test:wasm`: `docs/testing.md` Abschnitt „Wasm-Artefakte“.

@@ -1,0 +1,7 @@
+# wasm build inputs are hashed byte-for-byte (scripts/wasm-source-hash.mjs): keep LF everywhere
+wasm/** text=auto eol=lf
+scripts/build-wasm.sh text eol=lf
+scripts/wasm-source-hash.mjs text eol=lf
+# Committed build output: hashed in manifest.json and tests/unit/wasm-artifacts.test.ts — never convert line endings
+src/wasm-dist/** -text
+src/wasm-dist/*.wasm binary
