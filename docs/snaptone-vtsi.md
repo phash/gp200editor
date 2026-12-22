@@ -59,7 +59,7 @@ ein Gerät gesendet**.
 | Offset | Typ | Inhalt |
 |---|---|---|
 | 0 | 4 B | Kennung `13 10 18 20` |
-| 4 | u32 | Ziel-Slot, 0-basiert. Beide Mitschnitte zeigen `0`; dass `0` = SnapTone 1 und `1` = SnapTone 2 ist, ist Annahme (Zuordnung zu den Modulen §6 #6) |
+| 4 | u32 | Ziel-Slot 0–9 (§2.3). Alle Mitschnitte zeigen `0`; die Slots 1–9 sind beim Upload nicht am Gerät geprüft |
 | 8 | u32 | Bytesumme aller 8192 VTSI-Bytes (vorzeichenlos, modulo 2³²) |
 | 12 | 16 B | Name, ASCII. Belegt [Capture]: beide Mitschnitte enthalten 16 Zeichen ohne NUL (abgeschnittene längere Namen) — alle 16 Zeichen nutzbar, kein Abschluss-NUL. Annahme: kürzere Namen mit NUL auffüllen (in keinem Mitschnitt gesehen) |
 | 28 | 8192 B | VTSI-Container (§1) |
@@ -80,6 +80,26 @@ F7
 
 `off` ist der Byte-Offset im 8220-Byte-Stream (0, 183, 366, …). Im Mitschnitt lagen zwischen zwei Chunks im Median
 ~11 ms. Eine Antwort des Geräts auf den Upload ist nicht dokumentiert (§6).
+
+### 2.3 Slots und Slot-Abfrage
+
+Das Gerät hat 10 SnapTone-Slots. 0–4 = AMP SnapTone 1–5, 5–9 = DST SnapTone 1–5. Belege: die Effekt-IDs
+`0x0F000000`–`0x0F000009` (0–4 im AMP-, 5–9 im DST-Block) und dieselbe Zuordnung im Projekt
+[Live Studio](https://github.com/copperchain-labs/Live-Studio) (GPL-3.0). Beim Upload ist sie nicht am Gerät geprüft.
+
+Abfrage eines Slots: Record `0x1012`, 24 Byte Daten, als `CMD 0x11` gesendet, Antwort als `CMD 0x12`
+[Capture 20260319-114632, alle 10 Slots]:
+
+| Offset | Typ | Inhalt |
+|---|---|---|
+| 0 | u16 | Slot 0–9 |
+| 2 | u16 | Anfrage: `1`. Antwort: `1` = leer [Capture], `0` = belegt [Live Studio] |
+| 4 | 4 B | unbekannt |
+| 8 | 16 B | Name [Live Studio; unsere Mitschnitte enthalten nur leere Slots] |
+
+Eine eigene Quittung für den Upload ist nicht bekannt. `/nam` fragt den Ziel-Slot deshalb vor dem Senden einmal und
+danach bis zu 5 s lang ab. Taucht der neue Name auf, meldet die Seite das. Es belegt den Namen, nicht den Klang.
+Stand der Name schon vorher dort oder bleibt die Antwort aus, sagt die Seite, dass sie es nicht bestätigen kann.
 
 ---
 
@@ -386,9 +406,9 @@ Senden selbst prüfen (§3.3). Fundstellen stehen in der privaten Arbeitsnotiz.
 | 1 | Abtastrate 44,1 kHz nur aus den EQ-Konstanten geschlossen, nicht aus einer Ratenkonstante. | Falsche Rate → alle IRs und Filter verstimmt. Gering: Indiz ist eindeutig (drei runde Frequenzen). Am Gerät mit einem Sinus durch eine Test-VTSI bestätigen. |
 | 2 | Pegelbezug (siehe §7.4): welchem Spannungspegel am Instrumenteneingang der Wert 1,0 im Engine-Puffer entspricht, und was vor dem Modul in der Kette passiert (PRE/WAH-Slots, Eingangsstufe). | Bestimmt, wie stark die Kennlinie bei echtem Spiel angefahren wird. Der Fit muss mit einem angenommenen Eingangspegel arbeiten; Abgleich über Gain-Regler möglich (±24 dB). Am Gerät messen. |
 | 3 | CRC- und Bytesummen-Prüfung beim Upload (§5). | Gering, solange Writer beides korrekt schreiben. |
-| 4 | Reaktion des Geräts auf den Upload (Quittung, Flusskontrolle, nötige Pausen); bekanntes Problem „Upload antwortet nicht“ in `docs/sysex-protocol.md`. | Upload kann hängen; Abbruch/Timeout im Client nötig. Am Gerät klären. Stand Client (`src/core/snapToneUpload.ts`): Abbruch/Timeout hinterlässt einen Teil-Stream auf dem Gerät (kein Rollback, keine Abbruch-Nachricht bekannt); `timeoutMs` begrenzt nur die Sendeschleife, eine Quittung des Geräts wird nicht gelesen. |
+| 4 | Reaktion des Geräts auf den Upload (Quittung, Flusskontrolle, nötige Pausen); bekanntes Problem „Upload antwortet nicht“ in `docs/sysex-protocol.md`. | Upload kann hängen; Abbruch/Timeout im Client nötig. Am Gerät klären. Stand Client (`src/core/snapToneUpload.ts`): Abbruch/Timeout hinterlässt einen Teil-Stream auf dem Gerät (kein Rollback, keine Abbruch-Nachricht bekannt); `timeoutMs` begrenzt nur die Sendeschleife. Eine Quittung ist nicht bekannt; ersatzweise wird der Slot abgefragt (§2.3). |
 | 5 | Bedeutung von +0x12/+0x13 und der übrigen Nullbytes. | Keine, solange 0 geschrieben wird. |
-| 6 | Zuordnung Upload-Slot 0/1 zu den Effektmodulen (die Firmware hat Module „SnapTone 1“ … „SnapTone 5“ in den Slots DST und AMP, alle mit derselben Engine). Welcher Code den gespeicherten Container an die Engine übergibt, ist nicht verfolgt. | Nur UI-Beschriftung; Signalmodell ist für alle Module gleich. |
+| 6 | Zuordnung der Upload-Slots 0–9 zu den Effektmodulen: siehe §2.3, am Gerät noch zu prüfen (die Firmware hat Module „SnapTone 1“ … „SnapTone 5“ in den Slots DST und AMP, alle mit derselben Engine). Welcher Code den gespeicherten Container an die Engine übergibt, ist nicht verfolgt. | Nur UI-Beschriftung; Signalmodell ist für alle Module gleich. |
 | 7 | ~~Rundung der Partitionszahl~~ geklärt: Aufrunden (§3.2). Offen nur: ob das Übergangsverhalten bei IR A mit 3 … 16 Partitionen hörbar ist. | Keine, wenn Writer die Regel aus §3.2 einhalten. |
 | 8 | Bedeutung des Mischwert-Ziels (§4.9) und welche Blocklänge n das System verwendet (§4.1; ist sie kein Vielfaches von 64, liefe der Capture-Kern nie). | Keine für den Simulator (§7). Plausibel ist n = 64 oder ein Vielfaches; am Gerät nicht prüfbar ohne Debugzugang. |
 | 9 | Das Signalmodell ist aus der Firmware gelesen, nicht am Gerät gemessen. | Simulator = Gerät erst nach einem Hörtest/Messung am Gerät bestätigt. |

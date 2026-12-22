@@ -5,6 +5,19 @@
 
 export const SNAPTONE_VTSI_SIZE = 8192;
 
+/** Slots 0-4 are the AMP block's SnapTone 1-5, slots 5-9 the DST block's (effect ids 0x0F000000 + slot). */
+export const SNAPTONE_SLOT_COUNT = 10;
+
+export function snapToneSlotInfo(slot: number): { block: 'AMP' | 'DST'; number: number } {
+  return { block: slot < 5 ? 'AMP' : 'DST', number: (slot % 5) + 1 };
+}
+
+function assertSlot(slot: number): void {
+  if (!Number.isInteger(slot) || slot < 0 || slot >= SNAPTONE_SLOT_COUNT) {
+    throw new RangeError(`SnapTone slot must be 0-${SNAPTONE_SLOT_COUNT - 1}, got ${slot}`);
+  }
+}
+
 const STREAM_HEADER = [0x13, 0x10, 0x18, 0x20];
 const NAME_LEN = 16;
 const STREAM_SIZE = STREAM_HEADER.length + 4 + 4 + NAME_LEN + SNAPTONE_VTSI_SIZE;
@@ -36,7 +49,8 @@ export function encodeSnapToneName(name: string): Uint8Array {
   return out;
 }
 
-export function buildSnapToneStream(vtsi: Uint8Array, name: string, slot: 0 | 1): Uint8Array {
+export function buildSnapToneStream(vtsi: Uint8Array, name: string, slot: number): Uint8Array {
+  assertSlot(slot);
   if (vtsi.length !== SNAPTONE_VTSI_SIZE) {
     throw new Error(`VTSI must be ${SNAPTONE_VTSI_SIZE} bytes, got ${vtsi.length}`);
   }
@@ -76,4 +90,71 @@ export function buildSnapToneChunks(stream: Uint8Array): Uint8Array[] {
     chunks.push(c);
   }
   return chunks;
+}
+
+const SYSEX_HEAD = [0xf0, 0x21, 0x25, 0x7e, 0x47, 0x50, 0x2d, 0x32];
+const CMD_REQUEST = 0x11;
+const CMD_DATA = 0x12;
+const SLOT_RECORD = 0x1012;
+const SLOT_RECORD_LEN = 24;
+
+export interface SnapToneSlotStatus {
+  slot: number;
+  used: boolean;
+  name: string;
+}
+
+/**
+ * Read request for one SnapTone slot (record 0x1012), as the Valeton editor
+ * sends it in capture 20260319-114632. Read-only.
+ */
+export function buildSnapToneSlotQuery(slot: number): Uint8Array {
+  assertSlot(slot);
+  const record = new Uint8Array(4 + SLOT_RECORD_LEN);
+  const view = new DataView(record.buffer);
+  view.setUint16(0, SLOT_RECORD, true);
+  view.setUint16(2, SLOT_RECORD_LEN, true);
+  view.setUint16(4, slot, true);
+  view.setUint16(6, 1, true);
+  const msg = [...SYSEX_HEAD, CMD_REQUEST, record.length, 0, 0, 0];
+  for (const b of record) msg.push(b >> 4, b & 0x0f);
+  msg.push(0xf7);
+  return new Uint8Array(msg);
+}
+
+/**
+ * Parses the device's answer to buildSnapToneSlotQuery; null for any other
+ * message. Data: slot u16, state u16 (0 = used, 1 = empty), 4 bytes, name[16].
+ * Our captures only hold empty slots; the used state and the name position
+ * come from the Live Studio project and are not verified on a device.
+ */
+export function parseSnapToneSlotStatus(msg: Uint8Array): SnapToneSlotStatus | null {
+  const recordLen = 4 + SLOT_RECORD_LEN;
+  if (msg.length !== 13 + recordLen * 2 + 1 || msg[msg.length - 1] !== 0xf7) return null;
+  if (SYSEX_HEAD.some((b, i) => msg[i] !== b) || msg[8] !== CMD_DATA) return null;
+  if (msg[9] !== recordLen || msg[10] !== 0 || msg[11] !== 0 || msg[12] !== 0) return null;
+  const record = new Uint8Array(recordLen);
+  for (let i = 0; i < recordLen; i++) {
+    const hi = msg[13 + i * 2];
+    const lo = msg[14 + i * 2];
+    if (hi > 0x0f || lo > 0x0f) return null;
+    record[i] = (hi << 4) | lo;
+  }
+  const view = new DataView(record.buffer);
+  if (view.getUint16(0, true) !== SLOT_RECORD || view.getUint16(2, true) !== SLOT_RECORD_LEN) return null;
+  const slot = view.getUint16(4, true);
+  if (slot >= SNAPTONE_SLOT_COUNT) return null;
+  const nameBytes = record.subarray(12);
+  const end = nameBytes.indexOf(0);
+  const name = String.fromCharCode(...(end < 0 ? nameBytes : nameBytes.subarray(0, end))).trimEnd();
+  return { slot, used: view.getUint16(6, true) === 0 && name !== '', name };
+}
+
+/** True if the slot holds a SnapTone with the name we send. Tolerates a device that keeps 15 of 16 characters. */
+export function snapToneSlotHolds(status: SnapToneSlotStatus, name: string): boolean {
+  if (!status.used) return false;
+  const bytes = encodeSnapToneName(name);
+  const end = bytes.indexOf(0);
+  const sent = String.fromCharCode(...(end < 0 ? bytes : bytes.subarray(0, end)));
+  return status.name === sent.trimEnd() || (sent.length === NAME_LEN && status.name === sent.slice(0, NAME_LEN - 1).trimEnd());
 }

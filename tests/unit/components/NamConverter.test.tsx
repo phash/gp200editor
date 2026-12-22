@@ -28,7 +28,8 @@ vi.mock('@/contexts/MidiDeviceContext', () => ({
 const uploadMock = vi.fn();
 const abortUploadMock = vi.fn();
 const uploadState = {
-  state: 'idle' as 'idle' | 'sending' | 'sent' | 'error',
+  state: 'idle' as 'idle' | 'sending' | 'confirming' | 'sent' | 'error',
+  confirmation: 'none' as 'confirmed' | 'same_name' | 'none',
   progress: 0,
   errorCode: null as null | string,
   replyLog: [] as string[],
@@ -93,6 +94,7 @@ beforeEach(() => {
   midi.deviceInfo = null;
   uploadState.state = 'idle';
   uploadState.progress = 0;
+  uploadState.confirmation = 'none';
   uploadState.errorCode = null;
   uploadState.replyLog = [];
 });
@@ -188,9 +190,9 @@ describe('NamConverter', () => {
     midi.status = 'connected';
     rerender(<NamConverter />);
     expect(screen.getByTestId('nam-upload')).toBeEnabled();
-    fireEvent.click(screen.getByTestId('nam-slot-2'));
+    fireEvent.click(screen.getByTestId('nam-slot-dst-3'));
     fireEvent.click(screen.getByTestId('nam-upload'));
-    expect(uploadMock).toHaveBeenCalledWith(expect.any(Uint8Array), 'Metallica 84', 1);
+    expect(uploadMock).toHaveBeenCalledWith(expect.any(Uint8Array), 'Metallica 84', 7);
   });
 
   it('shows the error with the power-cycle hint after a failed upload and keeps the download', async () => {
@@ -304,13 +306,38 @@ describe('NamConverter', () => {
   it('names the slot that was actually sent, even if the radio changes afterwards', async () => {
     midi.status = 'connected';
     await convertOnce();
-    fireEvent.click(screen.getByTestId('nam-slot-2'));
+    fireEvent.click(screen.getByTestId('nam-slot-dst-3'));
     fireEvent.click(screen.getByTestId('nam-upload'));
-    fireEvent.click(screen.getByTestId('nam-slot-1'));
+    fireEvent.click(screen.getByTestId('nam-slot-amp-1'));
     uploadState.state = 'sent';
     fireEvent.change(screen.getByTestId('nam-name-input'), { target: { value: 'Z' } });
     const sent = await screen.findByText(/namConvert\.uploadSent \{/);
-    expect(sent.textContent).toContain('{"slot":2}');
+    expect(sent.textContent).toMatch(/DST.*3/);
+  });
+
+  it('offers all ten slots, five per block', async () => {
+    await convertOnce();
+    expect(screen.getAllByRole('radio')).toHaveLength(10);
+    expect(screen.getByTestId('nam-slot-amp-1')).toBeChecked();
+    expect(screen.getByTestId('nam-slot-dst-5')).toBeInTheDocument();
+  });
+
+  it.each([
+    ['confirmed', 'uploadConfirmed'],
+    ['same_name', 'uploadSameName'],
+    ['none', 'uploadUnconfirmed'],
+  ] as const)('says what the slot reports after sending: %s', async (confirmation, key) => {
+    midi.status = 'connected';
+    await convertOnce();
+    fireEvent.click(screen.getByTestId('nam-upload'));
+    uploadState.state = 'confirming';
+    fireEvent.change(screen.getByTestId('nam-name-input'), { target: { value: 'A' } });
+    expect(screen.getByTestId('nam-upload-status').textContent).toBe('namConvert.uploadChecking');
+    expect(screen.getByTestId('nam-upload')).toBeDisabled();
+    uploadState.state = 'sent';
+    uploadState.confirmation = confirmation;
+    fireEvent.change(screen.getByTestId('nam-name-input'), { target: { value: 'B' } });
+    expect(screen.getByTestId('nam-upload-status').textContent).toContain(`namConvert.${key}`);
   });
 
   it('aborts a running upload when a new file is dropped', async () => {

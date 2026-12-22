@@ -57,7 +57,7 @@ rsync -a testbox:work/<kopie>/src/wasm-dist/ src/wasm-dist/   # + wasm/nam/.subm
 - `comments-flow.spec.ts` – Kommentar posten → antworten → bearbeiten → soft-delete (Antwort bleibt)
 - `audio-upload.spec.ts` – Audio-Snippet im Save-Dialog hochladen, erscheint auf der Share-Seite
 - `playlists.spec.ts`, `gallery*.spec.ts`, `i18n-locales.spec.ts`, `offline.spec.ts`, `library-share-seo.spec.ts`, `verify-reminder.spec.ts`, `firmware-compat.spec.ts`
-- `nam.spec.ts` – `/nam`-Beta: Warnung, `noindex`, kein Navbar-Link; konvertiert `wasm/nam/testdata/{wavenet,lstm,A2}.nam` im echten Chromium (Worker + Wasm unter der Site-CSP), Download = 8192 Byte, beide `.wasm` von `/_next/static/media/` mit `Content-Type: application/wasm`, Laufzeit < 30 s (`NAM_TOTAL_MS=<n>` im Log). Braucht weder DB noch Garage. Gegen einen Prod-Build laufen lassen (Dev-Server kompiliert den Worker erst beim ersten Aufruf und verfälscht die Zeit):
+- `nam.spec.ts` – `/nam`-Beta: Warnung, `noindex`, kein Navbar-Link; konvertiert `wasm/nam/testdata/{wavenet,lstm,A2}.nam` im echten Chromium (Worker + Wasm unter der Site-CSP), Download = 8192 Byte, beide `.wasm` von `/_next/static/media/` mit `Content-Type: application/wasm`, Laufzeit < 30 s (`NAM_TOTAL_MS=<n>` im Log). Dazu ein Upload an ein simuliertes GP-200 (Web-MIDI-Mock) in Slot DST SnapTone 3 mit Slot-Abfrage und axe. Braucht weder DB noch Garage. Gegen einen Prod-Build laufen lassen (Dev-Server kompiliert den Worker erst beim ersten Aufruf und verfälscht die Zeit):
   ```bash
   npm run build && npx next start -p 3123 &
   TMPDIR=$HOME/.tmp-playwright PLAYWRIGHT_BASE_URL=http://localhost:3123 npx playwright test tests/e2e/nam.spec.ts --workers=1 --reporter=list

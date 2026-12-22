@@ -17,12 +17,39 @@ vi.mock('@/contexts/MidiDeviceContext', () => ({
 import { SNAPTONE_VTSI_SIZE } from '@/core/SnapToneCodec';
 import { useSnapToneUpload, snapToneUploadTimeoutMs } from '@/hooks/useSnapToneUpload';
 
+/** Fake device: collects stream chunks apart from slot queries and answers the queries. */
+const chunkSend = vi.fn<(m: Uint8Array) => void>();
+let slotName = '';          // what the slot lists now
+let savedName: string | null = 'x'; // listed once all 45 chunks arrived; null = never saved
+let answers = true;
+function slotReply(query: Uint8Array): Uint8Array {
+  const m = query.slice();
+  m[8] = 0x12;
+  const put = (i: number, b: number) => { m[13 + i * 2] = b >> 4; m[14 + i * 2] = b & 0x0f; };
+  put(6, slotName ? 0 : 1);
+  [...slotName].forEach((ch, i) => put(12 + i, ch.charCodeAt(0)));
+  return m;
+}
+function deviceReceives(m: Uint8Array) {
+  if (m[8] === 0x11) {
+    const reply = slotReply(m);
+    if (answers) queueMicrotask(() => listener?.(reply));
+    return;
+  }
+  chunkSend(m);
+  if (chunkSend.mock.calls.length === 45 && savedName !== null) slotName = savedName;
+}
+
 const VTSI = new Uint8Array(SNAPTONE_VTSI_SIZE).fill(1);
 
 beforeEach(() => {
   vi.useRealTimers();
   ctx.status = 'connected';
-  ctx.sendRawSysEx = vi.fn();
+  ctx.sendRawSysEx = vi.fn(deviceReceives);
+  chunkSend.mockReset();
+  slotName = '';
+  savedName = 'x';
+  answers = true;
   listener = null;
   unsub.mockClear();
   ctx.addRawListener = vi.fn((cb) => { listener = cb; return unsub; });
@@ -42,7 +69,7 @@ describe('useSnapToneUpload', () => {
   it('sends 45 chunks in order and ends sent with progress 1', async () => {
     const { result } = renderHook(() => useSnapToneUpload());
     await act(async () => { await result.current.upload(VTSI, 'x', 0); });
-    expect(ctx.sendRawSysEx).toHaveBeenCalledTimes(45);
+    expect(chunkSend).toHaveBeenCalledTimes(45);
     expect(result.current.state).toBe('sent');
     expect(result.current.progress).toBe(1);
     expect(result.current.errorCode).toBeNull();
@@ -50,8 +77,8 @@ describe('useSnapToneUpload', () => {
 
   it('aborts with disconnected when status flips mid-upload', async () => {
     const { result, rerender } = renderHook(() => useSnapToneUpload());
-    ctx.sendRawSysEx = vi.fn(() => {
-      if (ctx.sendRawSysEx.mock.calls.length === 10) ctx.status = 'disconnected';
+    chunkSend.mockImplementation(() => {
+      if (chunkSend.mock.calls.length === 10) ctx.status = 'disconnected';
     });
     let p!: Promise<void>;
     act(() => { p = result.current.upload(VTSI, 'x', 1); });
@@ -62,13 +89,13 @@ describe('useSnapToneUpload', () => {
     }
     await act(async () => { await p; });
     expect(result.current.errorCode).toBe('disconnected');
-    expect(ctx.sendRawSysEx).toHaveBeenCalledTimes(10);
+    expect(chunkSend).toHaveBeenCalledTimes(10);
   });
 
   it('logs incoming SysEx as hex and unsubscribes at the end', async () => {
     const { result } = renderHook(() => useSnapToneUpload());
-    ctx.sendRawSysEx = vi.fn((m: Uint8Array) => {
-      if (ctx.sendRawSysEx.mock.calls.length === 2) listener?.(new Uint8Array([0xf0, 0x01, 0xab, 0xf7]));
+    chunkSend.mockImplementation((m: Uint8Array) => {
+      if (chunkSend.mock.calls.length === 2) listener?.(new Uint8Array([0xf0, 0x01, 0xab, 0xf7]));
       void m;
     });
     await act(async () => { await result.current.upload(VTSI, 'x', 0); });
@@ -78,21 +105,21 @@ describe('useSnapToneUpload', () => {
   }, 10000);
 
   it('maps a throwing send to send_failed', async () => {
-    ctx.sendRawSysEx = vi.fn(() => { throw new Error('boom'); });
+    chunkSend.mockImplementation(() => { throw new Error('boom'); });
     const { result } = renderHook(() => useSnapToneUpload());
     await act(async () => { await result.current.upload(VTSI, 'x', 0); });
     expect(result.current.errorCode).toBe('send_failed');
   });
 
   it("maps 'Not connected' thrown mid-upload to disconnected", async () => {
-    ctx.sendRawSysEx = vi.fn(() => { throw new Error('Not connected'); });
+    chunkSend.mockImplementation(() => { throw new Error('Not connected'); });
     const { result } = renderHook(() => useSnapToneUpload());
     await act(async () => { await result.current.upload(VTSI, 'x', 0); });
     expect(result.current.errorCode).toBe('disconnected');
   });
 
   it('maps InvalidStateError (USB unplugged mid-send) to disconnected', async () => {
-    ctx.sendRawSysEx = vi.fn(() => { throw new DOMException('port closed', 'InvalidStateError'); });
+    chunkSend.mockImplementation(() => { throw new DOMException('port closed', 'InvalidStateError'); });
     const { result } = renderHook(() => useSnapToneUpload());
     await act(async () => { await result.current.upload(VTSI, 'x', 0); });
     expect(result.current.errorCode).toBe('disconnected');
@@ -108,8 +135,19 @@ describe('useSnapToneUpload', () => {
     expect(ctx.pauseNameLoading).toHaveBeenCalledTimes(1);
     expect(ctx.sendRawSysEx).not.toHaveBeenCalled();
     await act(async () => { release(); await p; });
-    expect(ctx.sendRawSysEx).toHaveBeenCalledTimes(45);
+    expect(chunkSend).toHaveBeenCalledTimes(45);
     expect(ctx.pauseNameLoading.mock.invocationCallOrder[0]).toBeLessThan(ctx.sendRawSysEx.mock.invocationCallOrder[0]);
+  });
+
+  it.each([
+    ['confirmed', '', 'x', true],
+    ['same_name', 'x', 'x', true],
+  ] as const)('reports %s from the slot query', async (expected, before, saved, on) => {
+    slotName = before; savedName = saved; answers = on;
+    const { result } = renderHook(() => useSnapToneUpload());
+    await act(async () => { await result.current.upload(VTSI, 'x', 7); });
+    expect(result.current.state).toBe('sent');
+    expect(result.current.confirmation).toBe(expected);
   });
 
   it('sizes the timeout for background-tab timer throttling (~1 s per gap)', () => {
@@ -135,22 +173,51 @@ describe('useSnapToneUpload', () => {
       act(() => { p = result.current.upload(VTSI, 'x', 0); });
       // chunk 1 is sent synchronously; let a few more go out
       await act(async () => { await vi.advanceTimersByTimeAsync(5 * 20 + 5); });
-      const sentBefore = ctx.sendRawSysEx.mock.calls.length;
+      const sentBefore = chunkSend.mock.calls.length;
       expect(sentBefore).toBeGreaterThan(1);
       expect(sentBefore).toBeLessThan(45);
       // flip mid-sleep (no timer advance): only the effect can notice
       ctx.status = 'disconnected';
       act(() => { rerender(); });
       await act(async () => { await p; });
-      expect(ctx.sendRawSysEx).toHaveBeenCalledTimes(sentBefore);
+      expect(chunkSend).toHaveBeenCalledTimes(sentBefore);
       expect(result.current.errorCode).toBe('disconnected');
+    });
+
+    it.each([
+      ['the device never answers', false, 'x'],
+      ['the slot stays empty', true, null],
+    ] as const)('ends sent but unconfirmed when %s', async (_case, on, saved) => {
+      answers = on; savedName = saved;
+      const { result } = renderHook(() => useSnapToneUpload());
+      let p!: Promise<void>;
+      act(() => { p = result.current.upload(VTSI, 'x', 0); });
+      await act(async () => { await vi.advanceTimersByTimeAsync(2000); });
+      expect(result.current.state).toBe('confirming');
+      await act(async () => { await vi.advanceTimersByTimeAsync(6000); await p; });
+      expect(result.current.state).toBe('sent');
+      expect(result.current.confirmation).toBe('none');
+      expect(result.current.errorCode).toBeNull();
+    });
+
+    it('a lost connection while checking ends the check, not the upload', async () => {
+      savedName = null;
+      const { result, rerender } = renderHook(() => useSnapToneUpload());
+      let p!: Promise<void>;
+      act(() => { p = result.current.upload(VTSI, 'x', 0); });
+      await act(async () => { await vi.advanceTimersByTimeAsync(2000); });
+      ctx.status = 'disconnected';
+      act(() => { rerender(); });
+      await act(async () => { await vi.advanceTimersByTimeAsync(300); await p; });
+      expect(result.current.state).toBe('sent');
+      expect(result.current.confirmation).toBe('none');
     });
 
     it('records a reply ~1 s after the last chunk but not after 3 s', async () => {
       const { result } = renderHook(() => useSnapToneUpload());
       let p!: Promise<void>;
       act(() => { p = result.current.upload(VTSI, 'x', 0); });
-      await act(async () => { await vi.advanceTimersByTimeAsync(45 * 20 + 50); await p; });
+      await act(async () => { await vi.advanceTimersByTimeAsync(45 * 20 + 350); await p; });
       expect(result.current.state).toBe('sent');
       await act(async () => { await vi.advanceTimersByTimeAsync(1000); });
       // capture the listener while the window is open, so the late call below really reaches the hook
@@ -166,12 +233,12 @@ describe('useSnapToneUpload', () => {
     });
 
     it('finishes a throttled stream (1 s per gap, as in a background tab) without timing out', async () => {
-      ctx.sendRawSysEx = vi.fn(() => { vi.setSystemTime(Date.now() + 1000); });
+      chunkSend.mockImplementation(() => { vi.setSystemTime(Date.now() + 1000); });
       const { result } = renderHook(() => useSnapToneUpload());
       let p!: Promise<void>;
       act(() => { p = result.current.upload(VTSI, 'x', 0); });
-      await act(async () => { await vi.advanceTimersByTimeAsync(45 * 20 + 50); await p; });
-      expect(ctx.sendRawSysEx).toHaveBeenCalledTimes(45);
+      await act(async () => { await vi.advanceTimersByTimeAsync(45 * 20 + 350); await p; });
+      expect(chunkSend).toHaveBeenCalledTimes(45);
       expect(result.current.errorCode).toBeNull();
       expect(result.current.state).toBe('sent');
     });

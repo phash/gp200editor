@@ -1,6 +1,7 @@
 /**
  * Abortable SnapTone upload runner. Pure upload only: no effect change and no
- * reads from the device (spec §5.6, issue #98).
+ * reads from the device (spec §5.6, issue #98). The slot check around it lives
+ * in useSnapToneUpload.
  */
 
 export interface SnapToneSender {
