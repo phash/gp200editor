@@ -6,6 +6,7 @@
 - **`/nam` kennt alle zehn SnapTone-Slots.** Zur Wahl stehen AMP SnapTone 1–5 und DST SnapTone 1–5 statt nur zwei Slots. Nach dem Senden fragt die Seite den Slot ab und sagt, ob das GP-200 den neuen Namen dort führt. Beides ist am Gerät noch nicht geprüft.
 
 ### Fix
+- **`/nam` nennt jetzt auch Firefox.** Die Seite verlangte für das Senden per USB Chrome oder Edge. Firefox auf dem Desktop kann es ab Version 108 ebenfalls.
 - **Style-Auswahl speichert nicht mehr auf dem Gerät.** Bei verbundenem GP-200 schickte die Style-Auswahl im Editor einen Speichern-Befehl für Slot 01-B und konnte das Preset dort überschreiben. Der Style bleibt jetzt in der App. Wer bei verbundenem Gerät einen Style gewählt hat, sollte Slot 01-B prüfen.
 - **Lizenzangaben stimmen überein.** Preset Forge steht unter GPL-3.0. Die Seite „Rechtliches“ nannte MIT, und die Lizenzdatei enthielt einen fehlerhaften GPL-Text.
 
