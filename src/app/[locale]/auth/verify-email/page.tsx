@@ -60,8 +60,8 @@ export default function VerifyEmailPage() {
         {status === 'pending' && (
           <>
             <h1
-              className="font-mono-display text-xl font-bold tracking-tight mb-4"
-              style={{ color: 'var(--accent-amber)' }}
+              className="font-label text-xl font-bold tracking-tight mb-4"
+              style={{ color: 'var(--accent-bone)' }}
             >
               {t('verifyTitle')}
             </h1>
@@ -72,8 +72,8 @@ export default function VerifyEmailPage() {
               type="button"
               onClick={verify}
               disabled={!token}
-              className="w-full px-4 py-3 rounded font-mono-display text-sm font-bold tracking-wide uppercase disabled:opacity-50 transition-opacity"
-              style={{ background: 'var(--accent-amber)', color: '#0a0a0a' }}
+              className="w-full px-4 py-3 rounded font-label text-sm font-bold tracking-wide uppercase disabled:opacity-50 transition-opacity"
+              style={{ background: 'var(--brand)', color: 'var(--brand-ink)' }}
             >
               {t('verifyConfirmButton')}
             </button>
@@ -82,8 +82,8 @@ export default function VerifyEmailPage() {
         {status === 'verifying' && (
           <>
             <h1
-              className="font-mono-display text-xl font-bold tracking-tight mb-4"
-              style={{ color: 'var(--accent-amber)' }}
+              className="font-label text-xl font-bold tracking-tight mb-4"
+              style={{ color: 'var(--accent-bone)' }}
             >
               {t('verifyTitle')}
             </h1>
@@ -93,7 +93,7 @@ export default function VerifyEmailPage() {
         {status === 'success' && (
           <>
             <h1
-              className="font-mono-display text-xl font-bold tracking-tight mb-4"
+              className="font-label text-xl font-bold tracking-tight mb-4"
               style={{ color: 'var(--accent-green)' }}
             >
               {t('verifySuccess')}
@@ -104,7 +104,7 @@ export default function VerifyEmailPage() {
         {status === 'error' && (
           <>
             <h1
-              className="font-mono-display text-xl font-bold tracking-tight mb-4"
+              className="font-label text-xl font-bold tracking-tight mb-4"
               style={{ color: 'var(--accent-red)' }}
             >
               {t('verifyFailed')}

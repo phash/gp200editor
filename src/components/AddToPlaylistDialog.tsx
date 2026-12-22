@@ -110,12 +110,12 @@ export function AddToPlaylistDialog({ presetName, presetBinary, onClose }: AddTo
       >
         {/* Header */}
         <h2
-          className="font-mono-display text-lg font-bold tracking-tight mb-1"
+          className="font-label text-lg font-bold tracking-tight mb-1"
           style={{ color: 'var(--text-primary)' }}
         >
           {t('addPreset')}
         </h2>
-        <p className="mb-4 font-mono-display text-sm" style={{ color: 'var(--accent-amber)' }}>
+        <p className="mb-4 font-label text-sm" style={{ color: 'var(--accent-bone)' }}>
           {presetName}
         </p>
 
@@ -123,14 +123,14 @@ export function AddToPlaylistDialog({ presetName, presetBinary, onClose }: AddTo
           {/* Playlist selector */}
           <div>
             <label
-              className="mb-1 block font-mono-display text-sm"
+              className="mb-1 block font-label text-sm"
               htmlFor="add-playlist-select"
               style={labelStyle}
             >
               {t('title')}
             </label>
             {loading ? (
-              <div className="font-mono-display text-sm" style={{ color: 'var(--text-secondary)' }}>
+              <div className="font-label text-sm" style={{ color: 'var(--text-secondary)' }}>
                 …
               </div>
             ) : (
@@ -138,7 +138,7 @@ export function AddToPlaylistDialog({ presetName, presetBinary, onClose }: AddTo
                 id="add-playlist-select"
                 value={selectedPlaylistId}
                 onChange={(e) => setSelectedPlaylistId(e.target.value)}
-                className="w-full rounded-lg px-3 py-2 font-mono-display text-sm focus:outline-none"
+                className="w-full rounded-lg px-3 py-2 font-label text-sm focus:outline-none"
                 style={inputStyle}
               >
                 <option value="">{t('create')}…</option>
@@ -155,7 +155,7 @@ export function AddToPlaylistDialog({ presetName, presetBinary, onClose }: AddTo
           {isCreatingNewPlaylist && (
             <div>
               <label
-                className="mb-1 block font-mono-display text-sm"
+                className="mb-1 block font-label text-sm"
                 htmlFor="add-playlist-name"
                 style={labelStyle}
               >
@@ -169,7 +169,7 @@ export function AddToPlaylistDialog({ presetName, presetBinary, onClose }: AddTo
                 placeholder={t('namePlaceholder')}
                 maxLength={100}
                 autoFocus
-                className="w-full rounded-lg px-3 py-2 font-mono-display text-sm focus:outline-none"
+                className="w-full rounded-lg px-3 py-2 font-label text-sm focus:outline-none"
                 style={inputStyle}
               />
             </div>
@@ -179,7 +179,7 @@ export function AddToPlaylistDialog({ presetName, presetBinary, onClose }: AddTo
           {!isCreatingNewPlaylist && (
             <div>
               <label
-                className="mb-1 block font-mono-display text-sm"
+                className="mb-1 block font-label text-sm"
                 htmlFor="add-song-select"
                 style={labelStyle}
               >
@@ -189,7 +189,7 @@ export function AddToPlaylistDialog({ presetName, presetBinary, onClose }: AddTo
                 id="add-song-select"
                 value={selectedSongId}
                 onChange={(e) => setSelectedSongId(e.target.value)}
-                className="w-full rounded-lg px-3 py-2 font-mono-display text-sm focus:outline-none"
+                className="w-full rounded-lg px-3 py-2 font-label text-sm focus:outline-none"
                 style={inputStyle}
               >
                 <option value="new">{t('addSong')}…</option>
@@ -207,7 +207,7 @@ export function AddToPlaylistDialog({ presetName, presetBinary, onClose }: AddTo
           {(isCreatingNewPlaylist || selectedSongId === 'new') && (
             <div>
               <label
-                className="mb-1 block font-mono-display text-sm"
+                className="mb-1 block font-label text-sm"
                 htmlFor="add-song-name"
                 style={labelStyle}
               >
@@ -220,7 +220,7 @@ export function AddToPlaylistDialog({ presetName, presetBinary, onClose }: AddTo
                 onChange={(e) => setSongName(e.target.value)}
                 placeholder={t('songNamePlaceholder')}
                 maxLength={200}
-                className="w-full rounded-lg px-3 py-2 font-mono-display text-sm focus:outline-none"
+                className="w-full rounded-lg px-3 py-2 font-label text-sm focus:outline-none"
                 style={inputStyle}
               />
             </div>
@@ -229,7 +229,7 @@ export function AddToPlaylistDialog({ presetName, presetBinary, onClose }: AddTo
           {/* Preset label */}
           <div>
             <label
-              className="mb-1 block font-mono-display text-sm"
+              className="mb-1 block font-label text-sm"
               htmlFor="add-preset-label"
               style={labelStyle}
             >
@@ -242,7 +242,7 @@ export function AddToPlaylistDialog({ presetName, presetBinary, onClose }: AddTo
               onChange={(e) => setLabel(e.target.value)}
               placeholder={t('presetLabelPlaceholder')}
               maxLength={100}
-              className="w-full rounded-lg px-3 py-2 font-mono-display text-sm focus:outline-none"
+              className="w-full rounded-lg px-3 py-2 font-label text-sm focus:outline-none"
               style={inputStyle}
             />
           </div>
@@ -252,10 +252,10 @@ export function AddToPlaylistDialog({ presetName, presetBinary, onClose }: AddTo
             <button
               type="submit"
               disabled={saving}
-              className="flex-1 font-mono-display text-sm font-bold tracking-wider uppercase rounded py-2.5 transition-all duration-150 disabled:opacity-50"
+              className="flex-1 font-label text-sm font-bold tracking-wider uppercase rounded py-2.5 transition-all duration-150 disabled:opacity-50"
               style={{
-                background: 'var(--accent-amber)',
-                color: 'var(--bg-deep)',
+                background: 'var(--brand)',
+                color: 'var(--brand-ink)',
               }}
             >
               {saving ? '…' : t('save')}
@@ -263,7 +263,7 @@ export function AddToPlaylistDialog({ presetName, presetBinary, onClose }: AddTo
             <button
               type="button"
               onClick={onClose}
-              className="font-mono-display text-sm tracking-wider uppercase rounded py-2.5 px-4"
+              className="font-label text-sm tracking-wider uppercase rounded py-2.5 px-4"
               style={{
                 border: '1px solid var(--border-subtle)',
                 color: 'var(--text-secondary)',

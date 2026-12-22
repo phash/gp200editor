@@ -668,7 +668,7 @@ export default function EditorPage() {
     return (
       <div className="p-8 max-w-2xl mx-auto">
         {/* Device connection — prominent at top */}
-        <div className="mb-8 p-4 rounded-lg" style={{ border: '1px solid rgba(212,162,78,0.2)', background: 'rgba(212,162,78,0.03)' }}>
+        <div className="mb-8 p-4 rounded-lg" style={{ border: '1px solid rgba(232,220,192,0.2)', background: 'rgba(232,220,192,0.03)' }}>
           <DeviceStatusBar
             midiDevice={midiDevice}
             currentPresetName={null}
@@ -683,7 +683,7 @@ export default function EditorPage() {
           )}
         </div>
         <div className="flex items-center gap-3 mb-8">
-          <h1 className="font-mono-display text-2xl font-bold tracking-tight"
+          <h1 className="font-label text-2xl font-bold tracking-tight"
             style={{ color: 'var(--text-primary)' }}>
             {t('title')}
           </h1>
@@ -692,7 +692,7 @@ export default function EditorPage() {
         <FileUpload onFile={handleFile} />
         {loadError && (
           <div
-            className="mt-4 px-4 py-3 rounded-lg font-mono-display text-sm flex items-center justify-between"
+            className="mt-4 px-4 py-3 rounded-lg font-label text-sm flex items-center justify-between"
             style={{
               background: 'rgba(239,68,68,0.1)',
               border: '1px solid rgba(239,68,68,0.3)',
@@ -720,7 +720,7 @@ export default function EditorPage() {
   }
 
   return (
-    <div className={`mx-auto ${viewMode === 'pedals' ? 'max-w-6xl' : 'max-w-2xl'}`}>
+    <div className={`mx-auto ${viewMode === 'pedals' ? 'max-w-7xl' : 'max-w-2xl'}`}>
       {/* Sticky Device Bar — top */}
       <div className="sticky top-0 z-30 px-8 pt-3 pb-2" style={{ background: 'var(--bg-primary)' }}>
         <DeviceStatusBar
@@ -744,7 +744,7 @@ export default function EditorPage() {
       <div className="p-8 pt-2" aria-busy={slotWriting} {...inertWhile(slotWriting)}>
       {/* Experimental HLX import badge */}
       {importedFromHLX && (
-        <div className="mb-4 px-3 py-1.5 rounded-lg font-mono-display text-[11px] tracking-wider uppercase inline-flex items-center gap-2"
+        <div className="mb-4 px-3 py-1.5 rounded-lg font-label text-[11px] tracking-wider uppercase inline-flex items-center gap-2"
           style={{ background: 'rgba(168,85,247,0.1)', border: '1px solid rgba(168,85,247,0.3)', color: '#a855f7' }}>
           EXPERIMENTAL — imported from Line6 HX Stomp (.hlx)
         </div>
@@ -760,11 +760,11 @@ export default function EditorPage() {
           <button
             key={key}
             onClick={toggle}
-            className="font-mono-display text-[10px] font-bold tracking-wider uppercase px-3 py-1.5 rounded transition-colors"
+            className="font-label text-[10px] font-bold tracking-wider uppercase px-3 py-1.5 rounded transition-colors"
             style={{
-              background: active ? 'rgba(212,162,78,0.12)' : 'rgba(255,255,255,0.03)',
-              border: `1px solid ${active ? 'rgba(212,162,78,0.3)' : 'rgba(255,255,255,0.06)'}`,
-              color: active ? 'var(--accent-amber)' : 'var(--text-muted)',
+              background: active ? 'rgba(232,220,192,0.12)' : 'rgba(255,255,255,0.03)',
+              border: `1px solid ${active ? 'rgba(232,220,192,0.3)' : 'rgba(255,255,255,0.06)'}`,
+              color: active ? 'var(--accent-bone)' : 'var(--text-muted)',
             }}
           >
             {label}
@@ -774,11 +774,11 @@ export default function EditorPage() {
         <div className="flex gap-0.5">
           <button
             onClick={() => setViewMode('list')}
-            className="flex items-center gap-1.5 font-mono-display text-[10px] font-bold tracking-wider uppercase px-3 py-1.5 rounded-l transition-all duration-150"
+            className="flex items-center gap-1.5 font-label text-[10px] font-bold tracking-wider uppercase px-3 py-1.5 rounded-l transition-all duration-150"
             style={{
-              background: viewMode === 'list' ? 'rgba(212,162,78,0.12)' : 'rgba(255,255,255,0.03)',
-              border: `1px solid ${viewMode === 'list' ? 'rgba(212,162,78,0.3)' : 'rgba(255,255,255,0.06)'}`,
-              color: viewMode === 'list' ? 'var(--accent-amber)' : 'var(--text-muted)',
+              background: viewMode === 'list' ? 'rgba(232,220,192,0.12)' : 'rgba(255,255,255,0.03)',
+              border: `1px solid ${viewMode === 'list' ? 'rgba(232,220,192,0.3)' : 'rgba(255,255,255,0.06)'}`,
+              color: viewMode === 'list' ? 'var(--accent-bone)' : 'var(--text-muted)',
             }}
             aria-pressed={viewMode === 'list'}
           >
@@ -787,11 +787,11 @@ export default function EditorPage() {
           </button>
           <button
             onClick={() => setViewMode('pedals')}
-            className="flex items-center gap-1.5 font-mono-display text-[10px] font-bold tracking-wider uppercase px-3 py-1.5 rounded-r transition-all duration-150"
+            className="flex items-center gap-1.5 font-label text-[10px] font-bold tracking-wider uppercase px-3 py-1.5 rounded-r transition-all duration-150"
             style={{
-              background: viewMode === 'pedals' ? 'rgba(212,162,78,0.12)' : 'rgba(255,255,255,0.03)',
-              border: `1px solid ${viewMode === 'pedals' ? 'rgba(212,162,78,0.3)' : 'rgba(255,255,255,0.06)'}`,
-              color: viewMode === 'pedals' ? 'var(--accent-amber)' : 'var(--text-muted)',
+              background: viewMode === 'pedals' ? 'rgba(232,220,192,0.12)' : 'rgba(255,255,255,0.03)',
+              border: `1px solid ${viewMode === 'pedals' ? 'rgba(232,220,192,0.3)' : 'rgba(255,255,255,0.06)'}`,
+              color: viewMode === 'pedals' ? 'var(--accent-bone)' : 'var(--text-muted)',
             }}
             aria-pressed={viewMode === 'pedals'}
           >
@@ -826,7 +826,7 @@ export default function EditorPage() {
             {/* Slot + Preset Name */}
             <div className="flex items-center gap-2">
               {bankBaseSlot !== null && (
-                <span className="font-mono-display text-sm font-bold flex-shrink-0"
+                <span className="font-label text-sm font-bold flex-shrink-0"
                   style={{ color: 'var(--text-muted)' }}>
                   {SysExCodec.slotToLabel(bankBaseSlot + activeTab)}
                 </span>
@@ -840,14 +840,14 @@ export default function EditorPage() {
                 maxLength={16}
                 aria-label={t('patchName')}
                 data-testid="patch-name-input"
-                className="font-mono-display text-lg font-bold tracking-tight bg-transparent border-none outline-none min-w-0 flex-1"
-                style={{ color: 'var(--accent-amber)' }}
+                className="font-label text-lg font-bold tracking-tight bg-transparent border-none outline-none min-w-0 flex-1"
+                style={{ color: 'var(--accent-bone)' }}
               />
             </div>
             {/* Author + Style */}
             <div className="flex items-center gap-4 flex-wrap">
               <div className="flex items-center gap-2 flex-1 min-w-[120px]">
-                <span className="font-mono-display text-[10px] font-medium tracking-wider uppercase flex-shrink-0"
+                <span className="font-label text-[10px] font-medium tracking-wider uppercase flex-shrink-0"
                   style={{ color: 'var(--text-muted)' }}>
                   {t('author')}:
                 </span>
@@ -863,16 +863,17 @@ export default function EditorPage() {
                   maxLength={16}
                   placeholder={username || '—'}
                   data-testid="author-input"
-                  className="font-mono-display text-sm bg-transparent border-none outline-none min-w-0 flex-1"
+                  className="font-label text-sm bg-transparent border-none outline-none min-w-0 flex-1"
                   style={{ color: 'var(--text-secondary)' }}
                 />
               </div>
               <div className="flex items-center gap-2 flex-1 min-w-[120px]">
-                <span className="font-mono-display text-[10px] font-medium tracking-wider uppercase flex-shrink-0"
+                <span className="font-label text-[10px] font-medium tracking-wider uppercase flex-shrink-0"
                   style={{ color: 'var(--text-muted)' }}>
                   {t('styleLabel')}:
                 </span>
                 <select
+                  aria-label={t('styleLabel')}
                   value={PRESET_STYLES.includes(presetStyle) ? presetStyle : presetStyle ? '__custom__' : ''}
                   onChange={(e) => {
                     const val = e.target.value === '__custom__' ? '' : e.target.value;
@@ -881,7 +882,7 @@ export default function EditorPage() {
                       midiDevice.sendStyleName(val);
                     }
                   }}
-                  className="font-mono-display text-sm bg-transparent border-none outline-none cursor-pointer min-w-0"
+                  className="font-label text-sm bg-transparent border-none outline-none cursor-pointer min-w-0"
                   style={{ color: 'var(--text-secondary)' }}
                 >
                   <option value="">—</option>
@@ -901,7 +902,7 @@ export default function EditorPage() {
                       }
                     }}
                     maxLength={16}
-                    className="font-mono-display text-sm bg-transparent border-none outline-none min-w-0"
+                    className="font-label text-sm bg-transparent border-none outline-none min-w-0"
                     style={{ color: 'var(--text-secondary)' }}
                   />
                 )}
@@ -909,7 +910,7 @@ export default function EditorPage() {
             </div>
             {/* Note */}
             <div className="flex items-center gap-2">
-              <span className="font-mono-display text-[10px] font-medium tracking-wider uppercase flex-shrink-0"
+              <span className="font-label text-[10px] font-medium tracking-wider uppercase flex-shrink-0"
                 style={{ color: 'var(--text-muted)' }}>
                 {t('noteLabel')}:
               </span>
@@ -924,7 +925,7 @@ export default function EditorPage() {
                 }}
                 maxLength={40}
                 placeholder="—"
-                className="font-mono-display text-sm bg-transparent border-none outline-none flex-1"
+                className="font-label text-sm bg-transparent border-none outline-none flex-1"
                 style={{ color: 'var(--text-secondary)' }}
               />
             </div>
@@ -982,7 +983,7 @@ export default function EditorPage() {
               const prevBase = bankBaseSlot === 0 ? 252 : bankBaseSlot - 4;
               handlePullConfirm(prevBase + activeTab);
             }}
-            className="font-mono-display text-sm font-bold px-2 rounded-l transition-colors"
+            className="font-label text-sm font-bold px-2 rounded-l transition-colors"
             style={{ color: 'var(--text-muted)', background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.06)' }}
             title={`Bank ${Math.floor((bankBaseSlot === 0 ? 252 : bankBaseSlot - 4) / 4) + 1}`}
           >
@@ -1028,13 +1029,13 @@ export default function EditorPage() {
                   setBankDragIndex(null);
                   setBankDragOverIndex(null);
                 }}
-                className="flex-1 font-mono-display text-xs py-2 px-2 transition-colors"
+                className="flex-1 font-label text-xs py-2 px-2 transition-colors"
                 style={{
-                  background: isDragOver ? 'rgba(212,162,78,0.3)'
-                    : isActive ? 'rgba(212,162,78,0.15)' : 'rgba(255,255,255,0.03)',
-                  borderBottom: isDragOver ? '2px solid var(--accent-amber)'
-                    : isActive ? '2px solid var(--accent-amber)' : '2px solid transparent',
-                  color: isActive ? 'var(--accent-amber)' : 'var(--text-muted)',
+                  background: isDragOver ? 'rgba(232,220,192,0.3)'
+                    : isActive ? 'rgba(232,220,192,0.15)' : 'rgba(255,255,255,0.03)',
+                  borderBottom: isDragOver ? '2px solid var(--accent-bone)'
+                    : isActive ? '2px solid var(--accent-bone)' : '2px solid transparent',
+                  color: isActive ? 'var(--accent-bone)' : 'var(--text-muted)',
                   opacity: isDragSource ? 0.4 : 1,
                   cursor: !swapping ? 'grab' : undefined,
                 }}
@@ -1051,7 +1052,7 @@ export default function EditorPage() {
               const nextBase = bankBaseSlot >= 252 ? 0 : bankBaseSlot + 4;
               handlePullConfirm(nextBase + activeTab);
             }}
-            className="font-mono-display text-sm font-bold px-2 rounded-r transition-colors"
+            className="font-label text-sm font-bold px-2 rounded-r transition-colors"
             style={{ color: 'var(--text-muted)', background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.06)' }}
             title={`Bank ${Math.floor((bankBaseSlot >= 252 ? 0 : bankBaseSlot + 4) / 4) + 1}`}
           >
@@ -1061,7 +1062,7 @@ export default function EditorPage() {
             <button
               onClick={handleBankSave}
               disabled={swapping}
-              className="font-mono-display text-[10px] font-bold uppercase px-3 rounded transition-colors"
+              className="font-label text-[10px] font-bold uppercase px-3 rounded transition-colors"
               style={{
                 border: '1px solid rgba(74,222,128,0.5)',
                 color: 'var(--accent-green)',
@@ -1130,17 +1131,18 @@ export default function EditorPage() {
       </p>
 
       {/* Signal chain */}
+      <div className={viewMode === 'pedals' ? 'tourcase mb-8' : undefined}>
       <div
         ref={viewMode === 'pedals' ? pedalGridRef : undefined}
         className={viewMode === 'pedals'
-          ? 'relative grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-5 mb-8'
+          ? 'pedalboard'
           : 'flex flex-col gap-2 mb-8'}
         onDragEnd={() => { setDragIndex(null); setDragOverIndex(null); }}
       >
         {viewMode === 'pedals' && preset && (
           <PatchCableOverlay
             containerRef={pedalGridRef}
-            count={preset.effects.length}
+            layoutKey={preset.effects.map((e) => e.slotIndex).join()}
             dragIndex={dragIndex}
             dragOverIndex={dragOverIndex}
           />
@@ -1190,28 +1192,29 @@ export default function EditorPage() {
             : <EffectSlot key={slotKey} {...slotProps} />;
         })}
       </div>
+      </div>
 
       {/* Row 1: Playlist + Gallery/Presets + Save to Gallery */}
       <div className="flex items-center gap-2 flex-wrap mb-2">
         <button
           onClick={() => setShowPlaylistDialog(true)}
           disabled={!preset}
-          className="rounded-lg px-3 py-1.5 font-mono-display text-[11px] font-bold tracking-wider uppercase transition-colors disabled:opacity-40"
-          style={{ color: 'var(--accent-amber)', border: '1px solid rgba(212,162,78,0.3)', background: 'rgba(212,162,78,0.06)' }}
+          className="rounded-lg px-3 py-1.5 font-label text-[11px] font-bold tracking-wider uppercase transition-colors disabled:opacity-40"
+          style={{ color: 'var(--accent-bone)', border: '1px solid rgba(232,220,192,0.3)', background: 'rgba(232,220,192,0.06)' }}
         >
           {t('addToPlaylist')}
         </button>
         <Link
           href="/gallery"
-          className="font-mono-display text-[11px] font-bold tracking-wider uppercase px-3 py-1.5 rounded-lg transition-colors hover:!border-[rgba(212,162,78,0.4)] hover:!text-[var(--accent-amber)]"
-          style={{ background: 'rgba(212,162,78,0.08)', border: '1px solid rgba(212,162,78,0.25)', color: 'var(--accent-amber)' }}
+          className="font-label text-[11px] font-bold tracking-wider uppercase px-3 py-1.5 rounded-lg transition-colors hover:!border-[rgba(232,220,192,0.4)] hover:!text-[var(--accent-bone)]"
+          style={{ background: 'rgba(232,220,192,0.08)', border: '1px solid rgba(232,220,192,0.25)', color: 'var(--accent-bone)' }}
         >
           {t('loadFromGallery')}
         </Link>
         {isLoggedIn && (
           <Link
             href="/presets"
-            className="font-mono-display text-[11px] font-bold tracking-wider uppercase px-3 py-1.5 rounded-lg transition-colors hover:!border-[rgba(212,162,78,0.4)] hover:!text-[var(--accent-amber)]"
+            className="font-label text-[11px] font-bold tracking-wider uppercase px-3 py-1.5 rounded-lg transition-colors hover:!border-[rgba(232,220,192,0.4)] hover:!text-[var(--accent-bone)]"
             style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.08)', color: 'var(--text-muted)' }}
           >
             {t('loadFromPresets')}
@@ -1223,11 +1226,11 @@ export default function EditorPage() {
               <button
                 onClick={handleUpdatePreset}
                 disabled={saveStatus === 'saving' || saveStatus === 'saved'}
-                className="font-mono-display text-[11px] font-bold tracking-wider uppercase px-3 py-1.5 rounded-lg transition-colors disabled:opacity-40"
+                className="font-label text-[11px] font-bold tracking-wider uppercase px-3 py-1.5 rounded-lg transition-colors disabled:opacity-40"
                 style={{
-                  background: saveStatus === 'saved' ? 'rgba(74,222,128,0.08)' : 'rgba(212,162,78,0.06)',
-                  border: `1px solid ${saveStatus === 'saved' ? 'rgba(74,222,128,0.3)' : 'rgba(212,162,78,0.25)'}`,
-                  color: saveStatus === 'saved' ? 'var(--accent-green)' : 'var(--accent-amber)',
+                  background: saveStatus === 'saved' ? 'rgba(74,222,128,0.08)' : 'rgba(232,220,192,0.06)',
+                  border: `1px solid ${saveStatus === 'saved' ? 'rgba(74,222,128,0.3)' : 'rgba(232,220,192,0.25)'}`,
+                  color: saveStatus === 'saved' ? 'var(--accent-green)' : 'var(--accent-bone)',
                 }}
               >
                 {saveStatus === 'saving' ? t('savingPreset') : saveStatus === 'saved' ? t('updatedPreset') : t('updatePreset')}
@@ -1235,7 +1238,7 @@ export default function EditorPage() {
             )}
             {sourcePreset && sourcePreset.username !== username && (
               <div className="flex items-center gap-2">
-                <span className="font-mono-display text-[10px] uppercase tracking-wider" style={{ color: 'var(--text-muted)' }}>{t('ratePreset')}</span>
+                <span className="font-label text-[10px] uppercase tracking-wider" style={{ color: 'var(--text-muted)' }}>{t('ratePreset')}</span>
                 <GuitarRating value={myRating} onRate={handleRate} size="md" />
               </div>
             )}
@@ -1243,17 +1246,17 @@ export default function EditorPage() {
               onClick={() => setShowSaveDialog(true)}
               disabled={saveStatus === 'saving' || saveStatus === 'saved'}
               data-testid="save-to-presets-btn"
-              className="font-mono-display text-[11px] font-bold tracking-wider uppercase px-3 py-1.5 rounded-lg transition-colors disabled:opacity-40"
+              className="font-label text-[11px] font-bold tracking-wider uppercase px-3 py-1.5 rounded-lg transition-colors disabled:opacity-40"
               style={{
-                background: saveStatus === 'saved' ? 'rgba(74,222,128,0.08)' : 'rgba(212,162,78,0.06)',
-                border: `1px solid ${saveStatus === 'saved' ? 'rgba(74,222,128,0.3)' : 'rgba(212,162,78,0.25)'}`,
-                color: saveStatus === 'saved' ? 'var(--accent-green)' : 'var(--accent-amber)',
+                background: saveStatus === 'saved' ? 'rgba(74,222,128,0.08)' : 'rgba(232,220,192,0.06)',
+                border: `1px solid ${saveStatus === 'saved' ? 'rgba(74,222,128,0.3)' : 'rgba(232,220,192,0.25)'}`,
+                color: saveStatus === 'saved' ? 'var(--accent-green)' : 'var(--accent-bone)',
               }}
             >
               {saveStatus === 'saving' ? t('savingPreset') : saveStatus === 'saved' ? t('presetSaved') : sourcePreset ? t('saveAsNew') : t('saveToPresets')}
             </button>
             {saveStatus === 'error' && (
-              <span className="text-[11px] font-mono-display" style={{ color: 'var(--accent-red)' }}>{t('presetSaveFailed')}</span>
+              <span className="text-[11px] font-label" style={{ color: 'var(--accent-red)' }}>{t('presetSaveFailed')}</span>
             )}
           </>
         ) : isLoggedIn === false ? (
@@ -1266,13 +1269,13 @@ export default function EditorPage() {
         <button
           onClick={handleDownload}
           data-testid="download-btn"
-          className="font-mono-display text-[11px] font-bold tracking-wider uppercase px-3 py-1.5 rounded-lg transition-colors hover:!border-[rgba(255,255,255,0.2)] hover:!text-[var(--text-primary)]"
+          className="font-label text-[11px] font-bold tracking-wider uppercase px-3 py-1.5 rounded-lg transition-colors hover:!border-[rgba(255,255,255,0.2)] hover:!text-[var(--text-primary)]"
           style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.08)', color: 'var(--text-muted)' }}
         >
           {t('download')}
         </button>
         <label
-          className="font-mono-display text-[11px] font-bold tracking-wider uppercase px-3 py-1.5 rounded-lg transition-colors cursor-pointer hover:!border-[rgba(255,255,255,0.2)] hover:!text-[var(--text-primary)]"
+          className="font-label text-[11px] font-bold tracking-wider uppercase px-3 py-1.5 rounded-lg transition-colors cursor-pointer hover:!border-[rgba(255,255,255,0.2)] hover:!text-[var(--text-primary)]"
           style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.08)', color: 'var(--text-muted)' }}
         >
           {t('loadFromDisk')}
@@ -1298,7 +1301,7 @@ export default function EditorPage() {
       {/* Error banner */}
       {loadError && (
         <div
-          className="mt-4 px-4 py-3 rounded-lg font-mono-display text-sm flex items-center justify-between"
+          className="mt-4 px-4 py-3 rounded-lg font-label text-sm flex items-center justify-between"
           style={{
             background: 'rgba(239,68,68,0.1)',
             border: '1px solid rgba(239,68,68,0.3)',

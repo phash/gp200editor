@@ -89,8 +89,8 @@ export function AdminCommentsTab() {
           <button
             onClick={() => load(true)}
             disabled={loading}
-            className="text-xs uppercase tracking-wider font-mono-display"
-            style={{ color: 'var(--accent-amber)', opacity: loading ? 0.5 : 1 }}
+            className="text-xs uppercase tracking-wider font-label"
+            style={{ color: 'var(--accent-bone)', opacity: loading ? 0.5 : 1 }}
           >
             {t('loadMore')}
           </button>
@@ -99,8 +99,8 @@ export function AdminCommentsTab() {
 
       {target && (
         <div role="dialog" className="fixed inset-0 flex items-center justify-center" style={{ background: 'rgba(0,0,0,0.6)' }}>
-          <div className="p-4 rounded max-w-md" style={{ background: 'var(--surface)', border: '1px solid var(--accent-amber-dim)' }}>
-            <h4 className="font-mono-display mb-2">{t('hardDeleteDialogTitle')}</h4>
+          <div className="p-4 rounded max-w-md" style={{ background: 'var(--surface)', border: '1px solid var(--accent-bone-dim)' }}>
+            <h4 className="font-label mb-2">{t('hardDeleteDialogTitle')}</h4>
             <label className="text-xs block mb-1">{t('hardDeleteReasonLabel')}</label>
             <textarea
               value={reason}

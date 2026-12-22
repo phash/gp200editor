@@ -203,7 +203,7 @@ export function NamConverter() {
   const percent = conversion.status === 'converting' ? Math.round(conversion.fraction * 100) : 0;
 
   const panel = { border: '1px solid var(--border-subtle)', background: 'var(--bg-surface)' };
-  const amberBtn = { border: '1px solid rgba(212,162,78,0.5)', color: 'var(--accent-amber)', background: 'rgba(212,162,78,0.08)' };
+  const boneBtn = { border: '1px solid rgba(232,220,192,0.5)', color: 'var(--accent-bone)', background: 'rgba(232,220,192,0.08)' };
   // Red only for the frame: --accent-red text on the tinted panel is 3.6:1, below WCAG AA.
   const errorBox = {
     color: 'var(--text-primary)',
@@ -227,15 +227,15 @@ export function NamConverter() {
           onDragOver={(e) => { e.preventDefault(); setDragging(true); }}
           onDragLeave={() => setDragging(false)}
           onDrop={onDrop}
-          className="flex flex-col items-center justify-center gap-1 rounded-lg px-4 py-8 text-center cursor-pointer transition-colors focus-within:outline focus-within:outline-2 focus-within:outline-[var(--accent-amber)] hover:bg-[rgba(212,162,78,0.05)]"
+          className="flex flex-col items-center justify-center gap-1 rounded-lg px-4 py-8 text-center cursor-pointer transition-colors focus-within:outline focus-within:outline-2 focus-within:outline-[var(--accent-bone)] hover:bg-[rgba(232,220,192,0.05)]"
           style={{
-            border: `2px dashed ${dragging ? 'var(--accent-amber)' : 'var(--border-active)'}`,
-            background: dragging ? 'rgba(212,162,78,0.08)' : 'var(--bg-deep)',
+            border: `2px dashed ${dragging ? 'var(--accent-bone)' : 'var(--border-active)'}`,
+            background: dragging ? 'rgba(232,220,192,0.08)' : 'var(--bg-deep)',
           }}
         >
-          <span className="font-mono-display text-sm font-bold" style={{ color: 'var(--accent-amber)' }}>{t('dropTitle')}</span>
+          <span className="font-label text-sm font-bold" style={{ color: 'var(--accent-bone)' }}>{t('dropTitle')}</span>
           <span className="text-xs" style={{ color: 'var(--text-secondary)' }}>{t('dropHint')}</span>
-          <span className="mt-2 font-mono-display text-xs font-bold uppercase px-3 py-1 rounded" style={amberBtn}>{t('dropButton')}</span>
+          <span className="mt-2 font-label text-xs font-bold uppercase px-3 py-1 rounded" style={boneBtn}>{t('dropButton')}</span>
           <input
             type="file"
             accept=".nam,application/json"
@@ -249,7 +249,7 @@ export function NamConverter() {
         </label>
 
         {model && (
-          <p data-testid="nam-model" className="mt-4 font-mono-display text-sm" style={{ color: 'var(--text-primary)' }}>
+          <p data-testid="nam-model" className="mt-4 font-label text-sm" style={{ color: 'var(--text-primary)' }}>
             <span style={{ color: 'var(--text-muted)' }}>{t('modelLabel')} </span>
             {model.name} · {model.architecture} · {t('rateKhz', { rate: model.sampleRate / 1000 })}
           </p>
@@ -257,7 +257,7 @@ export function NamConverter() {
 
         {conversion.status === 'converting' && (
           <div data-testid="nam-progress" className="mt-4">
-            <div className="flex items-center justify-between font-mono-display text-xs mb-1" style={{ color: 'var(--accent-amber)' }}>
+            <div className="flex items-center justify-between font-label text-xs mb-1" style={{ color: 'var(--accent-bone)' }}>
               {/* Live region holds the phase only, so screen readers hear phase changes, not every tick;
                   the percentage is exposed through the progressbar's aria-valuenow. */}
               <span>
@@ -279,7 +279,7 @@ export function NamConverter() {
             >
               <div
                 className="h-full"
-                style={{ width: `${percent}%`, background: 'var(--accent-amber)', boxShadow: '0 0 8px rgba(212,162,78,0.6)', transition: 'width 0.2s linear' }}
+                style={{ width: `${percent}%`, background: 'var(--accent-bone)', boxShadow: '0 0 8px rgba(232,220,192,0.6)', transition: 'width 0.2s linear' }}
               />
             </div>
           </div>
@@ -293,11 +293,11 @@ export function NamConverter() {
 
         {result && (
           <div data-testid="nam-result" className="mt-5 pt-4" style={{ borderTop: '1px solid var(--border-subtle)' }}>
-            <h2 className="font-mono-display text-xs font-bold uppercase tracking-wider mb-3" style={{ color: 'var(--accent-green)' }}>
+            <h2 className="font-label text-xs font-bold uppercase tracking-wider mb-3" style={{ color: 'var(--accent-green)' }}>
               ✓ {t('resultTitle')}
             </h2>
             <p className="text-xs mb-4" style={{ color: 'var(--text-secondary)' }}>
-              <span className="font-mono-display">{t('esrLabel')} {result.trainEsr.toFixed(4)}</span> — {t('esrHint')}
+              <span className="font-label">{t('esrLabel')} {result.trainEsr.toFixed(4)}</span> — {t('esrHint')}
             </p>
 
             <div className="flex flex-wrap items-end gap-x-6 gap-y-3 mb-4">
@@ -309,7 +309,7 @@ export function NamConverter() {
                   maxLength={SNAPTONE_NAME_MAX}
                   onChange={(e) => setName(filterSnapToneName(e.target.value))}
                   aria-describedby="nam-name-hint"
-                  className="font-mono-display text-sm px-2 py-1 rounded w-48 outline-none focus:border-[var(--accent-amber)]"
+                  className="font-label text-sm px-2 py-1 rounded w-48 outline-none focus:border-[var(--accent-bone)]"
                   style={{ background: 'var(--bg-input)', color: 'var(--text-primary)', border: '1px solid var(--border-active)' }}
                 />
                 <span id="nam-name-hint" style={{ color: 'var(--text-muted)' }}>{t('nameHint')}</span>
@@ -317,7 +317,7 @@ export function NamConverter() {
 
               <fieldset className="text-xs" style={{ color: 'var(--text-secondary)' }}>
                 <legend className="mb-1">{t('slotLabel')}</legend>
-                <div className="flex gap-4 font-mono-display text-sm" style={{ color: 'var(--text-primary)' }}>
+                <div className="flex gap-4 font-label text-sm" style={{ color: 'var(--text-primary)' }}>
                   {([0, 1] as const).map((s) => (
                     <label key={s} className="flex items-center gap-1.5 cursor-pointer">
                       <input
@@ -326,7 +326,7 @@ export function NamConverter() {
                         data-testid={`nam-slot-${s + 1}`}
                         checked={slot === s}
                         onChange={() => setSlot(s)}
-                        className="accent-[var(--accent-amber)]"
+                        className="accent-[var(--accent-bone)]"
                       />
                       {s === 0 ? t('slot1') : t('slot2')}
                     </label>
@@ -336,7 +336,7 @@ export function NamConverter() {
             </div>
 
             {/* Static: the device does not report its firmware version over SysEx. */}
-            <p data-testid="nam-firmware-hint" className="text-xs mb-3" style={{ color: 'var(--accent-amber)' }}>
+            <p data-testid="nam-firmware-hint" className="text-xs mb-3" style={{ color: 'var(--accent-bone)' }}>
               {t('firmwareHint')}
             </p>
 
@@ -346,13 +346,13 @@ export function NamConverter() {
                 data-testid="nam-upload"
                 onClick={onUpload}
                 disabled={!connected || sending}
-                className="font-mono-display text-xs font-bold uppercase px-4 py-2 rounded disabled:opacity-40 disabled:cursor-not-allowed hover:bg-[rgba(212,162,78,0.16)]"
-                style={amberBtn}
+                className="font-label text-xs font-bold uppercase px-4 py-2 rounded disabled:opacity-40 disabled:cursor-not-allowed hover:bg-[rgba(232,220,192,0.16)]"
+                style={boneBtn}
               >
                 {sending ? t('uploading', { percent: Math.round(upload.progress * 100) }) : t('upload')}
               </button>
               {sending && (
-                <button type="button" onClick={upload.abort} className="font-mono-display text-xs underline hover:text-[var(--text-primary)]" style={{ color: 'var(--text-muted)' }}>
+                <button type="button" onClick={upload.abort} className="font-label text-xs underline hover:text-[var(--text-primary)]" style={{ color: 'var(--text-muted)' }}>
                   {t('abortUpload')}
                 </button>
               )}
@@ -360,7 +360,7 @@ export function NamConverter() {
                 type="button"
                 data-testid="nam-download"
                 onClick={onDownload}
-                className="font-mono-display text-xs font-bold uppercase px-4 py-2 rounded hover:bg-[rgba(255,255,255,0.06)]"
+                className="font-label text-xs font-bold uppercase px-4 py-2 rounded hover:bg-[rgba(255,255,255,0.06)]"
                 style={{ border: '1px solid var(--border-active)', color: 'var(--text-primary)', background: 'transparent' }}
               >
                 {t('download')}
@@ -396,15 +396,15 @@ export function NamConverter() {
       </section>
 
       <section className="mt-6 rounded-lg px-4 py-3" style={panel} aria-labelledby="nam-feedback-title">
-        <h2 id="nam-feedback-title" className="font-mono-display text-sm font-bold mb-1" style={{ color: 'var(--accent-amber)' }}>
+        <h2 id="nam-feedback-title" className="font-label text-sm font-bold mb-1" style={{ color: 'var(--accent-bone)' }}>
           {t('feedbackTitle')}
         </h2>
         <p className="text-sm mb-2" style={{ color: 'var(--text-secondary)' }}>{t('feedbackBody')}</p>
         <Link
           href={FEEDBACK_HREF}
           data-testid="nam-feedback-link"
-          className="inline-block font-mono-display text-xs font-bold uppercase px-3 py-1.5 rounded hover:bg-[rgba(212,162,78,0.16)]"
-          style={amberBtn}
+          className="inline-block font-label text-xs font-bold uppercase px-3 py-1.5 rounded hover:bg-[rgba(232,220,192,0.16)]"
+          style={boneBtn}
         >
           {t('feedbackLink')}
         </Link>

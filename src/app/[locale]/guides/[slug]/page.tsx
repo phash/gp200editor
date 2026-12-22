@@ -94,8 +94,8 @@ export default async function GuidePage({ params }: { params: Promise<{ locale: 
 
       <article>
         <h1
-          className="font-mono-display text-3xl font-bold tracking-tight mb-3"
-          style={{ color: 'var(--accent-amber)' }}
+          className="font-label text-3xl font-bold tracking-tight mb-3"
+          style={{ color: 'var(--accent-bone)' }}
         >
           {guide.title}
         </h1>
@@ -109,7 +109,7 @@ export default async function GuidePage({ params }: { params: Promise<{ locale: 
         {guide.sections.map((section) => (
           <section key={section.heading} className="mb-8">
             <h2
-              className="font-mono-display text-xl font-bold tracking-tight mb-3"
+              className="font-label text-xl font-bold tracking-tight mb-3"
               style={{ color: 'var(--text-primary)' }}
             >
               {section.heading}
@@ -123,7 +123,7 @@ export default async function GuidePage({ params }: { params: Promise<{ locale: 
               <ol className="space-y-2 mt-2">
                 {section.steps.map((step, i) => (
                   <li key={i} className="text-sm leading-relaxed flex gap-2" style={{ color: 'var(--text-secondary)' }}>
-                    <span className="font-mono-display flex-shrink-0" style={{ color: 'var(--accent-amber)' }}>{i + 1}.</span>
+                    <span className="font-label flex-shrink-0" style={{ color: 'var(--accent-bone)' }}>{i + 1}.</span>
                     <span>{step}</span>
                   </li>
                 ))}
@@ -133,7 +133,7 @@ export default async function GuidePage({ params }: { params: Promise<{ locale: 
               <ul className="flex flex-wrap gap-x-4 gap-y-1 mt-3">
                 {section.links.map((link) => (
                   <li key={link.href} className="text-sm">
-                    <Link href={link.href} className="hover:underline" style={{ color: 'var(--accent-amber)' }}>
+                    <Link href={link.href} className="hover:underline" style={{ color: 'var(--accent-bone)' }}>
                       {link.label} →
                     </Link>
                   </li>
@@ -146,13 +146,13 @@ export default async function GuidePage({ params }: { params: Promise<{ locale: 
         <div className="mt-10 flex flex-wrap gap-3">
           <Link
             href="/editor"
-            className="font-mono-display text-sm font-bold tracking-wider uppercase px-6 py-3 rounded-lg bg-[var(--glow-amber)] text-[var(--accent-amber)] border border-[var(--accent-amber)] [box-shadow:0_0_12px_var(--glow-amber)] hover:!bg-[var(--accent-amber)] hover:!text-[var(--bg-primary)]"
+            className="font-label text-sm font-bold tracking-wider uppercase px-6 py-3 rounded-lg bg-[var(--brand)] text-[var(--brand-ink)] border border-[var(--brand)] [box-shadow:0_0_12px_var(--glow-bone)] hover:!bg-[var(--brand-hover)]"
           >
             {t('ctaEditor')}
           </Link>
           <Link
             href="/guides"
-            className="font-mono-display text-sm font-bold tracking-wider uppercase px-6 py-3 rounded-lg"
+            className="font-label text-sm font-bold tracking-wider uppercase px-6 py-3 rounded-lg"
             style={{ color: 'var(--text-secondary)', background: 'var(--bg-surface-raised)', border: '1px solid var(--border-subtle)' }}
           >
             {t('allGuides')}

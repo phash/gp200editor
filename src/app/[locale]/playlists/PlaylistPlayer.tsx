@@ -208,7 +208,7 @@ export function PlaylistPlayer({ playlistId, onNavigate }: PlaylistPlayerProps) 
             className="inline-block w-4 h-4 rounded-full border-2 border-current border-t-transparent animate-spin"
             aria-hidden="true"
           />
-          <span className="font-mono-display text-sm">…</span>
+          <span className="font-label text-sm">…</span>
         </div>
       </main>
     );
@@ -219,19 +219,19 @@ export function PlaylistPlayer({ playlistId, onNavigate }: PlaylistPlayerProps) 
 
 
   return (
-    <main className="mx-auto max-w-3xl px-4 py-8 font-mono-display">
+    <main className="mx-auto max-w-3xl px-4 py-8 font-label">
 
       {/* Navigation buttons */}
       <div className="mb-4 flex gap-2">
         <button
           onClick={() => onNavigate({ type: 'overview' })}
-          className="font-mono-display text-xs font-medium uppercase tracking-wider px-3 py-1.5 rounded transition-all duration-150 border border-border-subtle text-text-secondary hover:border-accent-amber hover:text-accent-amber"
+          className="font-label text-xs font-medium uppercase tracking-wider px-3 py-1.5 rounded transition-all duration-150 border border-border-subtle text-text-secondary hover:border-accent-bone hover:text-accent-bone"
         >
           ← {t('back')}
         </button>
         <button
           onClick={() => onNavigate({ type: 'edit', id: playlistId })}
-          className="font-mono-display text-xs font-medium uppercase tracking-wider px-3 py-1.5 rounded transition-all duration-150 border border-border-subtle text-text-secondary hover:border-accent-amber hover:text-accent-amber"
+          className="font-label text-xs font-medium uppercase tracking-wider px-3 py-1.5 rounded transition-all duration-150 border border-border-subtle text-text-secondary hover:border-accent-bone hover:text-accent-bone"
         >
           {t('edit')}
         </button>
@@ -240,8 +240,8 @@ export function PlaylistPlayer({ playlistId, onNavigate }: PlaylistPlayerProps) 
       {/* Playlist title */}
       <div className="flex items-center gap-3 mb-4">
         <h1
-          className="font-mono-display text-xl font-bold tracking-tight"
-          style={{ color: 'var(--accent-amber)' }}
+          className="font-label text-xl font-bold tracking-tight"
+          style={{ color: 'var(--accent-bone)' }}
         >
           {playlist.name}
         </h1>
@@ -252,18 +252,18 @@ export function PlaylistPlayer({ playlistId, onNavigate }: PlaylistPlayerProps) 
       {midiDevice.status !== 'connected' ? (
         <div
           className="mb-4 rounded-lg p-4 flex items-center gap-4"
-          style={{ border: '1px solid rgba(212,162,78,0.3)', background: 'rgba(212,162,78,0.05)' }}
+          style={{ border: '1px solid rgba(232,220,192,0.3)', background: 'rgba(232,220,192,0.05)' }}
         >
           <div className="flex-1">
-            <p className="font-mono-display text-sm font-bold" style={{ color: 'var(--accent-amber)' }}>
+            <p className="font-label text-sm font-bold" style={{ color: 'var(--accent-bone)' }}>
               GP-200 verbinden
             </p>
-            <p className="font-mono-display text-xs mt-1" style={{ color: 'var(--text-muted)' }}>
+            <p className="font-label text-xs mt-1" style={{ color: 'var(--text-muted)' }}>
               Verbinde dein Valeton GP-200 per USB um Presets live zu wechseln
             </p>
             {midiDevice.status === 'connecting' && (
               <div className="mt-2 h-1 rounded-full overflow-hidden" style={{ background: 'rgba(255,255,255,0.1)' }}>
-                <div className="h-full rounded-full animate-pulse" style={{ width: '60%', background: 'var(--accent-amber)' }} />
+                <div className="h-full rounded-full animate-pulse" style={{ width: '60%', background: 'var(--accent-bone)' }} />
               </div>
             )}
             {midiDevice.status === 'handshaking' && (
@@ -272,7 +272,7 @@ export function PlaylistPlayer({ playlistId, onNavigate }: PlaylistPlayerProps) 
               </div>
             )}
             {midiDevice.status === 'error' && midiDevice.errorMessage && (
-              <p className="font-mono-display text-xs mt-1" style={{ color: 'var(--accent-red)' }}>
+              <p className="font-label text-xs mt-1" style={{ color: 'var(--accent-red)' }}>
                 {midiDevice.errorMessage}
               </p>
             )}
@@ -280,8 +280,8 @@ export function PlaylistPlayer({ playlistId, onNavigate }: PlaylistPlayerProps) 
           <button
             onClick={midiDevice.connect}
             disabled={midiDevice.status === 'connecting' || midiDevice.status === 'handshaking'}
-            className="font-mono-display text-sm font-bold uppercase tracking-wider px-5 py-2.5 rounded transition-all disabled:opacity-50"
-            style={{ border: '1px solid var(--accent-amber)', color: 'var(--accent-amber)', background: 'var(--glow-amber)' }}
+            className="font-label text-sm font-bold uppercase tracking-wider px-5 py-2.5 rounded transition-all disabled:opacity-50"
+            style={{ border: '1px solid var(--accent-bone)', color: 'var(--accent-bone)', background: 'var(--glow-bone)' }}
           >
             {midiDevice.status === 'connecting' ? 'Verbinde...' :
              midiDevice.status === 'handshaking' ? 'Handshake...' :
@@ -294,7 +294,7 @@ export function PlaylistPlayer({ playlistId, onNavigate }: PlaylistPlayerProps) 
           style={{ border: '1px solid rgba(74,222,128,0.25)', background: 'rgba(74,222,128,0.04)' }}
         >
           <span style={{ width: 8, height: 8, borderRadius: '50%', background: 'var(--accent-green)', boxShadow: '0 0 6px var(--accent-green)' }} />
-          <span className="font-mono-display text-xs" style={{ color: 'var(--accent-green)' }}>
+          <span className="font-label text-xs" style={{ color: 'var(--accent-green)' }}>
             {midiDevice.deviceName ?? 'GP-200'}
           </span>
         </div>
@@ -306,8 +306,8 @@ export function PlaylistPlayer({ playlistId, onNavigate }: PlaylistPlayerProps) 
           {deviceSlots.map((slot) => (
             <span
               key={slot}
-              className="font-mono-display text-xs font-bold uppercase tracking-wider px-3 py-1.5 rounded"
-              style={{ border: '1px solid var(--accent-amber)', color: 'var(--accent-amber)', background: 'var(--glow-amber)' }}
+              className="font-label text-xs font-bold uppercase tracking-wider px-3 py-1.5 rounded"
+              style={{ border: '1px solid var(--accent-bone)', color: 'var(--accent-bone)', background: 'var(--glow-bone)' }}
             >
               {SysExCodec.slotToLabel(slot)}
               {midiDevice.presetNames[slot] ? ` — ${midiDevice.presetNames[slot]}` : ''}
@@ -316,7 +316,7 @@ export function PlaylistPlayer({ playlistId, onNavigate }: PlaylistPlayerProps) 
           <button
             onClick={() => setShowSlotBrowser(true)}
             disabled={midiDevice.status !== 'connected'}
-            className="font-mono-display text-xs font-bold px-3 py-1.5 rounded disabled:opacity-30"
+            className="font-label text-xs font-bold px-3 py-1.5 rounded disabled:opacity-30"
             style={{ border: '1px solid var(--border-active)', color: 'var(--text-muted)' }}
           >
             + Slots
@@ -333,8 +333,8 @@ export function PlaylistPlayer({ playlistId, onNavigate }: PlaylistPlayerProps) 
               midiDevice.loadPresetNames();
             }
           }}
-          className="mb-4 w-full rounded-lg p-4 font-mono-display text-sm font-bold transition-all"
-          style={{ border: '2px dashed var(--accent-amber)', color: 'var(--accent-amber)', background: 'rgba(212,162,78,0.05)' }}
+          className="mb-4 w-full rounded-lg p-4 font-label text-sm font-bold transition-all"
+          style={{ border: '2px dashed var(--accent-bone)', color: 'var(--accent-bone)', background: 'rgba(232,220,192,0.05)' }}
         >
           Slots vom GP-200 auswählen
         </button>
@@ -355,12 +355,12 @@ export function PlaylistPlayer({ playlistId, onNavigate }: PlaylistPlayerProps) 
         <div className="mb-6">
           {/* Play/Pause/Stop + timer */}
           <div className="flex items-center gap-3 mb-3">
-            <h3 className="font-mono-display text-sm font-bold" style={{ color: 'var(--text-secondary)' }}>
+            <h3 className="font-label text-sm font-bold" style={{ color: 'var(--text-secondary)' }}>
               {t('cuePoints')}
             </h3>
             <div className="flex gap-1 ml-auto">
               {countIn !== null && (
-                <span className="font-mono-display text-2xl font-bold tabular-nums animate-pulse mr-2" style={{ color: 'var(--accent-amber)' }}>
+                <span className="font-label text-2xl font-bold tabular-nums animate-pulse mr-2" style={{ color: 'var(--accent-bone)' }}>
                   {countIn}
                 </span>
               )}
@@ -368,14 +368,14 @@ export function PlaylistPlayer({ playlistId, onNavigate }: PlaylistPlayerProps) 
                 <>
                   <button
                     onClick={() => setCountIn(3)}
-                    className="font-mono-display text-[10px] font-bold uppercase tracking-wider px-3 py-1 rounded"
-                    style={{ border: '1px solid var(--accent-amber)', color: 'var(--accent-amber)' }}
+                    className="font-label text-[10px] font-bold uppercase tracking-wider px-3 py-1 rounded"
+                    style={{ border: '1px solid var(--accent-bone)', color: 'var(--accent-bone)' }}
                   >
                     3…2…1
                   </button>
                   <button
                     onClick={timeline.play}
-                    className="font-mono-display text-[10px] font-bold uppercase tracking-wider px-3 py-1 rounded"
+                    className="font-label text-[10px] font-bold uppercase tracking-wider px-3 py-1 rounded"
                     style={{ border: '1px solid var(--accent-green)', color: 'var(--accent-green)' }}
                   >
                     {t('timelinePlay')}
@@ -384,8 +384,8 @@ export function PlaylistPlayer({ playlistId, onNavigate }: PlaylistPlayerProps) 
               ) : timeline.state === 'playing' ? (
                 <button
                   onClick={timeline.pause}
-                  className="font-mono-display text-[10px] font-bold uppercase tracking-wider px-3 py-1 rounded"
-                  style={{ border: '1px solid var(--accent-amber)', color: 'var(--accent-amber)' }}
+                  className="font-label text-[10px] font-bold uppercase tracking-wider px-3 py-1 rounded"
+                  style={{ border: '1px solid var(--accent-bone)', color: 'var(--accent-bone)' }}
                 >
                   {t('timelinePause')}
                 </button>
@@ -393,7 +393,7 @@ export function PlaylistPlayer({ playlistId, onNavigate }: PlaylistPlayerProps) 
               <button
                 onClick={timeline.stop}
                 disabled={timeline.state === 'stopped'}
-                className="font-mono-display text-[10px] font-bold uppercase tracking-wider px-3 py-1 rounded disabled:opacity-30"
+                className="font-label text-[10px] font-bold uppercase tracking-wider px-3 py-1 rounded disabled:opacity-30"
                 style={{ border: '1px solid var(--border-active)', color: 'var(--text-muted)' }}
               >
                 {t('timelineStop')}
@@ -410,16 +410,16 @@ export function PlaylistPlayer({ playlistId, onNavigate }: PlaylistPlayerProps) 
                     : '?';
                 return (
                   <div className="flex items-center gap-3 ml-2">
-                    <span className="font-mono-display text-sm font-bold tabular-nums" style={{ color: 'var(--accent-amber)' }}>
+                    <span className="font-label text-sm font-bold tabular-nums" style={{ color: 'var(--accent-bone)' }}>
                       {Math.floor(elapsed / 60)}:{String(Math.floor(elapsed % 60)).padStart(2, '0')}
                     </span>
                     {nextCp && nextIn !== null && (
-                      <span className="font-mono-display text-xs" style={{ color: 'var(--text-muted)' }}>
+                      <span className="font-label text-xs" style={{ color: 'var(--text-muted)' }}>
                         → {nextLabel} in {Math.ceil(nextIn)}s
                       </span>
                     )}
                     {!nextCp && (
-                      <span className="font-mono-display text-xs" style={{ color: 'var(--accent-green)' }}>✓</span>
+                      <span className="font-label text-xs" style={{ color: 'var(--accent-green)' }}>✓</span>
                     )}
                   </div>
                 );
@@ -461,12 +461,12 @@ export function PlaylistPlayer({ playlistId, onNavigate }: PlaylistPlayerProps) 
                   style={{
                     background: isActive ? 'var(--bg-surface)' : 'transparent',
                     borderLeft: isActive
-                      ? '3px solid var(--accent-amber)'
+                      ? '3px solid var(--accent-bone)'
                       : '3px solid transparent',
                     color: isActive ? 'var(--text-primary)' : 'var(--text-secondary)',
                   }}
                 >
-                  <span className="font-mono-display text-sm font-medium">
+                  <span className="font-label text-sm font-medium">
                     {idx + 1}. {entry.songName}
                   </span>
                   {entry.presets.length > 0 && (

@@ -124,15 +124,15 @@ export function GalleryClient() {
           placeholder={t('search')}
           defaultValue={query}
           onChange={handleSearchInput}
-          className="w-full max-w-md rounded px-3 py-2 text-sm focus:outline-none transition-shadow font-mono-display"
+          className="w-full max-w-md rounded px-3 py-2 text-sm focus:outline-none transition-shadow font-label"
           style={{
             background: 'var(--bg-elevated)',
             border: '1px solid var(--border-active)',
             color: 'var(--text-primary)',
           }}
           onFocus={(e) => {
-            e.currentTarget.style.borderColor = 'var(--accent-amber)';
-            e.currentTarget.style.boxShadow = '0 0 0 2px var(--glow-amber)';
+            e.currentTarget.style.borderColor = 'var(--accent-bone)';
+            e.currentTarget.style.boxShadow = '0 0 0 2px var(--glow-bone)';
           }}
           onBlur={(e) => {
             e.currentTarget.style.borderColor = 'var(--border-active)';
@@ -161,11 +161,11 @@ export function GalleryClient() {
                     setExpandedModule(mod);
                   }
                 }}
-                className="font-mono-display text-[10px] font-bold tracking-widest px-2.5 py-1 rounded uppercase transition-all duration-150"
+                className="font-label text-[10px] font-bold tracking-widest px-2.5 py-1 rounded uppercase transition-all duration-150"
                 style={{
-                  background: active || hasEffectFilter ? colors.glow : 'transparent',
-                  border: `1px solid ${active || hasEffectFilter ? colors.accent : 'var(--border-active)'}`,
-                  color: active || hasEffectFilter ? colors.accent : 'var(--text-muted)',
+                  background: active || hasEffectFilter ? colors.paint : 'transparent',
+                  border: `1px solid ${active || hasEffectFilter ? colors.accentDim : 'var(--border-active)'}`,
+                  color: active || hasEffectFilter ? colors.ink : 'var(--text-muted)',
                 }}
               >
                 {mod} {(active || hasEffectFilter) && expandedModule !== mod ? '▸' : expandedModule === mod ? '▾' : ''}
@@ -175,7 +175,7 @@ export function GalleryClient() {
           {(activeModules.length > 0 || activeEffects.length > 0) && (
             <button
               onClick={() => { setActiveModules([]); setActiveEffects([]); setExpandedModule(null); }}
-              className="font-mono-display text-[10px] tracking-wider px-2 py-1 rounded"
+              className="font-label text-[10px] tracking-wider px-2 py-1 rounded"
               style={{ color: 'var(--text-muted)', border: '1px solid var(--border-active)' }}
             >
               ✕
@@ -206,11 +206,11 @@ export function GalleryClient() {
                       // Remove module-level filter when picking specific effects
                       setActiveModules(prev => prev.filter(m => m !== expandedModule));
                     }}
-                    className="font-mono-display text-[10px] font-medium px-2 py-0.5 rounded transition-all duration-100"
+                    className="font-label text-[10px] font-medium px-2 py-0.5 rounded transition-all duration-100"
                     style={{
-                      background: isActive ? colors.glow : 'transparent',
-                      border: `1px solid ${isActive ? colors.accent : 'var(--border-subtle)'}`,
-                      color: isActive ? colors.accent : 'var(--text-secondary)',
+                      background: isActive ? colors.paint : 'transparent',
+                      border: `1px solid ${isActive ? colors.accentDim : 'var(--border-subtle)'}`,
+                      color: isActive ? colors.ink : 'var(--text-secondary)',
                     }}
                   >
                     {name}
@@ -227,11 +227,11 @@ export function GalleryClient() {
         <select
           value={styleFilter}
           onChange={(e) => setStyleFilter(e.target.value)}
-          className="font-mono-display text-[11px] font-medium tracking-wider uppercase px-3 py-1.5 rounded"
+          className="font-label text-[11px] font-medium tracking-wider uppercase px-3 py-1.5 rounded"
           style={{
-            background: styleFilter ? 'var(--glow-amber)' : 'transparent',
-            border: `1px solid ${styleFilter ? 'var(--accent-amber)' : 'var(--border-active)'}`,
-            color: styleFilter ? 'var(--accent-amber)' : 'var(--text-muted)',
+            background: styleFilter ? 'var(--glow-bone)' : 'transparent',
+            border: `1px solid ${styleFilter ? 'var(--accent-bone)' : 'var(--border-active)'}`,
+            color: styleFilter ? 'var(--accent-bone)' : 'var(--text-muted)',
           }}
         >
           <option value="">Style</option>
@@ -246,11 +246,11 @@ export function GalleryClient() {
           <button
             key={s}
             onClick={() => setSort(s)}
-            className="font-mono-display text-[11px] font-medium tracking-wider uppercase px-3 py-1.5 rounded transition-all duration-150"
+            className="font-label text-[11px] font-medium tracking-wider uppercase px-3 py-1.5 rounded transition-all duration-150"
             style={{
-              background: sort === s ? 'var(--glow-amber)' : 'transparent',
-              border: `1px solid ${sort === s ? 'var(--accent-amber)' : 'var(--border-active)'}`,
-              color: sort === s ? 'var(--accent-amber)' : 'var(--text-muted)',
+              background: sort === s ? 'var(--glow-bone)' : 'transparent',
+              border: `1px solid ${sort === s ? 'var(--accent-bone)' : 'var(--border-active)'}`,
+              color: sort === s ? 'var(--accent-bone)' : 'var(--text-muted)',
             }}
           >
             {s === 'newest' ? t('sortNewest') : s === 'popular' ? t('sortPopular') : t('sortTopRated')}
@@ -263,9 +263,9 @@ export function GalleryClient() {
         <div className="flex items-center gap-2 py-8">
           <span
             className="inline-block w-2 h-2 rounded-full animate-pulse"
-            style={{ background: 'var(--accent-amber)' }}
+            style={{ background: 'var(--accent-bone)' }}
           />
-          <span className="font-mono-display text-sm" style={{ color: 'var(--text-muted)' }}>
+          <span className="font-label text-sm" style={{ color: 'var(--text-muted)' }}>
             {t('loading')}
           </span>
         </div>
@@ -284,7 +284,7 @@ export function GalleryClient() {
             >
               <div className="flex items-start justify-between gap-3 mb-2">
                 <h2
-                  className="font-mono-display font-bold text-base truncate"
+                  className="font-label font-bold text-base truncate"
                   style={{ color: 'var(--text-primary)' }}
                 >
                   {/* The share page is the indexable home of a preset; the
@@ -294,12 +294,12 @@ export function GalleryClient() {
                   </Link>
                 </h2>
                 <span
-                  className="font-mono-display text-[11px] flex-shrink-0"
+                  className="font-label text-[11px] flex-shrink-0"
                   style={{ color: 'var(--text-muted)' }}
                 >
                   {t('by')} {preset.author || `@${preset.user.username}`}
                   {preset.style && (
-                    <span style={{ color: 'var(--accent-amber)', marginLeft: 6 }}>{preset.style}</span>
+                    <span style={{ color: 'var(--accent-bone)', marginLeft: 6 }}>{preset.style}</span>
                   )}
                 </span>
               </div>
@@ -312,11 +312,10 @@ export function GalleryClient() {
                     return (
                       <span
                         key={mod}
-                        className="font-mono-display text-[9px] font-bold tracking-widest px-1.5 py-0.5 rounded uppercase"
+                        className="font-label text-[9px] font-bold tracking-widest px-1.5 py-0.5 rounded uppercase"
                         style={{
-                          color: colors.accent,
-                          background: colors.glow,
-                          border: `1px solid ${colors.accentDim}`,
+                          color: colors.ink,
+                          background: colors.paint,
                         }}
                       >
                         {mod}
@@ -332,11 +331,11 @@ export function GalleryClient() {
                   {preset.tags.map((tag) => (
                     <span
                       key={tag}
-                      className="font-mono-display text-[10px] tracking-wider px-2 py-0.5 rounded uppercase"
+                      className="font-label text-[10px] tracking-wider px-2 py-0.5 rounded uppercase"
                       style={{
-                        color: 'var(--accent-amber)',
-                        background: 'var(--glow-amber)',
-                        border: '1px solid var(--accent-amber-dim)',
+                        color: 'var(--accent-bone)',
+                        background: 'var(--glow-bone)',
+                        border: '1px solid var(--accent-bone-dim)',
                       }}
                     >
                       {tag}
@@ -378,7 +377,7 @@ export function GalleryClient() {
                     <Link
                       href={`/editor?share=${encodeURIComponent(preset.shareToken)}`}
                       rel="nofollow"
-                      className="font-mono-display text-[10px] font-bold tracking-wider uppercase px-3 py-1 rounded transition-all duration-150 hover:!bg-[var(--accent-amber)] hover:!text-[var(--bg-primary)]"
+                      className="font-label text-[10px] font-bold tracking-wider uppercase px-3 py-1 rounded transition-all duration-150 hover:!bg-[var(--brand-hover)]"
                       style={{
                         border: '1px solid var(--border-active)',
                         color: 'var(--text-secondary)',
@@ -390,11 +389,11 @@ export function GalleryClient() {
                     <a
                       href={`/api/share/${preset.shareToken}/download`}
                       {...trackAttrs('Preset', 'Download', 'gallery')}
-                      className="matomo_download font-mono-display text-[10px] font-bold tracking-wider uppercase px-3 py-1 rounded transition-all duration-150 hover:!bg-[var(--accent-amber)] hover:!text-[var(--bg-primary)]"
+                      className="matomo_download font-label text-[10px] font-bold tracking-wider uppercase px-3 py-1 rounded transition-all duration-150 hover:!bg-[var(--brand-hover)]"
                       style={{
-                        border: '1px solid var(--accent-amber)',
-                        color: 'var(--accent-amber)',
-                        background: 'var(--glow-amber)',
+                        border: '1px solid var(--accent-bone)',
+                        color: 'var(--accent-bone)',
+                        background: 'var(--glow-bone)',
                       }}
                     >
                       {t('download')}
@@ -425,7 +424,7 @@ export function GalleryClient() {
           <button
             onClick={handleLoadMore}
             disabled={loading}
-            className="font-mono-display text-sm font-medium tracking-wider uppercase px-6 py-2 rounded transition-all duration-150 disabled:opacity-50 border border-border-active text-text-secondary hover:border-accent-amber hover:text-accent-amber"
+            className="font-label text-sm font-medium tracking-wider uppercase px-6 py-2 rounded transition-all duration-150 disabled:opacity-50 border border-border-active text-text-secondary hover:border-accent-bone hover:text-accent-bone"
           >
             {t('loadMore')}
           </button>

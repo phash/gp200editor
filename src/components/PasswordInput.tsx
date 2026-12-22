@@ -20,7 +20,7 @@ export function PasswordInput({ id, name, value, onChange, required, minLength, 
   return (
     <div>
       <label
-        className="block font-mono-display text-[11px] font-medium tracking-wider uppercase mb-1.5"
+        className="block font-label text-[11px] font-medium tracking-wider uppercase mb-1.5"
         htmlFor={id}
         style={{ color: 'var(--text-secondary)' }}
       >
@@ -42,8 +42,8 @@ export function PasswordInput({ id, name, value, onChange, required, minLength, 
             color: 'var(--text-primary)',
           }}
           onFocus={(e) => {
-            e.currentTarget.style.borderColor = 'var(--accent-amber)';
-            e.currentTarget.style.boxShadow = '0 0 0 2px var(--glow-amber)';
+            e.currentTarget.style.borderColor = 'var(--accent-bone)';
+            e.currentTarget.style.boxShadow = '0 0 0 2px var(--glow-bone)';
           }}
           onBlur={(e) => {
             e.currentTarget.style.borderColor = 'var(--border-active)';

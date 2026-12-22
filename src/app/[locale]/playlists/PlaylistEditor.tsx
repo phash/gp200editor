@@ -132,7 +132,7 @@ export function PlaylistEditor({ playlistId, onNavigate }: PlaylistEditorProps) 
   if (!playlist) return null;
 
   return (
-    <div className="mx-auto max-w-2xl px-4 py-8 font-mono-display">
+    <div className="mx-auto max-w-2xl px-4 py-8 font-label">
       {/* Back button */}
       <button
         onClick={() => onNavigate({ type: 'overview' })}
@@ -171,7 +171,7 @@ export function PlaylistEditor({ playlistId, onNavigate }: PlaylistEditorProps) 
               background: 'var(--bg-surface)',
               borderColor:
                 dragOverIndex === entryIndex && dragIndex !== entryIndex
-                  ? 'var(--accent-amber)'
+                  ? 'var(--accent-bone)'
                   : 'var(--border-subtle)',
               opacity: dragIndex === entryIndex ? 0.5 : 1,
             }}
@@ -232,8 +232,8 @@ export function PlaylistEditor({ playlistId, onNavigate }: PlaylistEditorProps) 
                   key={preset.id}
                   className="flex items-center gap-1 rounded-full px-3 py-1 text-xs font-semibold"
                   style={{
-                    background: 'var(--accent-amber)',
-                    color: 'var(--bg-deep)',
+                    background: 'var(--brand)',
+                    color: 'var(--brand-ink)',
                   }}
                 >
                   {preset.label}
@@ -251,8 +251,8 @@ export function PlaylistEditor({ playlistId, onNavigate }: PlaylistEditorProps) 
               <label
                 className="cursor-pointer rounded px-2 py-1 text-xs transition-opacity hover:opacity-70"
                 style={{
-                  border: '1px solid var(--accent-amber)',
-                  color: 'var(--accent-amber)',
+                  border: '1px solid var(--accent-bone)',
+                  color: 'var(--accent-bone)',
                 }}
               >
                 + {t('addPreset')}
@@ -275,8 +275,8 @@ export function PlaylistEditor({ playlistId, onNavigate }: PlaylistEditorProps) 
                 onClick={() => setGalleryPickerForEntry(entryIndex)}
                 className="rounded px-2 py-1 text-xs transition-opacity hover:opacity-70"
                 style={{
-                  border: '1px dashed var(--accent-amber)',
-                  color: 'var(--accent-amber)',
+                  border: '1px dashed var(--accent-bone)',
+                  color: 'var(--accent-bone)',
                 }}
               >
                 🔍 {t('addFromGallery')}
@@ -312,8 +312,8 @@ export function PlaylistEditor({ playlistId, onNavigate }: PlaylistEditorProps) 
           disabled={saving}
           className="ml-auto rounded px-4 py-2 text-sm font-semibold transition-opacity hover:opacity-80 disabled:opacity-50"
           style={{
-            background: 'var(--accent-amber)',
-            color: 'var(--bg-deep)',
+            background: 'var(--brand)',
+            color: 'var(--brand-ink)',
           }}
         >
           {saving ? '…' : t('save')}

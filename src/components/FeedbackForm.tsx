@@ -59,17 +59,17 @@ export function FeedbackForm({ access, email }: { access: FeedbackAccess; email:
   if (access === 'anonymous') {
     return (
       <section className="rounded-lg p-6" style={panelStyle} data-testid="feedback-login-required">
-        <h2 className="font-mono-display text-lg font-bold mb-2" style={{ color: 'var(--text-primary)' }}>
+        <h2 className="font-label text-lg font-bold mb-2" style={{ color: 'var(--text-primary)' }}>
           {t('loginTitle')}
         </h2>
         <p className="text-sm mb-5" style={{ color: 'var(--text-secondary)' }}>{t('loginBody')}</p>
         <div className="flex flex-wrap gap-3">
-          <Link href="/auth/login" className="font-mono-display text-sm font-bold px-4 py-2 rounded"
-            style={{ background: 'var(--accent-amber)', color: '#111' }}>
+          <Link href="/auth/login" className="font-label text-sm font-bold px-4 py-2 rounded"
+            style={{ background: 'var(--brand)', color: 'var(--brand-ink)' }}>
             {t('loginCta')}
           </Link>
-          <Link href="/auth/register" className="font-mono-display text-sm font-bold px-4 py-2 rounded transition-colors hover:bg-[rgba(212,162,78,0.12)]"
-            style={{ border: '1px solid var(--accent-amber)', color: 'var(--accent-amber)' }}>
+          <Link href="/auth/register" className="font-label text-sm font-bold px-4 py-2 rounded transition-colors hover:bg-[rgba(232,220,192,0.12)]"
+            style={{ border: '1px solid var(--accent-bone)', color: 'var(--accent-bone)' }}>
             {t('registerCta')}
           </Link>
         </div>
@@ -89,7 +89,7 @@ export function FeedbackForm({ access, email }: { access: FeedbackAccess; email:
     };
     return (
       <section className="rounded-lg p-6" style={panelStyle} data-testid="feedback-verify-required">
-        <h2 className="font-mono-display text-lg font-bold mb-2" style={{ color: 'var(--text-primary)' }}>
+        <h2 className="font-label text-lg font-bold mb-2" style={{ color: 'var(--text-primary)' }}>
           {t('verifyTitle')}
         </h2>
         <p className="text-sm mb-5" style={{ color: 'var(--text-secondary)' }}>{t('verifyBody')}</p>
@@ -137,12 +137,12 @@ export function FeedbackForm({ access, email }: { access: FeedbackAccess; email:
   if (state === 'sent') {
     return (
       <section className="rounded-lg p-6" style={panelStyle} role="status" data-testid="feedback-success">
-        <h2 className="font-mono-display text-lg font-bold mb-2" style={{ color: 'var(--accent-green)' }}>
+        <h2 className="font-label text-lg font-bold mb-2" style={{ color: 'var(--accent-green)' }}>
           {t('successTitle')}
         </h2>
         <p className="text-sm mb-5" style={{ color: 'var(--text-secondary)' }}>{t('successBody')}</p>
         <button type="button" onClick={() => setState('idle')}
-          className="font-mono-display text-sm underline" style={{ color: 'var(--accent-amber)' }}>
+          className="font-label text-sm underline" style={{ color: 'var(--accent-bone)' }}>
           {t('sendAnother')}
         </button>
       </section>
@@ -153,7 +153,7 @@ export function FeedbackForm({ access, email }: { access: FeedbackAccess; email:
   return (
     <form onSubmit={submit} method="post" className="rounded-lg p-6 flex flex-col gap-6" style={panelStyle} data-testid="feedback-form" noValidate>
       <fieldset>
-        <legend className="font-mono-display text-[11px] font-medium tracking-wider uppercase mb-3"
+        <legend className="font-label text-[11px] font-medium tracking-wider uppercase mb-3"
           style={{ color: 'var(--text-secondary)' }}>
           {t('categoryLabel')}
         </legend>
@@ -162,17 +162,17 @@ export function FeedbackForm({ access, email }: { access: FeedbackAccess; email:
             const active = c === category;
             return (
               <label key={c}
-                className="cursor-pointer rounded-lg p-3 flex flex-col gap-1 transition-colors focus-within:ring-2 focus-within:ring-[var(--accent-amber)]"
+                className="cursor-pointer rounded-lg p-3 flex flex-col gap-1 transition-colors focus-within:ring-2 focus-within:ring-[var(--accent-bone)]"
                 style={{
-                  border: active ? '1px solid var(--accent-amber)' : '1px solid var(--border-subtle)',
-                  background: active ? 'rgba(212,162,78,0.10)' : 'var(--bg-elevated)',
+                  border: active ? '1px solid var(--accent-bone)' : '1px solid var(--border-subtle)',
+                  background: active ? 'rgba(232,220,192,0.10)' : 'var(--bg-elevated)',
                 }}
                 data-testid={`feedback-category-${c}`}
               >
                 <input type="radio" name="category" value={c} checked={active}
                   onChange={() => setCategory(c)} className="sr-only" />
-                <span className="font-mono-display text-sm font-bold"
-                  style={{ color: active ? 'var(--accent-amber)' : 'var(--text-primary)' }}>
+                <span className="font-label text-sm font-bold"
+                  style={{ color: active ? 'var(--accent-bone)' : 'var(--text-primary)' }}>
                   <span aria-hidden="true">{CATEGORY_ICON[c]} </span>{t(`categories.${c}.label`)}
                 </span>
                 <span className="text-xs" style={{ color: 'var(--text-muted)' }}>{t(`categories.${c}.hint`)}</span>
@@ -184,7 +184,7 @@ export function FeedbackForm({ access, email }: { access: FeedbackAccess; email:
 
       <div>
         <label htmlFor="feedback-message"
-          className="block font-mono-display text-[11px] font-medium tracking-wider uppercase mb-1.5"
+          className="block font-label text-[11px] font-medium tracking-wider uppercase mb-1.5"
           style={{ color: 'var(--text-secondary)' }}>
           {t('messageLabel')}
         </label>
@@ -198,11 +198,11 @@ export function FeedbackForm({ access, email }: { access: FeedbackAccess; email:
           placeholder={t(`placeholders.${category}`)}
           required
           aria-describedby="feedback-count feedback-context"
-          className="w-full rounded px-3 py-2 text-sm focus:outline-none focus:border-[var(--accent-amber)] focus:shadow-[0_0_0_2px_var(--glow-amber)]"
+          className="w-full rounded px-3 py-2 text-sm focus:outline-none focus:border-[var(--accent-bone)] focus:shadow-[0_0_0_2px_var(--glow-bone)]"
           style={{ background: 'var(--bg-elevated)', border: '1px solid var(--border-active)', color: 'var(--text-primary)' }}
           data-testid="feedback-message"
         />
-        <p id="feedback-count" className="text-right font-mono-display text-[11px] mt-1"
+        <p id="feedback-count" className="text-right font-label text-[11px] mt-1"
           style={{ color: length > 0 && length < FEEDBACK_MIN ? 'var(--accent-red)' : 'var(--text-muted)' }}>
           {t('charCount', { count: message.length, max: FEEDBACK_MAX })}
         </p>
@@ -231,8 +231,8 @@ export function FeedbackForm({ access, email }: { access: FeedbackAccess; email:
       )}
 
       <button type="submit" disabled={!hydrated || state === 'sending'}
-        className="self-start font-mono-display text-sm font-bold px-5 py-2.5 rounded transition-all disabled:opacity-60 hover:shadow-[0_0_12px_rgba(212,162,78,0.45)]"
-        style={{ background: 'var(--accent-amber)', color: '#111' }}
+        className="self-start font-label text-sm font-bold px-5 py-2.5 rounded transition-all disabled:opacity-60 hover:shadow-[0_0_12px_rgba(232,220,192,0.45)]"
+        style={{ background: 'var(--brand)', color: 'var(--brand-ink)' }}
         data-testid="feedback-submit">
         {state === 'sending' ? t('submitting') : t('submit')}
       </button>
@@ -245,8 +245,8 @@ function ResendButton({ sent, onClick }: { sent: boolean; onClick: () => void })
   if (sent) return <p className="text-sm" style={{ color: 'var(--text-secondary)' }}>{tAuth('resendSent')}</p>;
   return (
     <button type="button" onClick={onClick}
-      className="font-mono-display text-sm font-bold px-4 py-2 rounded"
-      style={{ background: 'var(--accent-amber)', color: '#111' }}>
+      className="font-label text-sm font-bold px-4 py-2 rounded"
+      style={{ background: 'var(--brand)', color: 'var(--brand-ink)' }}>
       {tAuth('resendVerification')}
     </button>
   );

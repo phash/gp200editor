@@ -3,41 +3,45 @@
 @tailwind utilities;
 
 /* Fonts are loaded via next/font/google in the root layout (self-hosted at build),
-   exposed as CSS variables --font-jetbrains-mono and --font-dm-sans. No runtime
+   exposed as CSS variables --font-barlow and --font-saira-stencil. No runtime
    request goes to fonts.googleapis.com / fonts.gstatic.com (GDPR). */
 
 :root {
-  --bg-primary: #0f0f0f;
-  --bg-surface: #1a1a1a;
-  --bg-surface-raised: #202020;
-  --bg-elevated: #242424;
-  --bg-card: #1a1a1a;
-  --bg-input: #242424;
-  --bg-deep: #0a0a0a;
-  --bg-hover: #2e2e2e;
-  --text-primary: #e8e4df;
+  --bg-primary: #17171a;
+  --bg-surface: #222226;
+  --bg-surface-raised: #28282d;
+  --bg-elevated: #2c2c31;
+  --bg-card: #222226;
+  --bg-input: #1c1c1f;
+  --bg-deep: #101012;
+  --bg-hover: #36363c;
+  --text-primary: #efe9dc;
   /* Secondary sits a notch above muted so the two are visually distinct and
      secondary clears WCAG AA (~6:1 on --bg-primary) with headroom; muted stays
      at the AA threshold for genuinely de-emphasised / large uppercase labels. */
-  --text-secondary: #a8a29a;
-  --text-muted: #8a8580;
-  --border-subtle: #2a2724;
-  --border-active: #3a3530;
-  --accent-amber: #d4a24e;
-  --accent-amber-dim: #8a6a30;
-  --accent-red: #c44e4e;
+  --text-secondary: #c0baae;
+  --text-muted: #a09a8f;
+  --border-subtle: #38383e;
+  --border-active: #4d4d55;
+  --accent-bone: #e8dcc0;
+  --accent-bone-dim: #8c8471;
+  /* Oxblood: the one loud colour, reserved for primary actions. */
+  --brand: #a3202b;
+  --brand-hover: #c02a37;
+  --brand-ink: #fff4ea;
+  --accent-red: #f0757a;
   --accent-green: #4ec46a;
-  --glow-amber: rgba(212, 162, 78, 0.15);
-  --glow-red: rgba(196, 78, 78, 0.12);
+  --glow-bone: rgba(232,220,192, 0.12);
+  --glow-red: rgba(240, 117, 122, 0.12);
   --glow-green: rgba(78, 196, 106, 0.12);
-  --knob-track: #2a2724;
-  --knob-fill: #d4a24e;
+  --knob-track: #3b3b41;
+  --knob-fill: #e8dcc0;
 }
 
 body {
   color: var(--text-primary);
   background: var(--bg-primary);
-  font-family: var(--font-dm-sans), system-ui, sans-serif;
+  font-family: var(--font-barlow), system-ui, sans-serif;
   -webkit-font-smoothing: antialiased;
 }
 
@@ -80,12 +84,12 @@ input[type="range"]::-webkit-slider-thumb {
   border-radius: 50%;
   background: var(--knob-fill);
   margin-top: -6px;
-  box-shadow: 0 0 8px rgba(212, 162, 78, 0.4), 0 1px 3px rgba(0,0,0,0.6);
+  box-shadow: 0 1px 3px rgba(0,0,0,0.6);
   transition: box-shadow 0.15s;
 }
 
 input[type="range"]::-webkit-slider-thumb:hover {
-  box-shadow: 0 0 14px rgba(212, 162, 78, 0.6), 0 1px 3px rgba(0,0,0,0.6);
+  box-shadow: 0 1px 3px rgba(0,0,0,0.6);
 }
 
 input[type="range"]::-moz-range-track {
@@ -100,7 +104,7 @@ input[type="range"]::-moz-range-thumb {
   border: none;
   border-radius: 50%;
   background: var(--knob-fill);
-  box-shadow: 0 0 8px rgba(212, 162, 78, 0.4), 0 1px 3px rgba(0,0,0,0.6);
+  box-shadow: 0 1px 3px rgba(0,0,0,0.6);
 }
 
 /* ── Select styling ── */
@@ -137,19 +141,31 @@ select option {
   .text-balance {
     text-wrap: balance;
   }
-  .font-mono-display {
-    font-family: var(--font-jetbrains-mono), monospace;
+  .font-label {
+    font-family: var(--font-barlow), system-ui, sans-serif;
+    font-variant-numeric: tabular-nums;
+    word-spacing: 0.08em;
+    /* Many labels are set at 10-12px; the condensed face needs the lift. */
+    font-size-adjust: 0.55;
+  }
+  /* The condensed face is already tight; tightening it further eats the word gaps. */
+  .font-label.tracking-tight {
+    letter-spacing: normal;
+  }
+  .font-stencil {
+    font-family: var(--font-saira-stencil), Impact, sans-serif;
+    font-weight: 400;
   }
 }
 
 /* ── Global keyboard focus ring (WCAG 2.1 AA) ─────────────────────────── */
-/* Amber outline + glow for keyboard navigation. focus-visible only — mouse
+/* Bone outline + glow for keyboard navigation. focus-visible only — mouse
    clicks don't trigger it, keeping the UI calm. Components that need a
    custom ring can opt out per-case with focus-visible:outline-none. */
 :focus-visible {
-  outline: 2px solid var(--accent-amber);
+  outline: 2px solid var(--accent-bone);
   outline-offset: 2px;
-  box-shadow: 0 0 0 4px var(--glow-amber);
+  box-shadow: 0 0 0 4px var(--glow-bone);
   border-radius: 4px;
 }
 
@@ -166,4 +182,16 @@ select option {
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
   }
+}
+
+/* ── Stencil headlines, like the lettering on a tour case ─────────────── */
+/* The face ships one weight, so never let the browser fake a bold. */
+/* :is() lifts h1 above the .font-label / .font-bold utilities on the element. */
+:is(h1, h1.font-label),
+h2:not(.text-sm):not(.text-xs) {
+  font-family: var(--font-saira-stencil), Impact, sans-serif;
+  font-weight: 400;
+  font-synthesis: none;
+  font-size-adjust: none;
+  letter-spacing: normal;
 }

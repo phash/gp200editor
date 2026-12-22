@@ -12,7 +12,7 @@ import ptBRMsg from '../../messages/pt-BR.json';
 const ALL = { de: deMsg, en: enMsg, es: esMsg, fr: frMsg, it: itMsg, pt: ptMsg, 'pt-BR': ptBRMsg };
 
 describe('renderEmailHtml', () => {
-  it('includes brand wordmark and amber CTA', () => {
+  it('includes brand wordmark and CTA in brand colour', () => {
     const html = renderEmailHtml({
       locale: 'en',
       heading: 'Hello',
@@ -22,7 +22,7 @@ describe('renderEmailHtml', () => {
     expect(html).toContain('PRESET FORGE');
     expect(html).toContain('Click');
     expect(html).toContain('https://example.com');
-    expect(html).toContain('#d4a24e');
+    expect(html).toContain('#a3202b');
   });
 
   it('escapes html in headings and intros', () => {

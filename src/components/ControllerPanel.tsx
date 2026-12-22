@@ -111,7 +111,7 @@ export function ControllerPanel({ preset, connected, onParamSelect, onMinMax }: 
         aria-expanded={!collapsed}
         aria-label={t('controllersCollapse')}
       >
-        <span className="font-mono-display text-xs font-bold tracking-wider uppercase"
+        <span className="font-label text-xs font-bold tracking-wider uppercase"
           style={{ color: 'var(--text-muted)' }}>
           {t('controllers')}
         </span>
@@ -124,8 +124,8 @@ export function ControllerPanel({ preset, connected, onParamSelect, onMinMax }: 
         <div className="px-4 pb-4 space-y-4">
           {EXP_PAGES.map(({ page, labelKey }) => (
             <div key={page}>
-              <h3 className="font-mono-display text-[10px] font-bold tracking-wider uppercase mb-2"
-                style={{ color: 'var(--accent-amber)' }}>
+              <h3 className="font-label text-[10px] font-bold tracking-wider uppercase mb-2"
+                style={{ color: 'var(--accent-bone)' }}>
                 {t(labelKey)}
               </h3>
               <div className="space-y-1">
@@ -136,7 +136,7 @@ export function ControllerPanel({ preset, connected, onParamSelect, onMinMax }: 
                       className="flex items-center gap-2 py-1 px-2 rounded"
                       style={{ background: 'rgba(255,255,255,0.02)' }}>
                       {/* Para label */}
-                      <span className="font-mono-display text-[10px] font-medium w-12 flex-shrink-0"
+                      <span className="font-label text-[10px] font-medium w-12 flex-shrink-0"
                         style={{ color: 'var(--text-muted)' }}>
                         {t('para', { n: item + 1 })}
                       </span>
@@ -162,7 +162,7 @@ export function ControllerPanel({ preset, connected, onParamSelect, onMinMax }: 
 
                       {/* Min */}
                       <label className="flex items-center gap-1 flex-shrink-0">
-                        <span className="font-mono-display text-[9px] uppercase"
+                        <span className="font-label text-[9px] uppercase"
                           style={{ color: 'var(--text-muted)' }}>{t('minLabel')}</span>
                         <input
                           type="number"
@@ -182,7 +182,7 @@ export function ControllerPanel({ preset, connected, onParamSelect, onMinMax }: 
 
                       {/* Max */}
                       <label className="flex items-center gap-1 flex-shrink-0">
-                        <span className="font-mono-display text-[9px] uppercase"
+                        <span className="font-label text-[9px] uppercase"
                           style={{ color: 'var(--text-muted)' }}>{t('maxLabel')}</span>
                         <input
                           type="number"

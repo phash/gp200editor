@@ -1,3 +1,4 @@
+import { MODULE_COLORS } from '@/core/effectNames';
 import type { PresetJson, NameRef } from '@/core/PRSTJsonCodec';
 
 function HighlightChip({ label, nameRef }: { label: string; nameRef: NameRef }) {
@@ -10,8 +11,8 @@ function HighlightChip({ label, nameRef }: { label: string; nameRef: NameRef }) 
       }}
     >
       <span
-        className="font-mono-display font-bold tracking-wider uppercase"
-        style={{ color: 'var(--accent-amber)' }}
+        className="font-label font-bold tracking-wider uppercase"
+        style={{ color: 'var(--accent-bone)' }}
       >
         {label}
       </span>
@@ -31,7 +32,7 @@ export function SignalChainSection({ json }: { json: PresetJson }) {
     <section aria-labelledby="signal-chain-heading" className="mb-6">
       <h2
         id="signal-chain-heading"
-        className="font-mono-display text-sm uppercase tracking-wider mb-3"
+        className="font-label text-sm uppercase tracking-wider mb-3"
         style={{ color: 'var(--text-muted)' }}
       >
         Signal Chain
@@ -48,11 +49,10 @@ export function SignalChainSection({ json }: { json: PresetJson }) {
           <li key={s.slot} className="flex gap-3 items-baseline">
             <span style={{ color: 'var(--text-muted)' }}>{s.slot + 1}.</span>
             <span
-              className="font-mono-display text-[10px] tracking-wider px-2 py-0.5 rounded uppercase"
+              className="font-label text-[10px] tracking-wider px-2 py-0.5 rounded uppercase"
               style={{
-                color: 'var(--accent-amber)',
-                background: 'var(--glow-amber)',
-                border: '1px solid var(--accent-amber-dim)',
+                color: (MODULE_COLORS[s.module] ?? MODULE_COLORS.VOL).ink,
+                background: (MODULE_COLORS[s.module] ?? MODULE_COLORS.VOL).paint,
               }}
             >
               {s.module}

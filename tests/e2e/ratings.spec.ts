@@ -121,8 +121,8 @@ test.describe('Preset Ratings', () => {
 
     // The button should now be "active" — styled differently.
     // We verify it's still visible and can check for the aria-pressed or
-    // amber border style that indicates active state in GalleryClient.
-    // The style uses var(--accent-amber) border when active.
+    // accent border style that indicates active state in GalleryClient.
+    // The style uses var(--accent-bone) border when active.
     // Since inline styles are used, we check that the button is accessible
     // and the other sort buttons remain visible too.
     await expect(topRatedBtn).toBeVisible();

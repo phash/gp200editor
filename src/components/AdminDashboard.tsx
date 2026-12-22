@@ -199,12 +199,12 @@ export function AdminDashboard() {
       {/* New feedback banner — the feedback tab is easy to miss behind 'users' */}
       {(stats.newFeedback ?? 0) > 0 && tab !== 'feedback' && (
         <button onClick={() => setTab('feedback')} data-testid="admin-feedback-banner"
-          className="w-full mb-4 flex items-center justify-between gap-3 rounded-lg px-4 py-3 text-left transition-all hover:shadow-[0_0_12px_rgba(212,162,78,0.35)]"
-          style={{ background: 'rgba(212,162,78,0.12)', border: '1px solid var(--accent-amber)' }}>
-          <span className="font-mono-display text-sm font-bold" style={{ color: 'var(--accent-amber)' }}>
+          className="w-full mb-4 flex items-center justify-between gap-3 rounded-lg px-4 py-3 text-left transition-all hover:shadow-[0_0_12px_rgba(232,220,192,0.35)]"
+          style={{ background: 'rgba(232,220,192,0.12)', border: '1px solid var(--accent-bone)' }}>
+          <span className="font-label text-sm font-bold" style={{ color: 'var(--accent-bone)' }}>
             <span aria-hidden="true">💬 </span>{t('feedback.banner', { count: stats.newFeedback ?? 0 })}
           </span>
-          <span className="font-mono-display text-xs underline" style={{ color: 'var(--accent-amber)' }}>{t('feedback.bannerCta')} →</span>
+          <span className="font-label text-xs underline" style={{ color: 'var(--accent-bone)' }}>{t('feedback.bannerCta')} →</span>
         </button>
       )}
 
@@ -214,15 +214,15 @@ export function AdminDashboard() {
           <button key={t_} onClick={() => setTab(t_)}
             className="px-6 py-3 text-sm cursor-pointer relative"
             style={{
-              color: tab === t_ ? 'var(--accent-amber)' : 'var(--text-muted)',
-              borderBottom: tab === t_ ? '2px solid var(--accent-amber)' : '2px solid transparent',
+              color: tab === t_ ? 'var(--accent-bone)' : 'var(--text-muted)',
+              borderBottom: tab === t_ ? '2px solid var(--accent-bone)' : '2px solid transparent',
             }}>
             {tabLabels[t_]}
             {t_ === 'errors' && stats.errorCount > 0 && (
               <span className="absolute top-2 -right-0 text-[10px] px-1.5 rounded-full" style={{ background: '#ef4444', color: '#fff' }}>{stats.errorCount}</span>
             )}
             {t_ === 'feedback' && (stats.newFeedback ?? 0) > 0 && (
-              <span className="absolute top-2 -right-0 text-[10px] px-1.5 rounded-full font-bold" style={{ background: 'var(--accent-amber)', color: '#111' }}
+              <span className="absolute top-2 -right-0 text-[10px] px-1.5 rounded-full font-bold" style={{ background: 'var(--brand)', color: 'var(--brand-ink)' }}
                 data-testid="admin-feedback-tab-badge">{stats.newFeedback}</span>
             )}
           </button>
@@ -289,9 +289,9 @@ export function AdminDashboard() {
               <div className="flex-1 min-w-0">
                 <div className="text-sm" style={{ color: 'var(--text-primary)' }}>
                   {u.username}
-                  {u.role === 'ADMIN' && <span className="ml-2 text-[11px] px-1.5 py-0.5 rounded" style={{ color: 'var(--accent-amber)', background: 'rgba(245,158,11,0.12)' }}>{t('badges.admin')}</span>}
+                  {u.role === 'ADMIN' && <span className="ml-2 text-[11px] px-1.5 py-0.5 rounded" style={{ color: 'var(--accent-bone)', background: 'rgba(232,220,192,0.12)' }}>{t('badges.admin')}</span>}
                   {u.suspended && <span className="ml-2 text-[11px] px-1.5 py-0.5 rounded" style={{ color: '#ef4444', background: 'rgba(239,68,68,0.12)' }}>{t('badges.suspended')}</span>}
-                  {!u.emailVerified && <span className="ml-2 text-[11px] px-1.5 py-0.5 rounded" style={{ color: '#f59e0b', background: 'rgba(245,158,11,0.12)' }}>{t('badges.unverified')}</span>}
+                  {!u.emailVerified && <span className="ml-2 text-[11px] px-1.5 py-0.5 rounded" style={{ color: '#f59e0b', background: 'rgba(232,220,192,0.12)' }}>{t('badges.unverified')}</span>}
                 </div>
                 <div className="text-xs" style={{ color: 'var(--text-muted)' }}>
                   {u.email} · {t('presetCount', { count: u.presetCount })} · {t('memberSince', { date: new Date(u.createdAt).toLocaleDateString() })}
@@ -323,7 +323,7 @@ export function AdminDashboard() {
               <div className="flex-1 min-w-0">
                 <div className="text-sm" style={{ color: 'var(--text-primary)' }}>
                   {p.name}
-                  {p.flagged && <span className="ml-2 text-[11px] px-1.5 py-0.5 rounded" style={{ color: '#f59e0b', background: 'rgba(245,158,11,0.12)' }}>{t('badges.flagged')}</span>}
+                  {p.flagged && <span className="ml-2 text-[11px] px-1.5 py-0.5 rounded" style={{ color: '#f59e0b', background: 'rgba(232,220,192,0.12)' }}>{t('badges.flagged')}</span>}
                   {!p.public && <span className="ml-2 text-[11px] px-1.5 py-0.5 rounded" style={{ color: 'var(--text-muted)', background: 'rgba(255,255,255,0.05)' }}>private</span>}
                 </div>
                 <div className="text-xs" style={{ color: 'var(--text-muted)' }}>
@@ -370,7 +370,7 @@ export function AdminDashboard() {
                 </span>
                 {err.count > 1 && (
                   <span className="text-[10px] font-mono px-1.5 py-0.5 rounded mr-2"
-                    style={{ color: 'var(--accent-amber)', background: 'rgba(245,158,11,0.10)' }}
+                    style={{ color: 'var(--accent-bone)', background: 'rgba(232,220,192,0.10)' }}
                     title={`First seen ${new Date(err.firstSeenAt).toLocaleString()}`}>
                     ×{err.count}
                   </span>
@@ -427,7 +427,7 @@ export function AdminDashboard() {
             <div key={a.id} className="flex items-center p-3 rounded-lg" style={{ background: 'var(--bg-card, #1a1a1a)' }}>
               <div className="flex-1">
                 <div className="text-sm" style={{ color: 'var(--text-primary)' }}>
-                  <span style={{ color: 'var(--accent-amber)' }}>{a.adminUsername}</span>
+                  <span style={{ color: 'var(--accent-bone)' }}>{a.adminUsername}</span>
                   {' → '}
                   <span className="font-mono text-xs px-1.5 py-0.5 rounded" style={{ background: 'rgba(255,255,255,0.05)' }}>{a.action}</span>
                   {' → '}

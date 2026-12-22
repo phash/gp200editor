@@ -171,8 +171,8 @@ export default async function AmpCategoryPage({ params }: Props) {
 
       <header className="mb-6">
         <h1
-          className="font-mono-display text-2xl font-bold tracking-tight mb-2"
-          style={{ color: 'var(--accent-amber)' }}
+          className="font-label text-2xl font-bold tracking-tight mb-2"
+          style={{ color: 'var(--accent-bone)' }}
         >
           {cat.realName}
         </h1>
@@ -187,7 +187,7 @@ export default async function AmpCategoryPage({ params }: Props) {
             <span key={n}>
               {i > 0 && ', '}
               <code
-                className="font-mono-display px-1.5 py-0.5 rounded"
+                className="font-label px-1.5 py-0.5 rounded"
                 style={{ background: 'var(--bg-surface-raised)', color: 'var(--text-secondary)' }}
               >
                 {n}
@@ -213,8 +213,8 @@ export default async function AmpCategoryPage({ params }: Props) {
                 className="block"
               >
                 <h2
-                  className="font-mono-display font-bold text-lg mb-1"
-                  style={{ color: 'var(--accent-amber)' }}
+                  className="font-label font-bold text-lg mb-1"
+                  style={{ color: 'var(--accent-bone)' }}
                 >
                   {p.name}
                 </h2>

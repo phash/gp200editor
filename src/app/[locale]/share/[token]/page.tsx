@@ -247,8 +247,8 @@ export default async function SharePage({ params }: Props) {
       >
         <h1
           data-testid="share-preset-name"
-          className="font-mono-display text-2xl font-bold tracking-tight mb-4"
-          style={{ color: 'var(--accent-amber)' }}
+          className="font-label text-2xl font-bold tracking-tight mb-4"
+          style={{ color: 'var(--accent-bone)' }}
         >
           {preset.name}
         </h1>
@@ -264,11 +264,11 @@ export default async function SharePage({ params }: Props) {
             {preset.tags.map((tag) => (
               <span
                 key={tag}
-                className="font-mono-display text-[10px] tracking-wider px-2 py-0.5 rounded uppercase"
+                className="font-label text-[10px] tracking-wider px-2 py-0.5 rounded uppercase"
                 style={{
-                  color: 'var(--accent-amber)',
-                  background: 'var(--glow-amber)',
-                  border: '1px solid var(--accent-amber-dim)',
+                  color: 'var(--accent-bone)',
+                  background: 'var(--glow-bone)',
+                  border: '1px solid var(--accent-bone-dim)',
                 }}
               >
                 {tag}
@@ -280,7 +280,7 @@ export default async function SharePage({ params }: Props) {
         <dl className="text-sm space-y-1.5 mb-6" style={{ color: 'var(--text-muted)' }}>
           <div className="flex gap-2">
             <dt>{t('memberSince')}:</dt>
-            <dd className="font-mono-display" style={{ color: 'var(--text-secondary)' }}>
+            <dd className="font-label" style={{ color: 'var(--text-secondary)' }}>
               @{preset.user.username}
             </dd>
           </div>
@@ -309,7 +309,7 @@ export default async function SharePage({ params }: Props) {
             <Link
               href={`/amp/${slugifyAmpName(json.highlights.amp.realName)}`}
               className="hover:underline"
-              style={{ color: 'var(--accent-amber)' }}
+              style={{ color: 'var(--accent-bone)' }}
             >
               More {json.highlights.amp.realName} presets
             </Link>
@@ -355,7 +355,7 @@ export default async function SharePage({ params }: Props) {
           href={`/api/share/${token}/download`}
           data-testid="share-download-button"
           {...trackAttrs('Preset', 'Download', 'share')}
-          className="matomo_download inline-block font-mono-display text-sm font-bold tracking-wider uppercase px-8 py-3 rounded-lg transition-all duration-150 bg-[var(--glow-amber)] text-[var(--accent-amber)] border border-[var(--accent-amber)] [box-shadow:0_0_12px_var(--glow-amber)] hover:!bg-[var(--accent-amber)] hover:!text-[var(--bg-primary)] hover:[box-shadow:0_0_20px_var(--glow-amber)]"
+          className="matomo_download inline-block font-label text-sm font-bold tracking-wider uppercase px-8 py-3 rounded-lg transition-all duration-150 bg-[var(--brand)] text-[var(--brand-ink)] border border-[var(--brand)] [box-shadow:0_0_12px_var(--glow-bone)] hover:!bg-[var(--brand-hover)] hover:[box-shadow:0_0_20px_var(--glow-bone)]"
         >
           {t('download')}
         </a>

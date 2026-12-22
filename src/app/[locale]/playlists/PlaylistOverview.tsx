@@ -43,15 +43,15 @@ export function PlaylistOverview({ onNavigate }: PlaylistOverviewProps) {
   }
 
   const btnClass =
-    'font-mono-display text-[11px] font-medium tracking-wider uppercase px-3 py-1.5 rounded transition-all duration-150';
+    'font-label text-[11px] font-medium tracking-wider uppercase px-3 py-1.5 rounded transition-all duration-150';
 
   return (
     <main className="max-w-4xl mx-auto px-4 py-8">
       <div className="flex items-center justify-between mb-6 gap-4">
         <div className="flex items-center gap-3">
           <h1
-            className="font-mono-display text-xl font-bold tracking-tight"
-            style={{ color: 'var(--accent-amber)' }}
+            className="font-label text-xl font-bold tracking-tight"
+            style={{ color: 'var(--accent-bone)' }}
           >
             {t('title')}
           </h1>
@@ -61,7 +61,7 @@ export function PlaylistOverview({ onNavigate }: PlaylistOverviewProps) {
         {!showCreateInput && (
           <button
             onClick={() => setShowCreateInput(true)}
-            className="font-mono-display text-sm font-bold tracking-wider uppercase px-5 py-2 rounded transition-all duration-150 bg-[var(--glow-amber)] border border-accent-amber text-accent-amber shadow-glow-amber hover:bg-accent-amber hover:text-bg-deep"
+            className="font-label text-sm font-bold tracking-wider uppercase px-5 py-2 rounded transition-all duration-150 bg-brand border border-brand text-brand-ink hover:bg-brand-hover"
           >
             {t('create')}
           </button>
@@ -90,7 +90,7 @@ export function PlaylistOverview({ onNavigate }: PlaylistOverviewProps) {
               }
             }}
             placeholder={t('namePlaceholder')}
-            className="flex-1 bg-transparent outline-none font-mono-display text-sm px-2 py-1 rounded"
+            className="flex-1 bg-transparent outline-none font-label text-sm px-2 py-1 rounded"
             style={{
               color: 'var(--text-primary)',
               border: '1px solid var(--border-active)',
@@ -102,9 +102,9 @@ export function PlaylistOverview({ onNavigate }: PlaylistOverviewProps) {
             disabled={creating || !newName.trim()}
             className={btnClass}
             style={{
-              background: 'var(--glow-amber)',
-              border: '1px solid var(--accent-amber)',
-              color: 'var(--accent-amber)',
+              background: 'var(--glow-bone)',
+              border: '1px solid var(--accent-bone)',
+              color: 'var(--accent-bone)',
               opacity: creating || !newName.trim() ? 0.5 : 1,
             }}
           >
@@ -133,14 +133,14 @@ export function PlaylistOverview({ onNavigate }: PlaylistOverviewProps) {
             className="inline-block w-4 h-4 rounded-full border-2 border-current border-t-transparent animate-spin"
             aria-hidden="true"
           />
-          <span className="font-mono-display text-sm">…</span>
+          <span className="font-label text-sm">…</span>
         </div>
       )}
 
       {/* Empty state */}
       {!loading && playlists.length === 0 && (
         <p
-          className="font-mono-display text-sm py-8 text-center"
+          className="font-label text-sm py-8 text-center"
           style={{ color: 'var(--text-secondary)' }}
         >
           {t('empty')}
@@ -165,7 +165,7 @@ export function PlaylistOverview({ onNavigate }: PlaylistOverviewProps) {
                 onClick={() => onNavigate({ type: 'play', id: playlist.id })}
               >
                 <p
-                  className="font-mono-display font-bold text-base truncate"
+                  className="font-label font-bold text-base truncate"
                   style={{ color: 'var(--text-primary)' }}
                 >
                   {playlist.name}
@@ -187,13 +187,13 @@ export function PlaylistOverview({ onNavigate }: PlaylistOverviewProps) {
               <div className="flex items-center gap-2 shrink-0">
                 <button
                   onClick={() => onNavigate({ type: 'play', id: playlist.id })}
-                  className={`${btnClass} bg-[var(--glow-amber)] border border-accent-amber text-accent-amber hover:bg-[rgba(212,162,78,0.25)]`}
+                  className={`${btnClass} bg-[var(--glow-bone)] border border-accent-bone text-accent-bone hover:bg-[rgba(232,220,192,0.25)]`}
                 >
                   ▶ {t('player')}
                 </button>
                 <button
                   onClick={() => onNavigate({ type: 'edit', id: playlist.id })}
-                  className={`${btnClass} border border-border-active text-text-secondary hover:border-accent-amber hover:text-accent-amber`}
+                  className={`${btnClass} border border-border-active text-text-secondary hover:border-accent-bone hover:text-accent-bone`}
                 >
                   {t('edit')}
                 </button>

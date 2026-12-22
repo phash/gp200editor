@@ -21,8 +21,8 @@ export default async function LegalPage() {
       {/* Impressum */}
       <section className="mb-12">
         <h1
-          className="font-mono-display text-2xl font-bold tracking-tight mb-6"
-          style={{ color: 'var(--accent-amber)' }}
+          className="font-label text-2xl font-bold tracking-tight mb-6"
+          style={{ color: 'var(--accent-bone)' }}
         >
           {t('impressumTitle')}
         </h1>
@@ -49,7 +49,7 @@ export default async function LegalPage() {
             </p>
             <p>
               {t('email')}:{' '}
-              <a href="mailto:phash@phash.de" style={{ color: 'var(--accent-amber)' }}>
+              <a href="mailto:phash@phash.de" style={{ color: 'var(--accent-bone)' }}>
                 phash@phash.de
               </a>
             </p>
@@ -66,8 +66,8 @@ export default async function LegalPage() {
       {/* Disclaimer */}
       <section className="mb-12">
         <h2
-          className="font-mono-display text-2xl font-bold tracking-tight mb-6"
-          style={{ color: 'var(--accent-amber)' }}
+          className="font-label text-2xl font-bold tracking-tight mb-6"
+          style={{ color: 'var(--accent-bone)' }}
         >
           {t('disclaimerTitle')}
         </h2>
@@ -79,7 +79,7 @@ export default async function LegalPage() {
         ].map((item) => (
           <div key={item.title} className="mb-4">
             <h3
-              className="font-mono-display text-sm font-bold mb-2"
+              className="font-label text-sm font-bold mb-2"
               style={{ color: 'var(--text-primary)' }}
             >
               {item.title}
@@ -94,8 +94,8 @@ export default async function LegalPage() {
       {/* Datenschutzerklärung */}
       <section className="mb-12">
         <h2
-          className="font-mono-display text-2xl font-bold tracking-tight mb-6"
-          style={{ color: 'var(--accent-amber)' }}
+          className="font-label text-2xl font-bold tracking-tight mb-6"
+          style={{ color: 'var(--accent-bone)' }}
         >
           {t('privacyTitle')}
         </h2>
@@ -103,7 +103,7 @@ export default async function LegalPage() {
         {/* Verantwortlicher */}
         <div className="mb-6">
           <h3
-            className="font-mono-display text-sm font-bold mb-2"
+            className="font-label text-sm font-bold mb-2"
             style={{ color: 'var(--text-primary)' }}
           >
             {t('privacyResponsibleTitle')}
@@ -113,7 +113,7 @@ export default async function LegalPage() {
             <p>Tannenweg 6, 85405 Nandlstadt, {t('country')}</p>
             <p>
               {t('email')}:{' '}
-              <a href="mailto:phash@phash.de" style={{ color: 'var(--accent-amber)' }}>
+              <a href="mailto:phash@phash.de" style={{ color: 'var(--accent-bone)' }}>
                 phash@phash.de
               </a>
             </p>
@@ -140,7 +140,7 @@ export default async function LegalPage() {
         ].map((item) => (
           <div key={item.title} className="mb-4">
             <h3
-              className="font-mono-display text-sm font-bold mb-2"
+              className="font-label text-sm font-bold mb-2"
               style={{ color: 'var(--text-primary)' }}
             >
               {item.title}

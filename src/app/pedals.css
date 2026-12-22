@@ -1,0 +1,391 @@
+/* Pedalboard look: tour case, stompboxes, knobs. Colours per pedal come in as
+   --paint / --pedal-ink from MODULE_COLORS (src/core/effectNames.ts). */
+
+/* ── Tour case + board ── */
+.tourcase {
+  padding: 14px;
+  border-radius: 10px;
+  background: linear-gradient(#d9dadc, #8b8d92 45%, #b9bbbf 55%, #66686d);
+  box-shadow: 0 24px 50px #000a;
+}
+.pedalboard {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 84px 62px;
+  padding: 46px 74px 60px;
+  border-radius: 4px;
+  overflow: hidden;
+  background: repeating-radial-gradient(circle at 1px 1px, #2e2e32 0 1px, #0000 1.4px 4px) 0 0 / 5px 5px, #19191b;
+  box-shadow: inset 0 4px 22px #000c;
+}
+.patch-cables {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 3;
+  pointer-events: none;
+}
+
+/* ── Enclosure ── */
+.pedal {
+  position: relative;
+  z-index: 2;
+  flex: 1 1 205px;
+  min-width: 200px;
+  max-width: 270px;
+  min-height: 366px;
+  display: flex;
+  flex-direction: column;
+  padding: 26px 16px 16px;
+  border-radius: 12px;
+  color: var(--pedal-ink);
+  background: linear-gradient(160deg, #ffffff2b, #fff0 30%, #0003), var(--paint);
+  box-shadow:
+    inset 0 2px 1px #ffffff70, inset 0 -5px 5px #0006, inset 3px 0 3px #ffffff22, inset -3px 0 3px #0003,
+    0 5px 0 color-mix(in srgb, var(--paint) 45%, #000), 0 16px 20px #000b;
+  cursor: grab;
+}
+.pedal:active { cursor: grabbing; }
+.pedal[data-drag-over='true'] {
+  outline: 3px dashed var(--accent-bone);
+  outline-offset: 6px;
+}
+.pedal-wear {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border-radius: 12px;
+  pointer-events: none;
+  will-change: transform;
+}
+.pedal-module, .pedal-name, .pedal-params, .pedal-foot { position: relative; }
+.pedal-module {
+  position: absolute;
+  left: 26px;
+  top: 8px;
+  padding: 0 5px;
+  border-radius: 2px;
+  background: var(--paint);
+  font-size: 14px;
+  font-weight: 700;
+}
+.screw {
+  position: absolute;
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  background:
+    linear-gradient(var(--turn), #0000 42%, #222 42% 58%, #0000 58%),
+    radial-gradient(circle at 35% 30%, #eee, #7b7d80);
+  box-shadow: 0 1px 2px #0009;
+}
+.screw-tl { left: 8px; top: 8px; --turn: 30deg; }
+.screw-tr { right: 8px; top: 8px; --turn: 110deg; }
+.screw-bl { left: 8px; bottom: 10px; --turn: 70deg; }
+.screw-br { right: 8px; bottom: 10px; --turn: 150deg; }
+
+/* Jack geometry is mirrored in PatchCableOverlay (JACK_Y, JACK_OUT) */
+.jack {
+  position: absolute;
+  top: 92px;
+  width: 11px;
+  height: 30px;
+  border-radius: 2px;
+  background: linear-gradient(#77797d, #e9eaec 30%, #8a8c90 60%, #4a4b4e);
+  box-shadow: 0 2px 4px #0009;
+}
+.jack-in { left: -10px; }
+.jack-out { right: -10px; }
+
+/* ── Lettering ── */
+.pedal-name { margin: 14px 0 2px; text-align: center; }
+.pedal-name p {
+  overflow: hidden;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1.25;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.pedal-select { position: relative; }
+.pedal-select select {
+  width: 100%;
+  padding: 0 16px;
+  appearance: none;
+  background: none;
+  color: inherit;
+  font-family: var(--font-saira-stencil), Impact, sans-serif;
+  font-size: 23px;
+  line-height: 1.25;
+  text-align: center;
+  text-align-last: center;
+  text-overflow: ellipsis;
+  cursor: pointer;
+}
+.pedal-select option { font-family: var(--font-barlow), sans-serif; font-size: 16px; }
+.pedal-select span {
+  position: absolute;
+  right: 0;
+  top: 50%;
+  transform: translateY(-50%);
+  font-size: 14px;
+  pointer-events: none;
+}
+
+/* ── LED + footswitch ── */
+.led {
+  display: inline-block;
+  flex: none;
+  box-sizing: content-box;
+  width: 12px;
+  height: 12px;
+  border: 2px solid #b9bbbe;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #8a4a4a, #2c0b0b);
+}
+.led[data-on='true'] {
+  background: radial-gradient(circle at 40% 35%, #fff, #ff4a3d 45%, #c00d0d);
+  box-shadow: 0 0 14px 4px #ff3b2dcc;
+}
+.pedal-foot {
+  margin-top: auto;
+  padding: 14px 0 8px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+}
+.stomp {
+  width: 58px;
+  height: 58px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 38% 30%, #fff, #c6c8cb 32%, #808287 62%, #c0c2c5 66%, #54565a);
+  box-shadow: 0 0 0 6px #8d8f93, 0 0 0 8px #2b2c2e, 0 7px 9px 6px #0008;
+  cursor: pointer;
+}
+.stomp:active { transform: translateY(2px) scale(0.97); }
+.stomp:focus-visible {
+  outline: 3px solid #fff;
+  outline-offset: 9px;
+  border-radius: 50%;
+  box-shadow: 0 0 0 6px #8d8f93, 0 0 0 8px #2b2c2e, 0 0 0 14px #000;
+}
+.rocker {
+  flex: none;
+  width: 34px;
+  height: 58px;
+  border: 3px solid #111;
+  border-radius: 5px;
+  background: linear-gradient(#3b3b3d 50%, #111 50%);
+  box-shadow: 0 0 0 1px #fff5;
+  cursor: pointer;
+}
+.rocker[aria-pressed='true'] { background: linear-gradient(#111 50%, #d5281f 50%); }
+
+/* ── Knobs, faders, switches ── */
+.params { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; }
+.knob {
+  width: 78px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.1;
+  text-align: center;
+}
+.knob-dial { position: relative; width: 62px; height: 58px; }
+.knob-dial input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: ns-resize;
+  touch-action: none;
+}
+.knob-dial svg { display: block; width: 100%; aspect-ratio: 1; overflow: visible; }
+.knob-dial input:focus-visible + svg { outline: 3px solid currentColor; outline-offset: 1px; border-radius: 50%; }
+.knob-value { font-weight: 700; font-variant-numeric: tabular-nums; }
+/* Long effects (Ice Delay has 13 params) go three across */
+.params-dense { gap: 8px 2px; }
+.params-dense .knob { width: 55px; font-size: 13px; letter-spacing: -0.01em; }
+.params-dense .knob-dial { width: 46px; height: 44px; }
+
+.param-field {
+  width: 78px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding-top: 8px;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.1;
+  text-align: center;
+}
+.params-dense .param-field { width: 55px; font-size: 13px; }
+.param-field button, .param-field select {
+  width: 100%;
+  height: 32px;
+  padding: 0 4px;
+  border: 2px solid #8d8f93;
+  border-radius: 4px;
+  background: #151517;
+  color: #fff6e6;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.param-field button[aria-checked='true'] { background: #fff6e6; color: #151517; }
+
+.faders { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px 2px; margin-top: 10px; }
+.fader {
+  width: 40px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.15;
+}
+.fader-track { position: relative; width: 28px; height: 112px; margin-bottom: 4px; }
+.fader-track::before {
+  content: '';
+  position: absolute;
+  inset: 0 11px;
+  border-radius: 3px;
+  background: #0c0c0d;
+  box-shadow: 0 1px #fff5;
+}
+/* A horizontal range turned upright; works in every browser */
+.fader-track input {
+  position: absolute;
+  left: -42px;
+  top: 42px;
+  width: 112px;
+  height: 28px;
+  opacity: 0;
+  transform: rotate(-90deg);
+  cursor: ns-resize;
+  touch-action: none;
+}
+.fader-cap {
+  position: absolute;
+  left: 0;
+  width: 28px;
+  height: 15px;
+  border-radius: 2px;
+  background: linear-gradient(#fdfdfd, #77797c 44%, #111 45% 55%, #8b8d90 56%, #d8d9da);
+  box-shadow: 0 3px 4px #0009;
+  pointer-events: none;
+}
+.fader-track input:focus-visible + .fader-cap { outline: 3px solid currentColor; outline-offset: 2px; }
+
+/* ── Wah ── */
+.treadle {
+  position: relative;
+  flex: none;
+  height: 150px;
+  margin: 14px 6px 12px;
+  border-radius: 9px 9px 14px 14px;
+  background: repeating-linear-gradient(0deg, #0a0a0b 0 5px, #38383b 5px 8px, #1b1b1d 8px 13px);
+  box-shadow: 0 8px 0 #0b0b0c, 0 14px 14px #000a, inset 0 0 0 4px #111;
+  transform: perspective(420px) rotateX(9deg);
+}
+.pedal-wah .stomp { width: 42px; height: 42px; }
+.pedal-wah .pedal-name { margin-top: 10px; }
+
+/* ── EQ ── */
+.pedal-eq { flex: 2 1 400px; max-width: 520px; }
+
+/* ── Amp head + cab: black tolex, bone piping ── */
+.pedal-amp, .pedal-cab {
+  --paint: #19191b;
+  --pedal-ink: #f3ead6;
+  background: repeating-radial-gradient(circle at 2px 2px, #ffffff12 0 1px, #0000 1.5px 5px) 0 0 / 6px 5px, #19191b;
+}
+.pedal-amp { flex: 3 1 560px; max-width: none; min-height: 0; padding: 34px 24px 24px; }
+.amp-handle {
+  position: absolute;
+  left: 50%;
+  top: -13px;
+  width: 170px;
+  height: 20px;
+  margin-left: -85px;
+  border-radius: 10px;
+  background: linear-gradient(#444, #111);
+  box-shadow: 0 3px 4px #0009, inset 0 0 0 2px #0006;
+}
+.amp-grille, .cab-grille {
+  border: 5px solid #e9dfc6;
+  border-radius: 5px;
+  --weave:
+    repeating-linear-gradient(45deg, #0004 0 2px, #0000 2px 4px),
+    repeating-linear-gradient(-45deg, #0004 0 2px, #0000 2px 4px);
+}
+.amp-grille {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  min-height: 84px;
+  padding: 0 22px 0 14px;
+  background: var(--weave), #4c4843;
+}
+.amp-grille .pedal-name { min-width: 0; margin: 0; text-align: left; color: #fff; }
+.amp-grille .pedal-name p { padding-left: 8px; }
+.amp-grille select { width: auto; field-sizing: content; max-width: 100%; padding: 0 30px 0 8px; font-size: 34px; text-align: left; text-align-last: left; }
+.amp-grille .pedal-select { width: fit-content; max-width: 100%; }
+.amp-grille .pedal-select span { right: 8px; }
+.jewel {
+  flex: none;
+  width: 26px;
+  height: 26px;
+  border: 4px solid #c9cbce;
+  border-radius: 50%;
+  background: #3d0d0d;
+}
+.jewel[data-on='true'] {
+  background: radial-gradient(#ffd9c9, #ff3322 50%, #a10a0a);
+  box-shadow: 0 0 22px 5px #ff3a28bb;
+}
+.amp-plate {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 14px;
+  padding: 12px;
+  border-radius: 4px;
+  background: linear-gradient(100deg, #c9cacc, #f0f0f1 30%, #b4b6b9 62%, #dcdddf);
+  color: #151517;
+  box-shadow: inset 0 0 0 1px #0006;
+}
+.pedal-cab { flex: 1.4 1 260px; max-width: 340px; }
+.cab-grille {
+  flex: 1;
+  min-height: 130px;
+  margin: 8px 0 10px;
+  background:
+    var(--weave),
+    radial-gradient(circle, #1116 0 13%, #0000 14% 40%, #0008 41% 44%, #0000 45%) 50% / 150px 150px no-repeat,
+    #77716a;
+}
+.cab-controls { display: flex; align-items: center; justify-content: space-around; gap: 8px; }
+
+@media (max-width: 700px) {
+  .tourcase { padding: 8px; }
+  .pedalboard { padding: 40px 44px 50px; }
+  .pedal { max-width: none; flex-basis: 100%; min-width: 0; }
+  .pedal-amp { padding: 34px 14px 18px; }
+  .amp-grille { padding: 0 10px 0 4px; }
+  .amp-grille select { font-size: 24px; }
+  .amp-plate { flex-wrap: wrap; justify-content: center; padding: 10px 6px; }
+  .cab-controls { flex-wrap: wrap; }
+}

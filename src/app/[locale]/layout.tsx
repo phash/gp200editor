@@ -4,7 +4,8 @@ import { routing } from '@/i18n/routing';
 import { notFound } from 'next/navigation';
 import type { Metadata } from 'next';
 import Script from 'next/script';
-import { JetBrains_Mono, DM_Sans } from 'next/font/google';
+import { Barlow_Semi_Condensed, Saira_Stencil_One } from 'next/font/google';
+import '../pedals.css';
 import '../globals.css'; // globals.css stays in src/app/, so relative path goes up
 import { Footer } from '@/components/Footer';
 import { Navbar } from '@/components/Navbar';
@@ -18,17 +19,17 @@ import { serializeJsonLd } from '@/lib/jsonLd';
 
 // Fonts are self-hosted at build time — no runtime request to fonts.googleapis.com,
 // avoiding the GDPR violation that German courts have ruled against (LG München 3 O 17493/20).
-const jetbrainsMono = JetBrains_Mono({
-  subsets: ['latin'],
-  weight: ['400', '500', '600', '700'],
-  variable: '--font-jetbrains-mono',
-  display: 'swap',
-});
-const dmSans = DM_Sans({
+const barlow = Barlow_Semi_Condensed({
   subsets: ['latin'],
   weight: ['400', '500', '600', '700'],
   style: ['normal', 'italic'],
-  variable: '--font-dm-sans',
+  variable: '--font-barlow',
+  display: 'swap',
+});
+const stencil = Saira_Stencil_One({
+  subsets: ['latin'],
+  weight: '400',
+  variable: '--font-saira-stencil',
   display: 'swap',
 });
 
@@ -106,9 +107,9 @@ export default async function LocaleLayout({ children, params }: Props) {
   const messages = await getMessages();
   const jsonLdString = serializeJsonLd(jsonLd);
   return (
-    <html lang={locale} className={`${jetbrainsMono.variable} ${dmSans.variable}`}>
+    <html lang={locale} className={`${barlow.variable} ${stencil.variable}`}>
       <head>
-        <meta name="theme-color" content="#d97706" />
+        <meta name="theme-color" content="#17171a" />
         <meta name="apple-mobile-web-app-capable" content="yes" />
         {/* JSON-LD structured data — static constant, not user input */}
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdString }} />

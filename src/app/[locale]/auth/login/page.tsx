@@ -61,15 +61,15 @@ export default function LoginPage() {
         }}
       >
         <h1
-          className="font-mono-display text-xl font-bold tracking-tight mb-6"
-          style={{ color: 'var(--accent-amber)' }}
+          className="font-label text-xl font-bold tracking-tight mb-6"
+          style={{ color: 'var(--accent-bone)' }}
         >
           {t('loginTitle')}
         </h1>
         <form method="post" onSubmit={handleSubmit} className="flex flex-col gap-4">
           <div>
             <label
-              className="block font-mono-display text-[11px] font-medium tracking-wider uppercase mb-1.5"
+              className="block font-label text-[11px] font-medium tracking-wider uppercase mb-1.5"
               htmlFor="login"
               style={{ color: 'var(--text-secondary)' }}
             >
@@ -90,8 +90,8 @@ export default function LoginPage() {
                 color: 'var(--text-primary)',
               }}
               onFocus={(e) => {
-                e.currentTarget.style.borderColor = 'var(--accent-amber)';
-                e.currentTarget.style.boxShadow = '0 0 0 2px var(--glow-amber)';
+                e.currentTarget.style.borderColor = 'var(--accent-bone)';
+                e.currentTarget.style.boxShadow = '0 0 0 2px var(--glow-bone)';
               }}
               onBlur={(e) => {
                 e.currentTarget.style.borderColor = 'var(--border-active)';
@@ -121,7 +121,7 @@ export default function LoginPage() {
                 <button
                   type="button"
                   className="mt-1 text-xs underline"
-                  style={{ color: 'var(--accent-amber)' }}
+                  style={{ color: 'var(--accent-bone)' }}
                   onClick={async () => {
                     await fetch('/api/auth/resend-verification', {
                       method: 'POST',
@@ -144,7 +144,7 @@ export default function LoginPage() {
           <button
             type="submit"
             disabled={!hydrated || loading}
-            className="w-full font-mono-display text-sm font-bold tracking-wider uppercase rounded py-2.5 transition-all duration-150 disabled:opacity-50 bg-[var(--glow-amber)] border border-accent-amber text-accent-amber shadow-glow-amber hover:bg-accent-amber hover:text-bg-primary hover:shadow-[0_0_20px_var(--glow-amber)] disabled:hover:bg-[var(--glow-amber)] disabled:hover:text-accent-amber disabled:hover:shadow-glow-amber"
+            className="w-full font-label text-sm font-bold tracking-wider uppercase rounded py-2.5 transition-all duration-150 disabled:opacity-50 bg-brand border border-brand text-brand-ink hover:bg-brand-hover hover:shadow-[0_0_20px_var(--glow-bone)] disabled:hover:bg-[var(--glow-bone)] disabled:hover:text-accent-bone disabled:hover:shadow-glow-bone"
           >
             {loading ? t('loading') : t('loginButton')}
           </button>
@@ -158,7 +158,7 @@ export default function LoginPage() {
             <Link
               href="/auth/register"
               className="transition-colors hover:text-[var(--text-primary)]"
-              style={{ color: 'var(--accent-amber)' }}
+              style={{ color: 'var(--accent-bone)' }}
             >
               {t('register')}
             </Link>
@@ -166,7 +166,7 @@ export default function LoginPage() {
           <p>
             <Link
               href="/auth/forgot-password"
-              className="transition-colors hover:text-[var(--accent-amber)]"
+              className="transition-colors hover:text-[var(--accent-bone)]"
               style={{ color: 'var(--text-muted)' }}
             >
               {t('forgotPassword')}

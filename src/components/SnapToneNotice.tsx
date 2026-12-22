@@ -30,8 +30,8 @@ export function SnapToneNotice({ effects }: { effects: readonly NoticeEffect[] }
       className="mb-4 px-3 py-2 rounded text-xs"
       style={{
         color: 'var(--text-secondary)',
-        background: 'var(--glow-amber)',
-        border: '1px solid var(--accent-amber-dim)',
+        background: 'var(--glow-bone)',
+        border: '1px solid var(--accent-bone-dim)',
       }}
     >
       {t('notice', { blocks: blocks.join(', ') })}

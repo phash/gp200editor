@@ -39,7 +39,7 @@ export function CommentList({ comments, currentUserId, isAdmin, onReplySubmit, o
             onEdit={onEdit}
             onDelete={onDelete}
           />
-          <div className="ml-6 pl-3" style={{ borderLeft: '1px solid var(--accent-amber-dim)' }}>
+          <div className="ml-6 pl-3" style={{ borderLeft: '1px solid var(--accent-bone-dim)' }}>
             {c.replies.map((r) => (
               <CommentItem
                 key={r.id}
@@ -65,8 +65,8 @@ export function CommentList({ comments, currentUserId, isAdmin, onReplySubmit, o
       {hasMore && (
         <button
           onClick={onLoadMore}
-          className="text-xs uppercase tracking-wider mt-2 font-mono-display"
-          style={{ color: 'var(--accent-amber)' }}
+          className="text-xs uppercase tracking-wider mt-2 font-label"
+          style={{ color: 'var(--accent-bone)' }}
         >
           {t('loadMore')}
         </button>

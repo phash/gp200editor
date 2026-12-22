@@ -46,7 +46,7 @@ export function LocaleSwitcher() {
         aria-haspopup="menu"
         aria-expanded={open}
         data-testid="locale-switcher-trigger"
-        className="font-mono-display text-xs px-2.5 py-1 rounded transition-all flex items-center gap-1.5"
+        className="font-label text-xs px-2.5 py-1 rounded transition-all flex items-center gap-1.5"
         style={{
           border: '1px solid var(--border-active)',
           color: 'var(--text-secondary)',
@@ -74,9 +74,9 @@ export function LocaleSwitcher() {
                 key={l}
                 role="menuitem"
                 onClick={() => choose(l)}
-                className="w-full text-left px-3 py-1.5 text-xs font-mono-display flex items-center gap-2 transition-colors hover:!bg-[var(--glow-amber)]"
+                className="w-full text-left px-3 py-1.5 text-xs font-label flex items-center gap-2 transition-colors hover:!bg-[var(--glow-bone)]"
                 style={{
-                  color: isActive ? 'var(--accent-amber)' : 'var(--text-secondary)',
+                  color: isActive ? 'var(--accent-bone)' : 'var(--text-secondary)',
                 }}
               >
                 <span aria-hidden="true">{meta.flag}</span>

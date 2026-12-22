@@ -58,7 +58,7 @@ export function AudioPlayer({ src, mime, durationMs, variant }: Props) {
           aria-label={tGallery('iconLabel')}
           aria-pressed={playing}
           className="inline-flex items-center justify-center w-6 h-6 rounded"
-          style={{ color: 'var(--accent-amber)', border: '1px solid var(--accent-amber-dim)' }}
+          style={{ color: 'var(--accent-bone)', border: '1px solid var(--accent-bone-dim)' }}
         >
           <span aria-hidden="true">{playing ? '❚❚' : '▶'}</span>
         </button>
@@ -93,7 +93,7 @@ export function AudioPlayer({ src, mime, durationMs, variant }: Props) {
         aria-label={playing ? t('pauseLabel') : t('playLabel')}
         aria-pressed={playing}
         className="inline-flex items-center justify-center w-8 h-8 rounded"
-        style={{ color: 'var(--accent-amber)', border: '1px solid var(--accent-amber-dim)' }}
+        style={{ color: 'var(--accent-bone)', border: '1px solid var(--accent-bone-dim)' }}
       >
         <span aria-hidden="true">{playing ? '❚❚' : '▶'}</span>
       </button>
@@ -111,11 +111,11 @@ export function AudioPlayer({ src, mime, durationMs, variant }: Props) {
             className="h-full"
             style={{
               width: total > 0 ? `${(current / total) * 100}%` : '0%',
-              background: 'var(--accent-amber)',
+              background: 'var(--accent-bone)',
             }}
           />
         </div>
-        <span className="text-[10px] font-mono-display" style={{ color: 'var(--text-muted)' }}>
+        <span className="text-[10px] font-label" style={{ color: 'var(--text-muted)' }}>
           {fmt(current)} / {fmt(total)}
         </span>
       </div>

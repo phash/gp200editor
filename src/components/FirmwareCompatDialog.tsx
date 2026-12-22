@@ -39,7 +39,7 @@ export function FirmwareCompatDialog({ detectedVersion, onContinue, onDisconnect
       >
         <h2
           id="fw-compat-title"
-          className="mb-4 font-mono-display text-lg font-bold"
+          className="mb-4 font-label text-lg font-bold"
           style={{ color: 'var(--accent-red, #c44e4e)' }}
         >
           ⚠ {t('firmwareCompatTitle')}
@@ -47,7 +47,7 @@ export function FirmwareCompatDialog({ detectedVersion, onContinue, onDisconnect
 
         <p
           id="fw-compat-desc"
-          className="mb-3 font-mono-display text-sm"
+          className="mb-3 font-label text-sm"
           style={{ color: 'var(--text-primary)' }}
         >
           {t('firmwareCompatInfo', {
@@ -57,21 +57,21 @@ export function FirmwareCompatDialog({ detectedVersion, onContinue, onDisconnect
         </p>
 
         <p
-          className="mb-6 font-mono-display text-sm"
+          className="mb-6 font-label text-sm"
           style={{ color: 'var(--accent-red, #c44e4e)' }}
         >
           {t('firmwareCompatRisk')}
         </p>
 
         <label
-          className="mb-6 flex cursor-pointer items-center gap-2 font-mono-display text-sm"
+          className="mb-6 flex cursor-pointer items-center gap-2 font-label text-sm"
           style={{ color: 'var(--text-secondary)' }}
         >
           <input
             type="checkbox"
             checked={acknowledged}
             onChange={(e) => setAcknowledged(e.target.checked)}
-            className="accent-[var(--accent-amber)]"
+            className="accent-[var(--accent-bone)]"
           />
           {t('firmwareCompatAck')}
         </label>
@@ -79,7 +79,7 @@ export function FirmwareCompatDialog({ detectedVersion, onContinue, onDisconnect
         <div className="flex justify-end gap-3">
           <button
             onClick={onDisconnect}
-            className="rounded-lg px-4 py-2 font-mono-display text-sm transition-all"
+            className="rounded-lg px-4 py-2 font-label text-sm transition-all"
             style={{
               color: 'var(--accent-red, #c44e4e)',
               border: '1px solid rgba(196, 78, 78, 0.4)',
@@ -90,11 +90,11 @@ export function FirmwareCompatDialog({ detectedVersion, onContinue, onDisconnect
           <button
             onClick={onContinue}
             disabled={!acknowledged}
-            className="rounded-lg px-4 py-2 font-mono-display text-sm font-bold transition-all disabled:opacity-40"
+            className="rounded-lg px-4 py-2 font-label text-sm font-bold transition-all disabled:opacity-40"
             style={{
-              background: acknowledged ? 'var(--accent-amber)' : 'transparent',
-              color: acknowledged ? 'var(--bg-deep)' : 'var(--accent-amber)',
-              border: '1px solid var(--accent-amber)',
+              background: acknowledged ? 'var(--accent-bone)' : 'transparent',
+              color: acknowledged ? 'var(--bg-deep)' : 'var(--accent-bone)',
+              border: '1px solid var(--accent-bone)',
             }}
           >
             {t('firmwareCompatContinue')}

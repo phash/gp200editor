@@ -79,7 +79,7 @@ export function CuePointTable({
   }, [sorted, firedIds, isPlaying, _elapsedSeconds]);
 
   return (
-    <div className="font-mono-display">
+    <div className="font-label">
       {/* Header */}
       <div className="mb-2 flex items-center gap-2">
         <h3
@@ -149,8 +149,8 @@ export function CuePointTable({
         onClick={onAdd}
         className="mt-2 rounded px-3 py-1.5 text-xs font-semibold transition-colors hover:opacity-80"
         style={{
-          border: '1px solid var(--accent-amber)',
-          color: 'var(--accent-amber)',
+          border: '1px solid var(--accent-bone)',
+          color: 'var(--accent-bone)',
           background: 'transparent',
         }}
       >
@@ -218,15 +218,15 @@ function CuePointRow({
       style={{
         opacity: isPlaying && !isActive && !isUpcoming ? 0.3 : 1,
         borderLeft: isActive
-          ? '3px solid var(--accent-amber)'
+          ? '3px solid var(--accent-bone)'
           : isUpcoming
-            ? '3px solid rgba(212,162,78,0.4)'
+            ? '3px solid rgba(232,220,192,0.4)'
             : '3px solid transparent',
         borderBottom: '1px solid var(--border-subtle)',
         background: isActive
-          ? 'rgba(212,162,78,0.08)'
+          ? 'rgba(232,220,192,0.08)'
           : isUpcoming
-            ? 'rgba(212,162,78,0.03)'
+            ? 'rgba(232,220,192,0.03)'
             : 'transparent',
       }}
     >
@@ -236,7 +236,7 @@ function CuePointRow({
         value={timeInput}
         onChange={(e) => setTimeInput(e.target.value)}
         onBlur={handleTimeBlur}
-        className="w-full rounded px-1.5 py-0.5 text-xs font-mono-display"
+        className="w-full rounded px-1.5 py-0.5 text-xs font-label"
         style={{
           background: 'var(--bg-elevated)',
           border: '1px solid var(--border-active)',
@@ -249,7 +249,7 @@ function CuePointRow({
       <select
         value={cuePoint.action}
         onChange={(e) => handleActionChange(e.target.value as CuePoint['action'])}
-        className="w-full rounded px-1.5 py-0.5 text-xs font-mono-display"
+        className="w-full rounded px-1.5 py-0.5 text-xs font-label"
         style={{
           background: 'var(--bg-elevated)',
           border: '1px solid var(--border-active)',
@@ -303,7 +303,7 @@ function PresetSwitchTarget({
         const slot = parseInt(e.target.value, 10);
         if (!isNaN(slot)) onUpdate(cuePoint.id, { slot });
       }}
-      className="w-full rounded px-1.5 py-0.5 text-xs font-mono-display"
+      className="w-full rounded px-1.5 py-0.5 text-xs font-label"
       style={{
         background: 'var(--bg-elevated)',
         border: '1px solid var(--border-active)',
@@ -339,7 +339,7 @@ function EffectToggleTarget({
         onChange={(e) =>
           onUpdate(cuePoint.id, { blockIndex: parseInt(e.target.value, 10) })
         }
-        className="flex-1 rounded px-1.5 py-0.5 text-xs font-mono-display"
+        className="flex-1 rounded px-1.5 py-0.5 text-xs font-label"
         style={{
           background: 'var(--bg-elevated)',
           border: '1px solid var(--border-active)',

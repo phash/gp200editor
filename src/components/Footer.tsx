@@ -23,7 +23,7 @@ export function Footer() {
           {...EXTERNAL_LINK_ATTRS}
           data-testid="footer-support-cta"
           {...trackAttrs('Support', 'BuyMeACoffee', 'footer')}
-          className="inline-flex items-center gap-2 font-mono-display text-sm font-bold px-5 py-2 rounded transition-all bg-[rgba(255,221,51,0.08)] hover:bg-[rgba(255,221,51,0.2)] hover:shadow-[0_0_12px_rgba(255,221,51,0.4)]"
+          className="inline-flex items-center gap-2 font-label text-sm font-bold px-5 py-2 rounded transition-all bg-[rgba(255,221,51,0.08)] hover:bg-[rgba(255,221,51,0.2)] hover:shadow-[0_0_12px_rgba(255,221,51,0.4)]"
           style={{
             border: '1px solid rgba(255,221,51,0.4)',
             color: '#ffdd33',
@@ -39,7 +39,7 @@ export function Footer() {
           {...EXTERNAL_LINK_ATTRS}
           data-testid="footer-paypal-cta"
           {...trackAttrs('Support', 'PayPal', 'footer')}
-          className="inline-flex items-center gap-2 font-mono-display text-sm font-bold px-5 py-2 rounded transition-all bg-[rgba(0,156,222,0.08)] hover:bg-[rgba(0,156,222,0.2)] hover:shadow-[0_0_12px_rgba(0,156,222,0.4)]"
+          className="inline-flex items-center gap-2 font-label text-sm font-bold px-5 py-2 rounded transition-all bg-[rgba(0,156,222,0.08)] hover:bg-[rgba(0,156,222,0.2)] hover:shadow-[0_0_12px_rgba(0,156,222,0.4)]"
           style={{
             border: '1px solid rgba(0,156,222,0.4)',
             color: '#4cc2ff',
@@ -68,7 +68,7 @@ export function Footer() {
       <span style={{ margin: '0 8px' }}>·</span>
       <Link
         href="/feedback"
-        style={{ color: 'var(--accent-amber)', textDecoration: 'underline' }}
+        style={{ color: 'var(--accent-bone)', textDecoration: 'underline' }}
         data-testid="footer-feedback-link"
       >
         {t('feedback')}
@@ -78,7 +78,7 @@ export function Footer() {
       <a
         href="https://phash.de"
         {...EXTERNAL_LINK_ATTRS}
-        style={{ color: 'var(--accent-amber)', textDecoration: 'underline' }}
+        style={{ color: 'var(--accent-bone)', textDecoration: 'underline' }}
       >
         phash.de
         {newTab}

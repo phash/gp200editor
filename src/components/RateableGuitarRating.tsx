@@ -56,11 +56,11 @@ export function RateableGuitarRating({ presetId, average, count, canRate, existi
         <span
           role="tooltip"
           className="absolute left-0 top-full mt-1 text-[10px] px-2 py-1 rounded whitespace-nowrap z-10"
-          style={{ background: 'var(--surface)', color: 'var(--text-primary)', border: '1px solid var(--accent-amber-dim)' }}
+          style={{ background: 'var(--surface)', color: 'var(--text-primary)', border: '1px solid var(--accent-bone-dim)' }}
         >
           {tip}
           {reason === 'anon' && (
-            <Link href="/auth/login" className="ml-1 underline" style={{ color: 'var(--accent-amber)' }}>
+            <Link href="/auth/login" className="ml-1 underline" style={{ color: 'var(--accent-bone)' }}>
               →
             </Link>
           )}

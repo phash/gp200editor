@@ -81,7 +81,7 @@ export function WarnDialog({ open, username, onSend, onCancel, loading }: WarnDi
           <button
             onClick={() => onSend(t(`reasons.${reason as typeof reasons[number]}`), message || undefined)}
             className="px-4 py-2 rounded-lg text-sm font-semibold"
-            style={{ background: 'var(--accent-amber)', color: '#000' }}
+            style={{ background: 'var(--brand)', color: 'var(--brand-ink)' }}
             disabled={loading}
           >
             {loading ? '...' : t('send')}

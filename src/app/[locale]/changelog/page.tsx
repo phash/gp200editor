@@ -48,7 +48,7 @@ export default async function ChangelogPage({ params }: Props) {
           ← Home
         </Link>
         <h1
-          className="font-mono-display text-3xl font-bold tracking-tight mt-3 mb-2"
+          className="font-label text-3xl font-bold tracking-tight mt-3 mb-2"
           style={{ color: 'var(--text-primary)' }}
         >
           Changelog
@@ -56,7 +56,7 @@ export default async function ChangelogPage({ params }: Props) {
         <p className="text-sm" style={{ color: 'var(--text-secondary)' }}>
           Every shipped change, newest first. Sourced from{' '}
           <code
-            className="font-mono-display text-xs px-1.5 py-0.5 rounded"
+            className="font-label text-xs px-1.5 py-0.5 rounded"
             style={{ background: 'var(--bg-surface-raised)' }}
           >
             CHANGELOG.md
@@ -70,8 +70,8 @@ export default async function ChangelogPage({ params }: Props) {
           <li key={release.date}>
             <div className="flex items-baseline gap-3 mb-4">
               <span
-                className="font-mono-display text-sm font-bold tracking-wider"
-                style={{ color: 'var(--accent-amber)' }}
+                className="font-label text-sm font-bold tracking-wider"
+                style={{ color: 'var(--accent-bone)' }}
               >
                 {release.date}
               </span>
@@ -83,7 +83,7 @@ export default async function ChangelogPage({ params }: Props) {
             {release.sections.map((section) => (
               <div key={section.heading} className="mb-5 last:mb-0">
                 <h3
-                  className="font-mono-display text-[11px] uppercase tracking-wider mb-2"
+                  className="font-label text-[11px] uppercase tracking-wider mb-2"
                   style={{ color: 'var(--text-muted)' }}
                 >
                   {section.heading}
@@ -91,7 +91,7 @@ export default async function ChangelogPage({ params }: Props) {
                 <ul className="space-y-2 text-sm">
                   {section.items.map((item, i) => (
                     <li key={i} className="flex gap-2 leading-relaxed">
-                      <span style={{ color: 'var(--accent-amber)' }}>·</span>
+                      <span style={{ color: 'var(--accent-bone)' }}>·</span>
                       <span>
                         <ChangelogItemContent item={item} />
                       </span>

@@ -32,8 +32,8 @@ export default async function GuidesIndexPage({ params }: { params: Promise<{ lo
   return (
     <main className="max-w-3xl mx-auto px-4 py-10">
       <h1
-        className="font-mono-display text-3xl font-bold tracking-tight mb-3"
-        style={{ color: 'var(--accent-amber)' }}
+        className="font-label text-3xl font-bold tracking-tight mb-3"
+        style={{ color: 'var(--accent-bone)' }}
       >
         {t('title')}
       </h1>
@@ -47,16 +47,16 @@ export default async function GuidesIndexPage({ params }: { params: Promise<{ lo
             <Link
               href={`/guides/${slug}`}
               locale={localized ? undefined : 'en'}
-              className="block rounded-lg p-5 transition-all hover:[box-shadow:0_0_20px_var(--glow-amber)]"
+              className="block rounded-lg p-5 transition-all hover:[box-shadow:0_0_20px_var(--glow-bone)]"
               style={{ background: 'var(--bg-surface)', border: '1px solid var(--border-subtle)' }}
             >
               <div className="flex items-center gap-2 mb-1 flex-wrap">
-                <h2 className="font-mono-display font-bold text-lg" style={{ color: 'var(--accent-amber)' }}>
+                <h2 className="font-label font-bold text-lg" style={{ color: 'var(--accent-bone)' }}>
                   {guide.title}
                 </h2>
                 {!localized && (
                   <span
-                    className="font-mono-display text-[10px] uppercase tracking-wider px-1.5 py-0.5 rounded"
+                    className="font-label text-[10px] uppercase tracking-wider px-1.5 py-0.5 rounded"
                     style={{ color: 'var(--text-muted)', border: '1px solid var(--border-subtle)' }}
                   >
                     {t('inEnglish')}

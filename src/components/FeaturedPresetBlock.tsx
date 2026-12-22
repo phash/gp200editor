@@ -34,26 +34,26 @@ export async function FeaturedPresetBlock({ locale }: Props) {
       className="rounded-lg p-5 mb-10"
       style={{
         background: 'var(--surface)',
-        border: '1px solid var(--accent-amber-dim)',
-        boxShadow: '0 0 24px var(--glow-amber)',
+        border: '1px solid var(--accent-bone-dim)',
+        boxShadow: '0 0 24px var(--glow-bone)',
       }}
     >
       <p
-        className="font-mono-display text-[11px] uppercase tracking-widest mb-3"
-        style={{ color: 'var(--accent-amber)' }}
+        className="font-label text-[11px] uppercase tracking-widest mb-3"
+        style={{ color: 'var(--accent-bone)' }}
       >
         ★ {t('title')}
       </p>
 
       <SignalChainStrip effects={featured.effects} />
 
-      <h2 className="font-mono-display text-2xl mt-4 mb-1" style={{ color: 'var(--text-primary)' }}>
+      <h2 className="font-label text-2xl mt-4 mb-1" style={{ color: 'var(--text-primary)' }}>
         {featured.name}
       </h2>
       <div className="mb-2 flex items-center gap-3">
         <div className="flex items-center gap-2">
           <GuitarRating value={featured.ratingAverage} count={featured.ratingCount} size="md" />
-          <span className="font-mono-display text-xs" style={{ color: 'var(--text-muted)' }}>
+          <span className="font-label text-xs" style={{ color: 'var(--text-muted)' }}>
             {featured.ratingAverage.toFixed(1)}
           </span>
         </div>
@@ -72,13 +72,13 @@ export async function FeaturedPresetBlock({ locale }: Props) {
 
       {recentComments.length > 0 && (
         <div className="mt-4 pt-3" style={{ borderTop: '1px solid rgba(255,255,255,0.06)' }}>
-          <p className="font-mono-display text-[10px] uppercase tracking-wider mb-2" style={{ color: 'var(--text-muted)' }}>
+          <p className="font-label text-[10px] uppercase tracking-wider mb-2" style={{ color: 'var(--text-muted)' }}>
             {t('recentComments')} ({recentComments.length})
           </p>
           <ul className="space-y-1.5 text-sm">
             {recentComments.map((c) => (
               <li key={c.id} style={{ color: 'var(--text-secondary)' }}>
-                <span className="font-mono-display text-xs mr-2" style={{ color: 'var(--accent-amber)' }}>
+                <span className="font-label text-xs mr-2" style={{ color: 'var(--accent-bone)' }}>
                   @{c.user.username}
                 </span>
                 <AutoLink text={c.body ?? ''} />
@@ -90,8 +90,8 @@ export async function FeaturedPresetBlock({ locale }: Props) {
 
       <Link
         href={`/share/${featured.shareToken}`}
-        className="inline-block mt-4 font-mono-display text-xs uppercase tracking-wider"
-        style={{ color: 'var(--accent-amber)' }}
+        className="inline-block mt-4 font-label text-xs uppercase tracking-wider"
+        style={{ color: 'var(--accent-bone)' }}
       >
         {t('openPreset')}
       </Link>
