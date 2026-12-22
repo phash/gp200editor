@@ -16,12 +16,16 @@ import {
   type ConvertErrorCode,
   type ConvertPhase,
 } from '@/core/namMeta';
+import { SNAPTONE_SLOT_COUNT, snapToneSlotInfo } from '@/core/SnapToneCodec';
 import type { ConvertResult } from '@/core/namConvert';
 import { NamBetaWarning } from './NamBetaWarning';
 import { NamReplyLog } from './NamReplyLog';
 
 /** Largest .nam we read. Common WaveNet captures are well under 1 MB; anything this big is not a model. */
 export const NAM_MAX_FILE_BYTES = 20 * 1024 * 1024;
+
+const SLOTS = Array.from({ length: SNAPTONE_SLOT_COUNT }, (_, slot) => ({ slot, ...snapToneSlotInfo(slot) }));
+const BLOCKS = ['AMP', 'DST'] as const;
 
 const FEEDBACK_HREF = '/feedback?from=/nam&category=BUG';
 
@@ -54,10 +58,10 @@ export function NamConverter() {
   const [conversion, setConversion] = useState<Conversion>({ status: 'idle' });
   const [model, setModel] = useState<ModelInfo | null>(null);
   const [name, setName] = useState('');
-  const [slot, setSlot] = useState<0 | 1>(0);
+  const [slot, setSlot] = useState(0);
   const [dragging, setDragging] = useState(false);
-  /** Run id + slot of the last upload; upload feedback only shows for the current result and names the slot sent. */
-  const [uploadRun, setUploadRun] = useState<{ run: number; slot: 0 | 1 } | null>(null);
+  /** Run id, slot and name of the last upload; upload feedback only shows for the current result and names what was sent. */
+  const [uploadRun, setUploadRun] = useState<{ run: number; slot: number; name: string } | null>(null);
   const [run, setRun] = useState(0);
 
   const runRef = useRef(0);
@@ -82,7 +86,7 @@ export function NamConverter() {
 
   const handleFile = useCallback(async (file: File) => {
     // A new file replaces the result being uploaded: stop that upload too.
-    if (uploadRef.current.state === 'sending') uploadRef.current.abort();
+    if (uploadRef.current.state === 'sending' || uploadRef.current.state === 'confirming') uploadRef.current.abort();
     controllerRef.current?.abort();
     controllerRef.current = null;
     const myRun = ++runRef.current;
@@ -192,11 +196,13 @@ export function NamConverter() {
 
   const onUpload = () => {
     if (!result) return;
-    setUploadRun({ run, slot });
-    void upload.upload(result.vtsi, name.trim() || 'snaptone', slot);
+    const sentName = name.trim() || 'snaptone';
+    setUploadRun({ run, slot, name: sentName });
+    void upload.upload(result.vtsi, sentName, slot);
   };
 
   const uploadSent = uploadIsCurrent && upload.state === 'sent';
+  const confirming = uploadIsCurrent && upload.state === 'confirming';
   const uploadError = uploadIsCurrent && upload.state === 'error' && upload.errorCode ? upload.errorCode : null;
   const showReplyLog = uploadIsCurrent
     && (upload.state === 'sent' || (upload.state === 'error' && upload.errorCode !== 'not_connected'));
@@ -316,21 +322,29 @@ export function NamConverter() {
 
               <fieldset className="text-xs" style={{ color: 'var(--text-secondary)' }}>
                 <legend className="mb-1">{t('slotLabel')}</legend>
-                <div className="flex gap-4 font-label text-sm" style={{ color: 'var(--text-primary)' }}>
-                  {([0, 1] as const).map((s) => (
-                    <label key={s} className="flex items-center gap-1.5 cursor-pointer">
-                      <input
-                        type="radio"
-                        name="nam-slot"
-                        data-testid={`nam-slot-${s + 1}`}
-                        checked={slot === s}
-                        onChange={() => setSlot(s)}
-                        className="accent-[var(--accent-bone)]"
-                      />
-                      {s === 0 ? t('slot1') : t('slot2')}
-                    </label>
+                <div className="grid gap-1.5 font-label text-sm" style={{ color: 'var(--text-primary)' }}>
+                  {BLOCKS.map((block) => (
+                    <div key={block} className="flex flex-wrap items-center gap-x-4 gap-y-1">
+                      <span aria-hidden className="w-8 font-bold">{block}</span>
+                      {SLOTS.filter((s) => s.block === block).map(({ slot: s, number }) => (
+                        <label key={s} className="flex items-center gap-1.5 cursor-pointer">
+                          <input
+                            type="radio"
+                            name="nam-slot"
+                            data-testid={`nam-slot-${block.toLowerCase()}-${number}`}
+                            aria-label={t('slotName', { block, number })}
+                            aria-describedby="nam-slot-hint"
+                            checked={slot === s}
+                            onChange={() => setSlot(s)}
+                            className="accent-[var(--accent-bone)]"
+                          />
+                          {number}
+                        </label>
+                      ))}
+                    </div>
                   ))}
                 </div>
+                <p id="nam-slot-hint" className="mt-1" style={{ color: 'var(--text-muted)' }}>{t('slotHint')}</p>
               </fieldset>
             </div>
 
@@ -344,7 +358,7 @@ export function NamConverter() {
                 type="button"
                 data-testid="nam-upload"
                 onClick={onUpload}
-                disabled={!connected || sending}
+                disabled={!connected || sending || upload.state === 'confirming'}
                 className="font-label text-xs font-bold uppercase px-4 py-2 rounded disabled:opacity-40 disabled:cursor-not-allowed hover:bg-[rgba(232,220,192,0.16)]"
                 style={boneBtn}
               >
@@ -373,11 +387,18 @@ export function NamConverter() {
 
             {/* Always mounted and never display:none: screen readers announce a live region's text
                 changes, not its insertion. The margin only applies with content (no empty gap). */}
-            <p data-testid="nam-upload-status" role="status" className={`text-sm${uploadSent ? ' mt-3' : ''}`} style={{ color: 'var(--accent-green)' }}>
-              {uploadSent && (
+            <p data-testid="nam-upload-status" role="status" className={`text-sm${uploadSent || confirming ? ' mt-3' : ''}`} style={{ color: 'var(--accent-green)' }}>
+              {confirming && t('uploadChecking')}
+              {uploadSent && uploadRun && (
                 <>
-                  {t('uploadSent', { slot: (uploadRun?.slot ?? slot) + 1 })}{' '}
-                  <span style={{ color: 'var(--text-secondary)' }}>{t('uploadSentHint')}</span>
+                  {t('uploadSent', { slot: t('slotName', snapToneSlotInfo(uploadRun.slot)) })}{' '}
+                  <span style={{ color: 'var(--text-secondary)' }}>
+                    {upload.confirmation === 'confirmed'
+                      ? t('uploadConfirmed', { name: uploadRun.name })
+                      : upload.confirmation === 'same_name'
+                        ? t('uploadSameName', { name: uploadRun.name })
+                        : t('uploadUnconfirmed')}
+                  </span>
                 </>
               )}
             </p>

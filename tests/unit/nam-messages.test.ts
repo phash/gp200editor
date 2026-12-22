@@ -35,13 +35,16 @@ const REQUIRED_KEYS = [
   'nameLabel',
   'nameHint',
   'slotLabel',
-  'slot1',
-  'slot2',
+  'slotName',
+  'slotHint',
   'upload',
   'uploading',
   'abortUpload',
   'uploadSent',
-  'uploadSentHint',
+  'uploadChecking',
+  'uploadConfirmed',
+  'uploadSameName',
+  'uploadUnconfirmed',
   'uploadNeedsDevice',
   'download',
   'firmwareHint',
@@ -74,7 +77,7 @@ const REQUIRED_KEYS = [
 ] as const;
 
 // Pure ICU format strings: identical in every language by design.
-const FORMAT_ONLY = new Set<string>(['rateKhz']);
+const FORMAT_ONLY = new Set<string>(['rateKhz', 'slotName']);
 
 function load(locale: string): Record<string, unknown> {
   return JSON.parse(fs.readFileSync(path.join(process.cwd(), 'messages', `${locale}.json`), 'utf-8'));
@@ -131,7 +134,7 @@ describe('namConvert messages', () => {
     }
   }
 
-  it('never claims the upload was saved — the device sends no ack', () => {
+  it('never claims the upload was saved — the slot query only shows the name', () => {
     const de = load('de').namConvert;
     expect(get(de, 'uploadSent')).toMatch(/gesendet/i);
     expect(JSON.stringify(de)).not.toMatch(/gespeichert/i);
