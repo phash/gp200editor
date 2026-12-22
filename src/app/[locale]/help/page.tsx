@@ -180,7 +180,7 @@ export default async function HelpPage({ params }: { params: Promise<{ locale: s
       </h1>
 
       {sections.map((section) => (
-        <section key={section.id} id={section.id} className="mb-8">
+        <section key={section.id} id={section.id} className="case-panel p-6 mb-6">
           <h2
             className="font-label text-lg font-bold tracking-tight mb-3"
             style={{ color: 'var(--accent-bone)' }}
@@ -215,11 +215,7 @@ export default async function HelpPage({ params }: { params: Promise<{ locale: s
           {faq.map((entry) => (
             <div
               key={entry.q}
-              className="rounded-lg p-4"
-              style={{
-                background: 'var(--bg-surface)',
-                border: '1px solid var(--border-subtle)',
-              }}
+              className="case-panel p-4"
             >
               <h3
                 className="font-label text-sm font-bold mb-2"

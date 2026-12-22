@@ -15,11 +15,6 @@ export type FeedbackAccess = 'anonymous' | 'unverified' | 'verified';
 
 const CATEGORY_ICON: Record<FeedbackCategory, string> = { BUG: '🐞', IDEA: '💡', GENERAL: '💬' };
 
-const panelStyle = {
-  background: 'var(--bg-surface)',
-  border: '1px solid var(--border-subtle)',
-} as const;
-
 /** Same-origin path of the page the user came from, if any. */
 function referrerPath(): string | null {
   try {
@@ -58,7 +53,7 @@ export function FeedbackForm({ access, email }: { access: FeedbackAccess; email:
 
   if (access === 'anonymous') {
     return (
-      <section className="rounded-lg p-6" style={panelStyle} data-testid="feedback-login-required">
+      <section className="case-panel p-6" data-testid="feedback-login-required">
         <h2 className="font-label text-lg font-bold mb-2" style={{ color: 'var(--text-primary)' }}>
           {t('loginTitle')}
         </h2>
@@ -88,7 +83,7 @@ export function FeedbackForm({ access, email }: { access: FeedbackAccess; email:
       if (res.ok) setResent(true);
     };
     return (
-      <section className="rounded-lg p-6" style={panelStyle} data-testid="feedback-verify-required">
+      <section className="case-panel p-6" data-testid="feedback-verify-required">
         <h2 className="font-label text-lg font-bold mb-2" style={{ color: 'var(--text-primary)' }}>
           {t('verifyTitle')}
         </h2>
@@ -136,7 +131,7 @@ export function FeedbackForm({ access, email }: { access: FeedbackAccess; email:
 
   if (state === 'sent') {
     return (
-      <section className="rounded-lg p-6" style={panelStyle} role="status" data-testid="feedback-success">
+      <section className="case-panel p-6" role="status" data-testid="feedback-success">
         <h2 className="font-label text-lg font-bold mb-2" style={{ color: 'var(--accent-green)' }}>
           {t('successTitle')}
         </h2>
@@ -151,7 +146,7 @@ export function FeedbackForm({ access, email }: { access: FeedbackAccess; email:
 
   const length = message.trim().length;
   return (
-    <form onSubmit={submit} method="post" className="rounded-lg p-6 flex flex-col gap-6" style={panelStyle} data-testid="feedback-form" noValidate>
+    <form onSubmit={submit} method="post" className="case-panel p-6 flex flex-col gap-6" data-testid="feedback-form" noValidate>
       <fieldset>
         <legend className="font-label text-[11px] font-medium tracking-wider uppercase mb-3"
           style={{ color: 'var(--text-secondary)' }}>

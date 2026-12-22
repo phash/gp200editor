@@ -27,12 +27,8 @@ export default async function LegalPage() {
           {t('impressumTitle')}
         </h1>
         <div
-          className="rounded-lg p-6 space-y-4 text-sm"
-          style={{
-            background: 'var(--bg-surface)',
-            border: '1px solid var(--border-subtle)',
-            color: 'var(--text-secondary)',
-          }}
+          className="case-panel p-6 space-y-4 text-sm"
+          style={{ color: 'var(--text-secondary)' }}
         >
           <div>
             <p className="font-bold" style={{ color: 'var(--text-primary)' }}>

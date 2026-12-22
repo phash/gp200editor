@@ -1,0 +1,100 @@
+/* Everything around the pedalboard: tolex panels with aluminium trim, taped
+   preset names and the mini pedal strips on preset cards. */
+
+/* ── Panel: tolex, thin aluminium edge, steel corner caps ── */
+.case-panel {
+  --cap: #b4b6ba 0 11px, #55575b 11px 12px, #0000 12.5px;
+  border: 2px solid transparent;
+  border-radius: 9px;
+  background:
+    radial-gradient(circle at 0 0, var(--cap)) padding-box,
+    radial-gradient(circle at 100% 0, var(--cap)) padding-box,
+    radial-gradient(circle at 0 100%, var(--cap)) padding-box,
+    radial-gradient(circle at 100% 100%, var(--cap)) padding-box,
+    repeating-radial-gradient(circle at 1px 1px, #ffffff0a 0 1px, #0000 1.4px 4px) 0 0 / 5px 5px padding-box,
+    linear-gradient(var(--bg-surface), var(--bg-surface)) padding-box,
+    linear-gradient(160deg, #b9bbbf, #66686d 35%, #8b8d92 60%, #4c4e52) border-box;
+  box-shadow: 0 8px 18px #0007;
+}
+a.case-panel, a > .case-panel { transition: box-shadow 0.15s, translate 0.15s; }
+a.case-panel:hover, a:hover > .case-panel {
+  translate: 0 -2px;
+  box-shadow: 0 14px 24px #000a;
+}
+
+/* ── Preset name on a strip of board tape ── */
+.tape {
+  display: inline-block;
+  max-width: 100%;
+  padding: 3px 14px 4px;
+  color: #17120d;
+  background: linear-gradient(#fff3, #0000 30%, #0001), repeating-linear-gradient(90deg, #0000 0 5px, #00000009 5px 6px), var(--accent-bone);
+  clip-path: polygon(0 0, 100% 0, calc(100% - 4px) 18%, 100% 34%, calc(100% - 5px) 52%, 100% 70%, calc(100% - 3px) 86%, 100% 100%, 0 100%, 4px 84%, 0 66%, 5px 48%, 0 30%, 3px 14%);
+}
+/* clip-path would cut the global focus ring off */
+.tape a:focus-visible { outline: 2px solid #17120d; outline-offset: -2px; box-shadow: none; }
+
+/* ── Mini pedals ── */
+.mini-board {
+  display: flex;
+  align-items: flex-end;
+  gap: 10px;
+  padding: 10px 12px 14px;
+  border-radius: 4px;
+  background: #131315;
+  box-shadow: inset 0 2px 9px #000c;
+}
+.mini-pedal {
+  position: relative;
+  flex: 0 1 34px;
+  min-width: 20px;
+  height: 50px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  border-radius: 4px;
+  color: var(--pedal-ink);
+  /* knobs, footswitch, three enamel chips, paint */
+  background:
+    radial-gradient(circle at 30% 9px, #111 0 3px, #0000 3.6px),
+    radial-gradient(circle at 70% 9px, #111 0 3px, #0000 3.6px),
+    radial-gradient(circle at 50% calc(100% - 9px), #e6e7e9 0 3px, #5b5d61 4px, #0000 4.8px),
+    radial-gradient(ellipse 5px 3px at 100% 100%, #b9bcc0 85%, #0000),
+    radial-gradient(ellipse 3px 5px at 0 30%, #b9bcc0 85%, #0000),
+    radial-gradient(ellipse 5px 2px at 65% 0, #b9bcc0 85%, #0000),
+    linear-gradient(160deg, #ffffff2b, #fff0 40%, #0003),
+    var(--paint);
+  box-shadow: inset 0 1px #ffffff60, 0 2px 0 color-mix(in srgb, var(--paint) 45%, #000), 0 5px 6px #000a;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1;
+}
+/* patch cable to the next pedal */
+.mini-pedal:not(:last-child)::after {
+  content: '';
+  position: absolute;
+  left: 100%;
+  top: 22px;
+  width: 10px;
+  height: 11px;
+  border: solid #a3202b;
+  border-width: 0 2px 2px;
+  border-radius: 0 0 6px 6px;
+}
+.mini-pedal:nth-child(3n + 2)::after { border-color: #cfc8b8; }
+.mini-pedal:nth-child(3n)::after { border-color: #2f62b5; }
+.mini-amp {
+  flex-basis: 52px;
+  color: var(--accent-bone);
+  background:
+    linear-gradient(var(--accent-bone), var(--accent-bone)) 50% 7px / calc(100% - 8px) 1px no-repeat,
+    radial-gradient(circle, #d8d9dc 0 1.6px, #0000 2.2px) 50% calc(100% - 6px) / 8px 8px repeat-x,
+    linear-gradient(#2b2925, #1d1c1a);
+  box-shadow: inset 0 0 0 1px #55524a, 0 5px 6px #000a;
+}
+@media (max-width: 480px) {
+  .mini-board { gap: 6px; padding-inline: 8px; }
+  .mini-pedal { font-size: 10px; }
+  .mini-pedal::after { width: 6px !important; }
+}

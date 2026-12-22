@@ -328,6 +328,7 @@
   "gallery": {
     "title": "Galleria Presets",
     "search": "Cerca presets…",
+    "styleFilter": "Filtra per stile",
     "sortNewest": "Più recenti",
     "sortPopular": "Più popolari",
     "sortTopRated": "Meglio valutati",
@@ -489,7 +490,7 @@
     "liabilityLinksTitle": "Responsabilità per i Link",
     "liabilityLinksText": "Il nostro sito contiene link a siti web di terzi sui cui contenuti non abbiamo alcuna influenza. Il rispettivo fornitore è sempre responsabile del contenuto delle pagine collegate. Il monitoraggio continuo del contenuto delle pagine collegate non è ragionevole senza concrete indicazioni di una violazione legale.",
     "copyrightTitle": "Copyright",
-    "copyrightText": "I contenuti e le opere su queste pagine creati dall'operatore del sito sono soggetti alla legge tedesca sul diritto d'autore. Il software è open source e disponibile sotto licenza MIT su GitHub. I file preset caricati dagli utenti rimangono di proprietà dei rispettivi utenti.",
+    "copyrightText": "I contenuti e le opere su queste pagine creati dall'operatore del sito sono soggetti alla legge tedesca sul diritto d'autore. Il software è open source e disponibile sotto licenza GPL-3.0 su GitHub. I file preset caricati dagli utenti rimangono di proprietà dei rispettivi utenti.",
     "trademarkTitle": "Avviso sui Marchi",
     "trademarkText": "Valeton e GP-200 sono marchi registrati di Valeton Technology Co., Ltd. Preset Forge è un progetto comunitario indipendente e non è affiliato a Valeton. L'uso dei nomi di marchi serve esclusivamente a descrivere la compatibilità.",
     "privacyTitle": "Informativa sulla Privacy",

@@ -27,12 +27,7 @@ export function FirmwareCompatDialog({ detectedVersion, onContinue, onDisconnect
       onClick={(e) => e.target === e.currentTarget && onDisconnect()}
     >
       <div
-        className="w-full max-w-md rounded-lg p-6"
-        style={{
-          background: 'var(--bg-surface)',
-          border: '1px solid rgba(196, 78, 78, 0.4)',
-          boxShadow: '0 4px 24px rgba(0,0,0,0.6)',
-        }}
+        className="w-full max-w-md case-panel p-6"
         role="alertdialog"
         aria-labelledby="fw-compat-title"
         aria-describedby="fw-compat-desc"

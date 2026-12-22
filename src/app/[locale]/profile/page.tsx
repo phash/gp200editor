@@ -15,12 +15,7 @@ export default async function ProfilePage() {
   return (
     <div className="max-w-xl mx-auto px-4 py-8">
       <div
-        className="rounded-lg p-6"
-        style={{
-          background: 'var(--bg-surface)',
-          border: '1px solid var(--border-subtle)',
-          boxShadow: '0 4px 24px rgba(0,0,0,0.4), inset 0 1px 0 rgba(255,255,255,0.03)',
-        }}
+        className="case-panel p-6"
       >
         <h1
           className="font-label text-xl font-bold tracking-tight mb-1"

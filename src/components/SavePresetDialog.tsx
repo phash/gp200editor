@@ -42,12 +42,7 @@ export function SavePresetDialog({ presetName, defaultAuthor, defaultStyle, defa
       onKeyDown={(e) => { if (e.key === 'Escape') onCancel(); }}
     >
       <div
-        className="w-full max-w-md rounded-lg p-6"
-        style={{
-          background: 'var(--bg-surface)',
-          border: '1px solid var(--border-subtle)',
-          boxShadow: '0 4px 24px rgba(0,0,0,0.6)',
-        }}
+        className="w-full max-w-md case-panel p-6"
       >
         <h2
           className="font-label text-lg font-bold tracking-tight mb-1"

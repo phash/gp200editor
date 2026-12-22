@@ -330,10 +330,10 @@ export default function EditorPage() {
     const ab = encodePreset();
     if (!ab || !preset) return;
 
-    // Send metadata to connected device
+    // Send metadata to connected device. Style stays in the app: the message
+    // once used for it was the save command for slot 01-B.
     if (midiDevice.status === 'connected') {
       if (data.author) midiDevice.sendAuthor(data.author);
-      if (data.style) midiDevice.sendStyleName(data.style);
       if (data.note) midiDevice.sendNote(data.note);
     }
 
@@ -878,9 +878,6 @@ export default function EditorPage() {
                   onChange={(e) => {
                     const val = e.target.value === '__custom__' ? '' : e.target.value;
                     setPresetStyle(val);
-                    if (val && midiDevice.status === 'connected') {
-                      midiDevice.sendStyleName(val);
-                    }
                   }}
                   className="font-label text-sm bg-transparent border-none outline-none cursor-pointer min-w-0"
                   style={{ color: 'var(--text-secondary)' }}
@@ -895,12 +892,7 @@ export default function EditorPage() {
                   <input
                     type="text"
                     value={presetStyle}
-                    onChange={(e) => {
-                      setPresetStyle(e.target.value);
-                      if (midiDevice.status === 'connected') {
-                        midiDevice.sendStyleName(e.target.value);
-                      }
-                    }}
+                    onChange={(e) => setPresetStyle(e.target.value)}
                     maxLength={16}
                     className="font-label text-sm bg-transparent border-none outline-none min-w-0"
                     style={{ color: 'var(--text-secondary)' }}

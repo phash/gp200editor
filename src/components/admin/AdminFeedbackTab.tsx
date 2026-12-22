@@ -82,8 +82,7 @@ export function AdminFeedbackTab({ onChange }: { onChange?: () => void } = {}) {
 
       <ul className="flex flex-col gap-3">
         {items.map((f) => (
-          <li key={f.id} className="rounded-lg p-4"
-            style={{ background: 'var(--bg-surface)', border: '1px solid var(--border-subtle)' }}
+          <li key={f.id} className="case-panel p-4"
             data-testid="admin-feedback-item">
             <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs mb-2" style={{ color: 'var(--text-muted)' }}>
               <span className="font-label font-bold" style={{ color: 'var(--text-primary)' }}>

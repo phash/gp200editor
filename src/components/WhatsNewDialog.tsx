@@ -138,12 +138,7 @@ export function WhatsNewDialog() {
         aria-labelledby={titleId}
         aria-describedby={descId}
         tabIndex={-1}
-        className="relative w-full max-w-lg max-h-[90vh] overflow-y-auto rounded-xl p-6 focus:outline-none"
-        style={{
-          background: 'var(--bg-surface)',
-          border: '1px solid var(--accent-bone-dim)',
-          boxShadow: '0 8px 32px rgba(0,0,0,0.6), 0 0 0 1px rgba(232,220,192,0.08)',
-        }}
+        className="relative w-full max-w-lg max-h-[90vh] overflow-y-auto case-panel p-6 focus:outline-none"
       >
         <button
           type="button"

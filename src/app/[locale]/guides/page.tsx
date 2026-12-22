@@ -47,8 +47,7 @@ export default async function GuidesIndexPage({ params }: { params: Promise<{ lo
             <Link
               href={`/guides/${slug}`}
               locale={localized ? undefined : 'en'}
-              className="block rounded-lg p-5 transition-all hover:[box-shadow:0_0_20px_var(--glow-bone)]"
-              style={{ background: 'var(--bg-surface)', border: '1px solid var(--border-subtle)' }}
+              className="block case-panel p-5"
             >
               <div className="flex items-center gap-2 mb-1 flex-wrap">
                 <h2 className="font-label font-bold text-lg" style={{ color: 'var(--accent-bone)' }}>

@@ -270,8 +270,7 @@ export function DeviceStatusBar({
       {saveConfirm && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60" onClick={() => { if (!saving) setSaveConfirm(false); }}>
           <div
-            className="rounded-xl p-6 max-w-sm w-full mx-4"
-            style={{ background: 'var(--bg-surface)', border: '1px solid var(--border-subtle)' }}
+            className="case-panel p-6 max-w-sm w-full mx-4"
             onClick={(e) => e.stopPropagation()}
           >
             {saving ? (

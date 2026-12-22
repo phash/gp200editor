@@ -201,3 +201,13 @@ NEXT_PUBLIC_APP_URL=http://localhost:3000
 ## Dokumentation
 
 Technische Entscheidungen und Konventionen: [CLAUDE.md](./CLAUDE.md)
+
+## License
+
+Copyright (C) 2026 phash and contributors.
+
+Preset Forge is free software under the [GNU General Public License, version 3](./LICENSE) (`GPL-3.0-only`). You may use, change and share it. If you distribute a changed version, publish its source code under the same license. There is no warranty.
+
+Bundled open-source components keep their own licenses, see [THIRD_PARTY_NOTICES.md](./THIRD_PARTY_NOTICES.md). Presets uploaded by users belong to their authors and are not covered by this license.
+
+Not affiliated with or endorsed by Valeton. Product names are trademarks of their owners.

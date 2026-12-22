@@ -101,8 +101,8 @@ export default async function GalleryPage({ params }: Props) {
       {recent.length > 0 && (
         <section className="mt-16 pt-8" style={{ borderTop: '1px solid var(--border-subtle)' }}>
           <h2
-            className="font-label text-sm uppercase tracking-wider mb-4"
-            style={{ color: 'var(--text-muted)' }}
+            className="font-label text-xl mb-4"
+            style={{ color: 'var(--accent-bone)' }}
           >
             {t('recentHeading')}
           </h2>

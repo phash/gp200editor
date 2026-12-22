@@ -31,12 +31,7 @@ export default function ForgotPasswordPage() {
   return (
     <div className="flex items-center justify-center flex-1 px-4 py-16">
       <div
-        className="w-full max-w-sm rounded-lg p-6"
-        style={{
-          background: 'var(--bg-surface)',
-          border: '1px solid var(--border-subtle)',
-          boxShadow: '0 4px 24px rgba(0,0,0,0.4), inset 0 1px 0 rgba(255,255,255,0.03)',
-        }}
+        className="w-full max-w-sm case-panel p-6"
       >
         <h1
           className="font-label text-xl font-bold tracking-tight mb-6"

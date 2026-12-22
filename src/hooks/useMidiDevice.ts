@@ -62,7 +62,6 @@ export interface UseMidiDeviceReturn {
   sendFxLoopMove: (order: number[], send: number, ret: number, which: 'send' | 'return') => void;
   sendSlotChange: (slot: number) => void;
   sendAuthor: (author: string) => void;
-  sendStyleName: (styleName: string) => void;
   sendNote: (note: string) => void;
   sendEffectChange: (blockIndex: number, effectId: number) => void;
   sendPatchVolume: (value: number) => void;
@@ -516,10 +515,10 @@ export function useMidiDevice(): UseMidiDeviceReturn {
     // Save-commit persists the device's current editing buffer to flash.
     // Live edits (toggle, param, reorder) already updated the editing buffer.
     // Valeton flow: save-commit → preset-change (re-select slot to confirm).
-    // decoded[4] must be the sub-slot index (A=0,B=1,C=2,D=3) — otherwise device saves to wrong slot!
+    // decoded[4] is the absolute slot number (0-255).
     const targetSlot = slot ?? currentSlotRef.current ?? 0;
     const msg = SysExCodec.buildSaveCommit(presetName, targetSlot);
-    console.log(`[GP-200] save-commit: name="${presetName}" slot=${targetSlot} (sub=${targetSlot % 4})`);
+    console.log(`[GP-200] save-commit: name="${presetName}" slot=${targetSlot}`);
     outputRef.current.send(msg);
     // Wait for device to write to flash
     await new Promise(r => setTimeout(r, 300));
@@ -547,7 +546,7 @@ export function useMidiDevice(): UseMidiDeviceReturn {
       sendReorder: send.sendReorder,
       sendAuthor: send.sendAuthor,
       sendSaveCommit: (name, s) => {
-        console.log(`[GP-200] save-commit: name="${name}" slot=${s} (sub=${s % 4})`);
+        console.log(`[GP-200] save-commit: name="${name}" slot=${s}`);
         outputRef.current?.send(SysExCodec.buildSaveCommit(name, s));
       },
     }, options);
@@ -653,7 +652,6 @@ export function useMidiDevice(): UseMidiDeviceReturn {
     sendFxLoopMove: send.sendFxLoopMove,
     sendSlotChange: send.sendSlotChange,
     sendAuthor: send.sendAuthor,
-    sendStyleName: send.sendStyleName,
     sendNote: send.sendNote,
     sendPatchVolume: send.sendPatchVolume,
     sendPatchPan: send.sendPatchPan,

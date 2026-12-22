@@ -1,4 +1,5 @@
 import { MODULE_COLORS } from '@/core/effectNames';
+import { MiniBoard } from '@/components/MiniBoard';
 import type { PresetJson, NameRef } from '@/core/PRSTJsonCodec';
 
 function HighlightChip({ label, nameRef }: { label: string; nameRef: NameRef }) {
@@ -32,11 +33,15 @@ export function SignalChainSection({ json }: { json: PresetJson }) {
     <section aria-labelledby="signal-chain-heading" className="mb-6">
       <h2
         id="signal-chain-heading"
-        className="font-label text-sm uppercase tracking-wider mb-3"
-        style={{ color: 'var(--text-muted)' }}
+        className="font-label text-xl mb-3"
+        style={{ color: 'var(--accent-bone)' }}
       >
         Signal Chain
       </h2>
+
+      <div className="mb-4">
+        <MiniBoard modules={activeSlots.map((s) => s.module)} />
+      </div>
 
       <div className="flex flex-wrap gap-2 mb-4">
         {json.highlights.amp && <HighlightChip label="AMP" nameRef={json.highlights.amp} />}
