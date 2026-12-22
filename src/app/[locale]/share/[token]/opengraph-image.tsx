@@ -64,10 +64,11 @@ export default async function OgImage({ params }: Props) {
           display: 'flex',
           flexDirection: 'column',
           justifyContent: 'space-between',
-          background: 'linear-gradient(135deg, #0b0f14 0%, #1a1d25 100%)',
-          padding: '72px',
+          background: 'linear-gradient(135deg, #17171a 0%, #28282d 100%)',
+          padding: '64px',
+          border: '12px solid #8b8d92',
           fontFamily: 'sans-serif',
-          color: '#f8e5a3',
+          color: '#efe9dc',
         }}
       >
         <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
@@ -76,7 +77,7 @@ export default async function OgImage({ params }: Props) {
               fontSize: '28px',
               letterSpacing: '0.24em',
               textTransform: 'uppercase',
-              color: '#8a6b1a',
+              color: '#a09a8f',
               display: 'flex',
             }}
           >
@@ -87,7 +88,7 @@ export default async function OgImage({ params }: Props) {
               fontSize: '88px',
               lineHeight: 1.05,
               fontWeight: 700,
-              color: '#ffcb47',
+              color: '#e8dcc0',
               letterSpacing: '-0.02em',
               display: 'flex',
             }}
@@ -97,7 +98,7 @@ export default async function OgImage({ params }: Props) {
           <div
             style={{
               fontSize: '24px',
-              color: '#9aa4b5',
+              color: '#c0baae',
               marginTop: '8px',
               display: 'flex',
             }}
@@ -126,10 +127,10 @@ export default async function OgImage({ params }: Props) {
                 style={{
                   display: 'flex',
                   padding: '6px 16px',
-                  background: 'rgba(255, 203, 71, 0.12)',
-                  border: '1px solid #8a6b1a',
+                  background: 'rgba(232, 220, 192, 0.12)',
+                  border: '1px solid #8c8471',
                   borderRadius: '6px',
-                  color: '#ffcb47',
+                  color: '#e8dcc0',
                   fontSize: '20px',
                   fontWeight: 700,
                   letterSpacing: '0.12em',
@@ -137,7 +138,7 @@ export default async function OgImage({ params }: Props) {
               >
                 AMP
               </span>
-              <span style={{ color: '#e4e7ec' }}>{amp}</span>
+              <span style={{ color: '#efe9dc' }}>{amp}</span>
             </div>
           )}
           {cab && (
@@ -147,17 +148,17 @@ export default async function OgImage({ params }: Props) {
                 gap: '16px',
                 alignItems: 'baseline',
                 fontSize: '28px',
-                color: '#9aa4b5',
+                color: '#c0baae',
               }}
             >
               <span
                 style={{
                   display: 'flex',
                   padding: '6px 16px',
-                  background: 'rgba(255, 203, 71, 0.08)',
-                  border: '1px solid #5c4a1a',
+                  background: 'rgba(232, 220, 192, 0.08)',
+                  border: '1px solid #8c8471',
                   borderRadius: '6px',
-                  color: '#c9a04a',
+                  color: '#e8dcc0',
                   fontSize: '18px',
                   fontWeight: 700,
                   letterSpacing: '0.12em',
@@ -171,7 +172,7 @@ export default async function OgImage({ params }: Props) {
           <div
             style={{
               fontSize: '22px',
-              color: '#5c6472',
+              color: '#a09a8f',
               marginTop: '20px',
               display: 'flex',
             }}

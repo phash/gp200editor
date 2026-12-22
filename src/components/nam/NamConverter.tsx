@@ -202,7 +202,6 @@ export function NamConverter() {
     && (upload.state === 'sent' || (upload.state === 'error' && upload.errorCode !== 'not_connected'));
   const percent = conversion.status === 'converting' ? Math.round(conversion.fraction * 100) : 0;
 
-  const panel = { border: '1px solid var(--border-subtle)', background: 'var(--bg-surface)' };
   const boneBtn = { border: '1px solid rgba(232,220,192,0.5)', color: 'var(--accent-bone)', background: 'rgba(232,220,192,0.08)' };
   // Red only for the frame: --accent-red text on the tinted panel is 3.6:1, below WCAG AA.
   const errorBox = {
@@ -220,7 +219,7 @@ export function NamConverter() {
         <DeviceStatusBar midiDevice={midi} currentPresetName={null} hasPreset={false} />
       </div>
 
-      <section className="rounded-lg p-4 md:p-5" style={panel}>
+      <section className="case-panel p-4 md:p-5">
         {/* Drop zone: label wraps a focusable file input, so keyboard users get the picker too. */}
         <label
           data-testid="nam-dropzone"
@@ -395,7 +394,7 @@ export function NamConverter() {
         )}
       </section>
 
-      <section className="mt-6 rounded-lg px-4 py-3" style={panel} aria-labelledby="nam-feedback-title">
+      <section className="mt-6 case-panel px-4 py-3" aria-labelledby="nam-feedback-title">
         <h2 id="nam-feedback-title" className="font-label text-sm font-bold mb-1" style={{ color: 'var(--accent-bone)' }}>
           {t('feedbackTitle')}
         </h2>

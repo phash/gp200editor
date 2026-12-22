@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-22
+
+### Design
+- **Neuer Backstage-Look.** Die Effektkette ist ein Pedalboard mit abgenutzten Bodengeräten, Drehreglern, Fußschaltern und Patchkabeln.
+- **Galerie als Mini-Pedalboards.** Jede Karte zeigt die aktiven Blöcke des Presets als kleine, verkabelte Pedale. Startseite, Hilfe, Guides, Playlists, Profil, Anmeldung und Dialoge nutzen denselben Tourcase-Stil, ebenso die Vorschaubilder geteilter Presets.
+
 ## 2026-12-18
 
 ### Fix

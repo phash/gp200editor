@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useRef } from 'react';
+import { MiniBoard } from '@/components/MiniBoard';
 import { useTranslations } from 'next-intl';
 import { Link } from '@/i18n/routing';
 import { trackEvent } from '@/lib/analytics';
@@ -198,20 +199,18 @@ export function PresetList({ initialPresets }: Props) {
             <li
               key={preset.id}
               data-testid="preset-card"
-              className="rounded-lg p-4 flex flex-col gap-2"
-              style={{
-                background: 'var(--bg-surface)',
-                border: '1px solid var(--border-subtle)',
-              }}
+              className="case-panel p-4 flex flex-col gap-2"
             >
               <div className="flex items-start justify-between gap-4">
-                <div className="min-w-0">
+                <div className="min-w-0 flex-1">
                   <h2
-                    className="font-label font-bold text-lg truncate"
-                    style={{ color: 'var(--text-primary)' }}
+                    className="tape text-lg truncate"
                   >
                     {preset.name}
                   </h2>
+                  <div className="mt-2">
+                    <MiniBoard modules={preset.modules} />
+                  </div>
                   {preset.description && (
                     <p className="text-sm mt-1" style={{ color: 'var(--text-secondary)' }}>
                       {preset.description}

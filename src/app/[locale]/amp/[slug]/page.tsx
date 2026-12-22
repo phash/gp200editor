@@ -1,3 +1,4 @@
+import { MiniBoard } from '@/components/MiniBoard';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import type { Metadata } from 'next';
@@ -139,6 +140,7 @@ export default async function AmpCategoryPage({ params }: Props) {
       ratingAverage: true,
       ratingCount: true,
       tags: true,
+      modules: true,
       user: { select: { username: true } },
     },
   });
@@ -202,19 +204,14 @@ export default async function AmpCategoryPage({ params }: Props) {
           {presets.map((p) => (
             <li
               key={p.id}
-              className="rounded-lg p-4"
-              style={{
-                background: 'var(--bg-surface)',
-                border: '1px solid var(--border-subtle)',
-              }}
+              className="case-panel p-4"
             >
               <Link
                 href={`/${locale}/share/${p.shareToken}`}
                 className="block"
               >
                 <h2
-                  className="font-label font-bold text-lg mb-1"
-                  style={{ color: 'var(--accent-bone)' }}
+                  className="tape text-lg mb-2"
                 >
                   {p.name}
                 </h2>
@@ -226,6 +223,9 @@ export default async function AmpCategoryPage({ params }: Props) {
                     {p.description}
                   </p>
                 )}
+                <div className="mb-3">
+                  <MiniBoard modules={p.modules} />
+                </div>
                 <div className="flex gap-3 text-xs" style={{ color: 'var(--text-muted)' }}>
                   <span>{t('amp.by')} @{p.user.username}</span>
                   <span>·</span>

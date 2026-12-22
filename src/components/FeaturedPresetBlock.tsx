@@ -31,12 +31,7 @@ export async function FeaturedPresetBlock({ locale }: Props) {
 
   return (
     <section
-      className="rounded-lg p-5 mb-10"
-      style={{
-        background: 'var(--surface)',
-        border: '1px solid var(--accent-bone-dim)',
-        boxShadow: '0 0 24px var(--glow-bone)',
-      }}
+      className="case-panel p-5 mb-10"
     >
       <p
         className="font-label text-[11px] uppercase tracking-widest mb-3"

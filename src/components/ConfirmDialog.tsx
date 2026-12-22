@@ -30,8 +30,7 @@ export function ConfirmDialog({ open, message, onConfirm, onCancel, loading }: C
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60" onClick={onCancel} role="dialog" aria-modal="true">
       <div
-        className="rounded-xl p-6 max-w-sm w-full mx-4"
-        style={{ background: 'var(--bg-surface)', border: '1px solid var(--border-subtle)' }}
+        className="case-panel p-6 max-w-sm w-full mx-4"
         onClick={(e) => e.stopPropagation()}
       >
         <p className="text-sm mb-6" style={{ color: 'var(--text-primary)' }}>{message}</p>

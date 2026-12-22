@@ -6,6 +6,7 @@ import type { Metadata } from 'next';
 import Script from 'next/script';
 import { Barlow_Semi_Condensed, Saira_Stencil_One } from 'next/font/google';
 import '../pedals.css';
+import '../case.css';
 import '../globals.css'; // globals.css stays in src/app/, so relative path goes up
 import { Footer } from '@/components/Footer';
 import { Navbar } from '@/components/Navbar';

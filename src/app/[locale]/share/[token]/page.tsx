@@ -238,17 +238,11 @@ export default async function SharePage({ params }: Props) {
         dangerouslySetInnerHTML={{ __html: productJsonLdString }}
       />
       <div
-        className="rounded-lg p-6"
-        style={{
-          background: 'var(--bg-surface)',
-          border: '1px solid var(--border-subtle)',
-          boxShadow: '0 4px 24px rgba(0,0,0,0.4), inset 0 1px 0 rgba(255,255,255,0.03)',
-        }}
+        className="case-panel p-6"
       >
         <h1
           data-testid="share-preset-name"
-          className="font-label text-2xl font-bold tracking-tight mb-4"
-          style={{ color: 'var(--accent-bone)' }}
+          className="tape text-3xl mb-4"
         >
           {preset.name}
         </h1>
@@ -355,7 +349,7 @@ export default async function SharePage({ params }: Props) {
           href={`/api/share/${token}/download`}
           data-testid="share-download-button"
           {...trackAttrs('Preset', 'Download', 'share')}
-          className="matomo_download inline-block font-label text-sm font-bold tracking-wider uppercase px-8 py-3 rounded-lg transition-all duration-150 bg-[var(--brand)] text-[var(--brand-ink)] border border-[var(--brand)] [box-shadow:0_0_12px_var(--glow-bone)] hover:!bg-[var(--brand-hover)] hover:[box-shadow:0_0_20px_var(--glow-bone)]"
+          className="matomo_download inline-block mt-6 font-label text-sm font-bold tracking-wider uppercase px-8 py-3 rounded-lg transition-all duration-150 bg-[var(--brand)] text-[var(--brand-ink)] border border-[var(--brand)] [box-shadow:0_0_12px_var(--glow-bone)] hover:!bg-[var(--brand-hover)] hover:[box-shadow:0_0_20px_var(--glow-bone)]"
         >
           {t('download')}
         </a>

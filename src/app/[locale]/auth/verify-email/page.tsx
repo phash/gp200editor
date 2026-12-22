@@ -50,12 +50,7 @@ export default function VerifyEmailPage() {
   return (
     <div className="flex items-center justify-center flex-1 px-4 py-16">
       <div
-        className="w-full max-w-sm rounded-lg p-6 text-center"
-        style={{
-          background: 'var(--bg-surface)',
-          border: '1px solid var(--border-subtle)',
-          boxShadow: '0 4px 24px rgba(0,0,0,0.4)',
-        }}
+        className="w-full max-w-sm case-panel p-6 text-center"
       >
         {status === 'pending' && (
           <>

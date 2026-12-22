@@ -67,11 +67,10 @@ export default async function ChangelogPage({ params }: Props) {
 
       <ol className="space-y-10">
         {releases.map((release) => (
-          <li key={release.date}>
+          <li key={release.date} className="case-panel p-6">
             <div className="flex items-baseline gap-3 mb-4">
               <span
-                className="font-label text-sm font-bold tracking-wider"
-                style={{ color: 'var(--accent-bone)' }}
+                className="tape font-stencil text-lg"
               >
                 {release.date}
               </span>

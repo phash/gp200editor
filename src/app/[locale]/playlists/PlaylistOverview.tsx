@@ -71,11 +71,7 @@ export function PlaylistOverview({ onNavigate }: PlaylistOverviewProps) {
       {/* Inline create form */}
       {showCreateInput && (
         <div
-          className="mb-6 flex items-center gap-3 p-4 rounded-lg"
-          style={{
-            background: 'var(--bg-surface)',
-            border: '1px solid var(--border-subtle)',
-          }}
+          className="mb-6 flex items-center gap-3 p-4 case-panel"
         >
           <input
             autoFocus
@@ -153,11 +149,7 @@ export function PlaylistOverview({ onNavigate }: PlaylistOverviewProps) {
           {playlists.map((playlist) => (
             <li
               key={playlist.id}
-              className="rounded-lg p-4 flex items-center gap-4"
-              style={{
-                background: 'var(--bg-surface)',
-                border: '1px solid var(--border-subtle)',
-              }}
+              className="case-panel p-4 flex items-center gap-4"
             >
               {/* Main clickable area → play mode */}
               <button

@@ -136,13 +136,8 @@ export function GalleryPickerDialog({ onAdd, onClose }: GalleryPickerDialogProps
       onClick={(e) => e.target === e.currentTarget && onClose()}
     >
       <div
-        className="flex w-full max-w-2xl flex-col rounded-lg"
-        style={{
-          background: 'var(--bg-surface)',
-          border: '1px solid var(--border-subtle)',
-          boxShadow: '0 4px 24px rgba(0,0,0,0.6)',
-          maxHeight: '80vh',
-        }}
+        className="flex w-full max-w-2xl flex-col case-panel"
+        style={{ maxHeight: '80vh' }}
       >
         {/* Header */}
         <div className="flex items-center justify-between border-b px-5 py-4" style={{ borderColor: 'var(--border-subtle)' }}>

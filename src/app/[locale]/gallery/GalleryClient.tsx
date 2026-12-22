@@ -6,6 +6,7 @@ import { Link } from '@/i18n/routing';
 import { MODULE_COLORS, getEffectsByModule } from '@/core/effectNames';
 import { RateableGuitarRating } from '@/components/RateableGuitarRating';
 import { AdminActions } from '@/components/AdminActions';
+import { MiniBoard } from '@/components/MiniBoard';
 import { AudioPlayer } from '@/components/audio/AudioPlayer';
 import { trackAttrs } from '@/lib/analytics';
 
@@ -163,9 +164,9 @@ export function GalleryClient() {
                 }}
                 className="font-label text-[10px] font-bold tracking-widest px-2.5 py-1 rounded uppercase transition-all duration-150"
                 style={{
-                  background: active || hasEffectFilter ? colors.paint : 'transparent',
-                  border: `1px solid ${active || hasEffectFilter ? colors.accentDim : 'var(--border-active)'}`,
-                  color: active || hasEffectFilter ? colors.ink : 'var(--text-muted)',
+                  background: active || hasEffectFilter ? colors.paint : `color-mix(in srgb, ${colors.paint} 22%, var(--bg-primary))`,
+                  border: `1px solid ${active || hasEffectFilter ? 'var(--accent-bone)' : colors.paint}`,
+                  color: active || hasEffectFilter ? colors.ink : 'var(--text-primary)',
                 }}
               >
                 {mod} {(active || hasEffectFilter) && expandedModule !== mod ? '▸' : expandedModule === mod ? '▾' : ''}
@@ -226,6 +227,7 @@ export function GalleryClient() {
       <div className="flex gap-2 mb-6 flex-wrap items-center">
         <select
           value={styleFilter}
+          aria-label={t('styleFilter')}
           onChange={(e) => setStyleFilter(e.target.value)}
           className="font-label text-[11px] font-medium tracking-wider uppercase px-3 py-1.5 rounded"
           style={{
@@ -239,9 +241,6 @@ export function GalleryClient() {
             <option key={s} value={s}>{s}</option>
           ))}
         </select>
-        <span style={{ width: 1, height: 20, background: 'var(--border-active)' }} />
-      </div>
-      <div className="flex gap-2 mb-6">
         {(['newest', 'popular', 'top-rated'] as const).map((s) => (
           <button
             key={s}
@@ -272,20 +271,15 @@ export function GalleryClient() {
       ) : presets.length === 0 && !loading ? (
         <p style={{ color: 'var(--text-muted)' }}>{t('noResults')}</p>
       ) : (
-        <div className="grid gap-3 sm:grid-cols-2">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           {presets.map((preset) => (
             <div
               key={preset.id}
-              className="rounded-lg p-4"
-              style={{
-                background: 'var(--bg-surface)',
-                border: '1px solid var(--border-subtle)',
-              }}
+              className="case-panel p-4 flex flex-col min-w-0"
             >
-              <div className="flex items-start justify-between gap-3 mb-2">
+              <div className="flex items-center justify-between gap-3 mb-3">
                 <h2
-                  className="font-label font-bold text-base truncate"
-                  style={{ color: 'var(--text-primary)' }}
+                  className="tape text-lg truncate"
                 >
                   {/* The share page is the indexable home of a preset; the
                       editor link below is a tool action and stays nofollow. */}
@@ -304,24 +298,9 @@ export function GalleryClient() {
                 </span>
               </div>
 
-              {/* Module badges */}
               {preset.modules.length > 0 && (
-                <div className="flex flex-wrap gap-1 mb-2">
-                  {preset.modules.map((mod) => {
-                    const colors = MODULE_COLORS[mod] ?? MODULE_COLORS.VOL;
-                    return (
-                      <span
-                        key={mod}
-                        className="font-label text-[9px] font-bold tracking-widest px-1.5 py-0.5 rounded uppercase"
-                        style={{
-                          color: colors.ink,
-                          background: colors.paint,
-                        }}
-                      >
-                        {mod}
-                      </span>
-                    );
-                  })}
+                <div className="mb-3">
+                  <MiniBoard modules={preset.modules} />
                 </div>
               )}
 
@@ -345,7 +324,7 @@ export function GalleryClient() {
               )}
 
               {/* Footer: downloads + buttons */}
-              <div className="flex items-center justify-between gap-2 mt-3 pt-2" style={{ borderTop: '1px solid var(--border-subtle)' }}>
+              <div className="flex flex-wrap items-center justify-between gap-2 mt-auto pt-2" style={{ borderTop: '1px solid var(--border-subtle)' }}>
                 <div className="flex items-center gap-2 min-w-0">
                   <span className="text-xs whitespace-nowrap" style={{ color: 'var(--text-muted)' }}>
                     {preset.downloadCount} ↓
@@ -391,9 +370,9 @@ export function GalleryClient() {
                       {...trackAttrs('Preset', 'Download', 'gallery')}
                       className="matomo_download font-label text-[10px] font-bold tracking-wider uppercase px-3 py-1 rounded transition-all duration-150 hover:!bg-[var(--brand-hover)]"
                       style={{
-                        border: '1px solid var(--accent-bone)',
-                        color: 'var(--accent-bone)',
-                        background: 'var(--glow-bone)',
+                        border: '1px solid var(--brand)',
+                        color: 'var(--brand-ink)',
+                        background: 'var(--brand)',
                       }}
                     >
                       {t('download')}

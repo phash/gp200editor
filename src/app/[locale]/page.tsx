@@ -152,8 +152,8 @@ export default async function HomePage({ params }: Props) {
       {/* ───────── Features grid ───────── */}
       <section className="mb-14">
         <h2
-          className="font-label text-sm uppercase tracking-wider mb-6 text-center"
-          style={{ color: 'var(--text-muted)' }}
+          className="font-label text-xl mb-6 text-center"
+          style={{ color: 'var(--accent-bone)' }}
         >
           {t('features.heading')}
         </h2>
@@ -235,8 +235,8 @@ export default async function HomePage({ params }: Props) {
         <section className="mb-14">
           <div className="flex items-baseline justify-between mb-4">
             <h2
-              className="font-label text-sm uppercase tracking-wider"
-              style={{ color: 'var(--text-muted)' }}
+              className="font-label text-xl"
+              style={{ color: 'var(--accent-bone)' }}
             >
               {t('whatsNew.heading')}
             </h2>
@@ -249,11 +249,7 @@ export default async function HomePage({ params }: Props) {
             </Link>
           </div>
           <div
-            className="rounded-lg p-5"
-            style={{
-              background: 'var(--bg-surface)',
-              border: '1px solid var(--border-subtle)',
-            }}
+            className="case-panel p-5"
           >
             <div className="flex items-baseline gap-3 mb-3">
               <span
@@ -302,8 +298,8 @@ export default async function HomePage({ params }: Props) {
       {/* ───────── FAQ ───────── */}
       <section className="mb-14">
         <h2
-          className="font-label text-sm uppercase tracking-wider mb-6 text-center"
-          style={{ color: 'var(--text-muted)' }}
+          className="font-label text-xl mb-6 text-center"
+          style={{ color: 'var(--accent-bone)' }}
         >
           {t('faq.heading')}
         </h2>
@@ -311,11 +307,7 @@ export default async function HomePage({ params }: Props) {
           {faqItems.map((item, i) => (
             <details
               key={i}
-              className="rounded-lg p-4 group"
-              style={{
-                background: 'var(--bg-surface)',
-                border: '1px solid var(--border-subtle)',
-              }}
+              className="case-panel p-4 group"
             >
               <summary
                 className="font-label font-bold text-base cursor-pointer list-none flex items-center justify-between"
@@ -411,11 +403,7 @@ function FeatureCard({
 }) {
   const content = (
     <div
-      className="h-full rounded-lg p-5 transition-colors"
-      style={{
-        background: 'var(--bg-surface)',
-        border: '1px solid var(--border-subtle)',
-      }}
+      className="h-full case-panel p-5"
     >
       <h3
         className="font-label font-bold text-base mb-2"
@@ -470,11 +458,7 @@ function SupportCard({
       href={href}
       {...(external && EXTERNAL_LINK_ATTRS)}
       {...track}
-      className="block rounded-lg p-5 transition-all hover:[box-shadow:0_0_20px_var(--glow-bone)]"
-      style={{
-        background: 'var(--bg-surface)',
-        border: '1px solid var(--accent-bone-dim)',
-      }}
+      className="block case-panel p-5"
     >
       <h3
         className="font-label font-bold text-base mb-2"

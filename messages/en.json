@@ -328,6 +328,7 @@
   "gallery": {
     "title": "Preset Gallery",
     "search": "Search presets…",
+    "styleFilter": "Filter by style",
     "sortNewest": "Newest",
     "sortPopular": "Most Popular",
     "sortTopRated": "Top Rated",

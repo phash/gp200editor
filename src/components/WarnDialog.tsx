@@ -40,8 +40,7 @@ export function WarnDialog({ open, username, onSend, onCancel, loading }: WarnDi
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60" onClick={onCancel} role="dialog" aria-modal="true">
       <div
-        className="rounded-xl p-6 max-w-md w-full mx-4"
-        style={{ background: 'var(--bg-surface)', border: '1px solid var(--border-subtle)' }}
+        className="case-panel p-6 max-w-md w-full mx-4"
         onClick={(e) => e.stopPropagation()}
       >
         <h3 className="text-base font-semibold mb-1" style={{ color: 'var(--text-primary)' }}>
