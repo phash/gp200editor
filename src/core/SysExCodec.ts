@@ -639,8 +639,8 @@ export const SysExCodec = {
   buildSaveCommit(presetName: string, slot: number): Uint8Array {
     // CMD=0x12, sub=0x18, 62 bytes — nibble-encoded "save to slot" commit
     // From captures 100548 + 101538: sent after live edits or write chunks to persist
-    // Decoded payload: [0:3]=03 20 14, [4]=sub-slot (A=0,B=1,C=2,D=3), [8:24]=name
-    // Confirmed: capture 121732 slot 1B has decoded[4]=0x01, slot 1A has decoded[4]=0x00
+    // Decoded payload: record type 0x2003, length 20, slot u16 LE (0-255), 2 bytes ignored, name[16]
+    // Confirmed: captures 231056 (slot 250) and 075856 (slot 81)
     const decoded = new Uint8Array(24);
     decoded[0] = 0x03;
     decoded[1] = 0x20;
@@ -680,28 +680,6 @@ export const SysExCodec = {
     msg.set([0xF0, 0x21, 0x25, 0x7E, 0x47, 0x50, 0x2D, 0x32, 0x12, 0x20, 0x00, 0x00, 0x00]);
     msg.set(nibbles, 13);
     msg[77] = 0xF7;
-    return msg;
-  },
-
-  buildStyleName(styleName: string): Uint8Array {
-    // CMD=0x12, sub=0x18, 62 bytes — nibble-encoded 24-byte payload
-    // Confirmed: capture 143029 pkt 135 — different header from param change
-    // decoded[0:8]=03 20 14 00 01 00 a1 00, decoded[8:24]=style name
-    const decoded = new Uint8Array(24);
-    decoded[0] = 0x03;
-    decoded[1] = 0x20;
-    decoded[2] = 0x14;
-    decoded[4] = 0x01;
-    decoded[6] = 0xa1;
-    for (let i = 0; i < 16 && i < styleName.length; i++) {
-      decoded[8 + i] = styleName.charCodeAt(i);
-    }
-
-    const nibbles = this.nibbleEncode(decoded);
-    const msg = new Uint8Array(62);
-    msg.set([0xF0, 0x21, 0x25, 0x7E, 0x47, 0x50, 0x2D, 0x32, 0x12, 0x18, 0x00, 0x00, 0x00]);
-    msg.set(nibbles, 13);
-    msg[61] = 0xF7;
     return msg;
   },
 

@@ -810,26 +810,12 @@ describe('SysExCodec: buildAuthorName', () => {
   });
 });
 
-describe('SysExCodec: buildStyleName', () => {
-  it('produces 62-byte SysEx with correct structure', () => {
-    const msg = SysExCodec.buildStyleName('Green Day');
-    expect(msg.length).toBe(62);
-    expect(msg[0]).toBe(0xF0);
-    expect(msg[8]).toBe(0x12);
-    expect(msg[9]).toBe(0x18);
-    expect(msg[61]).toBe(0xF7);
-  });
-
-  it('encodes style name at decoded[8]', () => {
-    const msg = SysExCodec.buildStyleName('Rock');
-    const decoded = SysExCodec.nibbleDecode(msg.slice(13, 61));
-    expect(decoded[0]).toBe(0x03); // style header
-    expect(decoded[1]).toBe(0x20);
-    expect(decoded[8]).toBe('R'.charCodeAt(0));
-    expect(decoded[9]).toBe('o'.charCodeAt(0));
-    expect(decoded[10]).toBe('c'.charCodeAt(0));
-    expect(decoded[11]).toBe('k'.charCodeAt(0));
-    expect(decoded[12]).toBe(0);
+describe('SysExCodec: buildSaveCommit addresses the absolute slot', () => {
+  it.each([1, 81, 250])('slot %i', (slot) => {
+    const decoded = SysExCodec.nibbleDecode(SysExCodec.buildSaveCommit('Rock', slot).slice(13, 61));
+    // Record type 0x2003 + length 20: the save command. Capture 143029 was
+    // once misread as "style name" and overwrote slot 01-B.
+    expect(Array.from(decoded.slice(0, 6))).toEqual([0x03, 0x20, 0x14, 0x00, slot, 0]);
   });
 });
 

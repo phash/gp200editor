@@ -32,6 +32,16 @@ SysEx start
 
 ---
 
+### 1.1 Length, offset and records
+
+Checked 2026-12-22 against 88 own captures: 14,564 of 14,587 reassembled messages parse this way. The idea came from comparing with [Live Studio](https://github.com/copperchain-labs/Live-Studio).
+
+Bytes 9-10 are the total payload length and bytes 11-12 the offset of this chunk (7 bits each, low first). "SUB" is therefore the low length byte, not a command. From byte 13 on, everything is nibble-encoded. The reassembled payload is a list of records: `type u16 LE, length u16 LE, data`. Edits to the active preset start with record `0x0000` (4 bytes); its second u16 is the active slot in the Valeton editor's captures.
+
+The author, note, reorder and FX-loop builders still carry fixed slot numbers copied from single captures. Whether the device evaluates them is not known.
+
+---
+
 ## 2. CMD Byte (byte 8)
 
 | CMD | Direction | Meaning |
@@ -76,7 +86,7 @@ This is NOT Roland 7-bit MIDI encoding. Some messages (sub=0x08, 0x10 toggle, 0x
 | `0x12` | `0x11` | H->D | 14 | raw | Enter Editor Mode |
 | `0x14` | `0x12` | H->D | 54 | raw | Effect Change / Controller Assignment |
 | `0x14` | `0x12` | D->H | 54 | raw | Reorder Response |
-| `0x18` | `0x12` | H->D | 62 | nibble | Param Change / Style Name / Save Commit |
+| `0x18` | `0x12` | H->D | 62 | nibble | Param Change / Save Commit |
 | `0x18` | `0x12` | D->H | variable | nibble | Read Response Chunks |
 | `0x1C` | `0x11` | H->D | ~70 | raw | Assignment Query |
 | `0x1C` | `0x12` | D->H | variable | nibble | Assignment Response / IR Upload |
@@ -356,27 +366,11 @@ Verified with:
 - **AMP Mess4 LD** (0x07000055): Param 0=Gain, 1=Presence, 2=Volume, 3=Bass, 4=Middle, 5=Treble (0-100)
 - **DLY Ping Pong** (0x0B000004): Param 0=Mix, 1=Feedback(0-500), 2=Time(0-10 enum), 3=Sync(1-4), 4=Trail(0/1)
 
-### 6.17 Style Name (CMD=0x12, sub=0x18, 62 bytes, nibble)
+### 6.17 Style
 
-Write a style name to the current preset. Same sub as Param Change but different header.
+**Correction 2026-12-22:** the message documented here before (`03 20 14 00 01 00 A1 00` + text) is not a style message. It is the Save Commit (6.18) for slot 1 (01-B); the text is the preset name. The editor sent it on every style change and must not send it again.
 
-Nibble-decoded payload (24 bytes):
-
-| Offset | Size | Value | Description |
-|--------|------|-------|-------------|
-| 0 | 1 | `03` | Style header marker |
-| 1 | 1 | `20` | Constant |
-| 2 | 1 | `14` | Constant |
-| 3 | 1 | `00` | Padding |
-| 4 | 1 | `01` | Constant |
-| 5 | 1 | `00` | Padding |
-| 6 | 1 | `A1` | Marker |
-| 7 | 1 | `00` | Padding |
-| 8-23 | 16 | ASCII | Style name (null-terminated, max 16 chars) |
-
-Distinguished from Param Change by decoded[0]=0x03 (vs 0x00).
-
-**Note:** Style name is NOT stored in the `.prst` file. It is only transmitted via SysEx and stored in app DB metadata.
+Capture 143029 shows the style as a Patch Settings record (6.13) with target `0x02` and a style index as value (`0x01`, `0x02`, `0x0B`, `0x0C` seen). The index-to-name mapping is not verified, so the editor does not send a style.
 
 ### 6.18 Save Commit / Save-to-Slot (CMD=0x12, sub=0x18, 62 bytes, nibble)
 
@@ -390,11 +384,11 @@ Nibble-decoded payload (24 bytes):
 | 1 | 1 | `20` | Constant |
 | 2 | 1 | `14` | Constant |
 | 3 | 1 | `00` | Padding |
-| 4 | 1 | SS | Sub-slot index within bank (A=0, B=1, C=2, D=3) |
-| 5-7 | 3 | `00 00 00` | Padding |
+| 4 | 2 | SS | Absolute slot number 0-255 (LE16) |
+| 6-7 | 2 | any | Ignored (uninitialised in captures) |
 | 8-23 | 16 | ASCII | Preset name (null-terminated, max 16 chars) |
 
-**Important:** `decoded[4]` must be `slot % 4` (the sub-slot within the bank). Incorrect values cause the device to save to the wrong slot.
+**Important:** this is the absolute slot, not `slot % 4` (captures 231056: slot 250, 075856: slot 81).
 
 Typical flow after live edits: Save Commit -> Preset Change (re-select slot to confirm).
 
