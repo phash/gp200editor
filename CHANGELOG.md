@@ -2,6 +2,10 @@
 
 ## 2026-12-22
 
+### Fix
+- **Style-Auswahl speichert nicht mehr auf dem Gerät.** Bei verbundenem GP-200 schickte die Style-Auswahl im Editor einen Speichern-Befehl für Slot 01-B und konnte das Preset dort überschreiben. Der Style bleibt jetzt in der App. Wer bei verbundenem Gerät einen Style gewählt hat, sollte Slot 01-B prüfen.
+- **Lizenzangaben stimmen überein.** Preset Forge steht unter GPL-3.0. Die Seite „Rechtliches“ nannte MIT, und die Lizenzdatei enthielt einen fehlerhaften GPL-Text.
+
 ### Design
 - **Neuer Backstage-Look.** Die Effektkette ist ein Pedalboard mit abgenutzten Bodengeräten, Drehreglern, Fußschaltern und Patchkabeln.
 - **Galerie als Mini-Pedalboards.** Jede Karte zeigt die aktiven Blöcke des Presets als kleine, verkabelte Pedale. Startseite, Hilfe, Guides, Playlists, Profil, Anmeldung und Dialoge nutzen denselben Tourcase-Stil, ebenso die Vorschaubilder geteilter Presets.
