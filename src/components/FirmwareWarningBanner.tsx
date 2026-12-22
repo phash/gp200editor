@@ -30,18 +30,18 @@ export function FirmwareWarningBanner({ firmwareVersion, onDismiss }: FirmwareWa
             type="checkbox"
             checked={acknowledged}
             onChange={(e) => setAcknowledged(e.target.checked)}
-            className="accent-[var(--accent-amber)]"
+            className="accent-[var(--accent-bone)]"
           />
           {t('firmwareBannerAck')}
         </label>
         <button
           onClick={onDismiss}
           disabled={!acknowledged}
-          className="font-mono-display text-xs font-bold uppercase px-4 py-1.5 rounded transition-all disabled:opacity-40"
+          className="font-label text-xs font-bold uppercase px-4 py-1.5 rounded transition-all disabled:opacity-40"
           style={{
-            border: '1px solid rgba(212,162,78,0.4)',
-            color: 'var(--accent-amber)',
-            background: acknowledged ? 'rgba(212,162,78,0.1)' : 'transparent',
+            border: '1px solid rgba(232,220,192,0.4)',
+            color: 'var(--accent-bone)',
+            background: acknowledged ? 'rgba(232,220,192,0.1)' : 'transparent',
           }}
         >
           {t('firmwareBannerContinue')}

@@ -473,18 +473,20 @@ export function getSelectableEffectsByModule(module: string): { effectId: number
 /**
  * Module color system for the dark pedalboard UI.
  * Uses CSS custom properties for the main theme, with inline style overrides
- * for per-module accent colors (LED color, border glow).
+ * for per-module accent colors (border glow).
+ * `paint` is the enamel of the module's pedal and chips, `ink` the lettering
+ * on it; every pair must keep 4.5:1 (enforced in effectNames.test.ts).
  */
-export const MODULE_COLORS: Record<string, { accent: string; accentDim: string; glow: string }> = {
-  PRE:     { accent: '#d4a24e', accentDim: '#8a6a30', glow: 'rgba(212,162,78,0.12)' },
-  WAH:     { accent: '#c876d4', accentDim: '#7a4a86', glow: 'rgba(200,118,212,0.12)' },
-  DST:     { accent: '#d45050', accentDim: '#8a3030', glow: 'rgba(212,80,80,0.12)' },
-  AMP:     { accent: '#e08040', accentDim: '#8a5028', glow: 'rgba(224,128,64,0.12)' },
-  NR:      { accent: '#7a8a8a', accentDim: '#4a5a5a', glow: 'rgba(122,138,138,0.10)' },
-  CAB:     { accent: '#50b878', accentDim: '#307850', glow: 'rgba(80,184,120,0.12)' },
-  EQ:      { accent: '#50b8d4', accentDim: '#307888', glow: 'rgba(80,184,212,0.12)' },
-  MOD:     { accent: '#5090e0', accentDim: '#305a8a', glow: 'rgba(80,144,224,0.12)' },
-  DLY:     { accent: '#7070d8', accentDim: '#4848a0', glow: 'rgba(112,112,216,0.12)' },
-  RVB:     { accent: '#9060c8', accentDim: '#604080', glow: 'rgba(144,96,200,0.12)' },
-  VOL:     { accent: '#909090', accentDim: '#606060', glow: 'rgba(144,144,144,0.10)' },
+export const MODULE_COLORS: Record<string, { accent: string; accentDim: string; glow: string; paint: string; ink: string }> = {
+  PRE:     { accent: '#d9c9a0', accentDim: '#8c8471', glow: 'rgba(217,201,160,0.12)', paint: '#d9c9a0', ink: '#17120d' },
+  WAH:     { accent: '#c876d4', accentDim: '#7a4a86', glow: 'rgba(200,118,212,0.12)', paint: '#34363b', ink: '#fff6e6' },
+  DST:     { accent: '#d45050', accentDim: '#8a3030', glow: 'rgba(212,80,80,0.12)', paint: '#9c1c26', ink: '#fff6e6' },
+  AMP:     { accent: '#e08040', accentDim: '#8a5028', glow: 'rgba(224,128,64,0.12)', paint: '#e9dfc6', ink: '#17120d' },
+  NR:      { accent: '#7a8a8a', accentDim: '#4a5a5a', glow: 'rgba(122,138,138,0.10)', paint: '#8d9499', ink: '#17120d' },
+  CAB:     { accent: '#50b878', accentDim: '#307850', glow: 'rgba(80,184,120,0.12)', paint: '#8a8172', ink: '#17120d' },
+  EQ:      { accent: '#50b8d4', accentDim: '#307888', glow: 'rgba(80,184,212,0.12)', paint: '#1f6f78', ink: '#fff6e6' },
+  MOD:     { accent: '#5090e0', accentDim: '#305a8a', glow: 'rgba(80,144,224,0.12)', paint: '#234f94', ink: '#fff6e6' },
+  DLY:     { accent: '#7070d8', accentDim: '#4848a0', glow: 'rgba(112,112,216,0.12)', paint: '#e4e0d6', ink: '#17120d' },
+  RVB:     { accent: '#9060c8', accentDim: '#604080', glow: 'rgba(144,96,200,0.12)', paint: '#4b2f6b', ink: '#fff6e6' },
+  VOL:     { accent: '#909090', accentDim: '#606060', glow: 'rgba(144,144,144,0.10)', paint: '#3e4a3a', ink: '#fff6e6' },
 };

@@ -95,7 +95,7 @@ export default function RegisterPage() {
       >
         {registered ? (
           <div className="text-center py-4">
-            <h1 className="font-mono-display text-xl font-bold tracking-tight mb-4"
+            <h1 className="font-label text-xl font-bold tracking-tight mb-4"
               style={{ color: 'var(--accent-green)' }}>
               {t('registerSuccess')}
             </h1>
@@ -104,15 +104,15 @@ export default function RegisterPage() {
         ) : (
         <>
         <h1
-          className="font-mono-display text-xl font-bold tracking-tight mb-6"
-          style={{ color: 'var(--accent-amber)' }}
+          className="font-label text-xl font-bold tracking-tight mb-6"
+          style={{ color: 'var(--accent-bone)' }}
         >
           {t('registerTitle')}
         </h1>
         <form method="post" onSubmit={handleSubmit} className="flex flex-col gap-4">
           <div>
             <label
-              className="block font-mono-display text-[11px] font-medium tracking-wider uppercase mb-1.5"
+              className="block font-label text-[11px] font-medium tracking-wider uppercase mb-1.5"
               htmlFor="email"
               style={{ color: 'var(--text-secondary)' }}
             >
@@ -132,8 +132,8 @@ export default function RegisterPage() {
                 color: 'var(--text-primary)',
               }}
               onFocus={(e) => {
-                e.currentTarget.style.borderColor = 'var(--accent-amber)';
-                e.currentTarget.style.boxShadow = '0 0 0 2px var(--glow-amber)';
+                e.currentTarget.style.borderColor = 'var(--accent-bone)';
+                e.currentTarget.style.boxShadow = '0 0 0 2px var(--glow-bone)';
               }}
               onBlur={(e) => {
                 e.currentTarget.style.borderColor = 'var(--border-active)';
@@ -143,7 +143,7 @@ export default function RegisterPage() {
           </div>
           <div>
             <label
-              className="block font-mono-display text-[11px] font-medium tracking-wider uppercase mb-1.5"
+              className="block font-label text-[11px] font-medium tracking-wider uppercase mb-1.5"
               htmlFor="username"
               style={{ color: 'var(--text-secondary)' }}
             >
@@ -159,15 +159,15 @@ export default function RegisterPage() {
               minLength={3}
               maxLength={30}
               pattern="[a-zA-Z0-9_]+"
-              className="w-full rounded px-3 py-2 text-sm focus:outline-none transition-shadow font-mono-display"
+              className="w-full rounded px-3 py-2 text-sm focus:outline-none transition-shadow font-label"
               style={{
                 background: 'var(--bg-elevated)',
                 border: '1px solid var(--border-active)',
                 color: 'var(--text-primary)',
               }}
               onFocus={(e) => {
-                e.currentTarget.style.borderColor = 'var(--accent-amber)';
-                e.currentTarget.style.boxShadow = '0 0 0 2px var(--glow-amber)';
+                e.currentTarget.style.borderColor = 'var(--accent-bone)';
+                e.currentTarget.style.boxShadow = '0 0 0 2px var(--glow-bone)';
               }}
               onBlur={(e) => {
                 e.currentTarget.style.borderColor = 'var(--border-active)';
@@ -220,7 +220,7 @@ export default function RegisterPage() {
           <button
             type="submit"
             disabled={!hydrated || loading}
-            className="w-full font-mono-display text-sm font-bold tracking-wider uppercase rounded py-2.5 transition-all duration-150 disabled:opacity-50 bg-[var(--glow-amber)] border border-accent-amber text-accent-amber shadow-glow-amber hover:bg-accent-amber hover:text-bg-primary hover:shadow-[0_0_20px_var(--glow-amber)] disabled:hover:bg-[var(--glow-amber)] disabled:hover:text-accent-amber disabled:hover:shadow-glow-amber"
+            className="w-full font-label text-sm font-bold tracking-wider uppercase rounded py-2.5 transition-all duration-150 disabled:opacity-50 bg-brand border border-brand text-brand-ink hover:bg-brand-hover hover:shadow-[0_0_20px_var(--glow-bone)] disabled:hover:bg-[var(--glow-bone)] disabled:hover:text-accent-bone disabled:hover:shadow-glow-bone"
           >
             {loading ? t('loading') : t('registerButton')}
           </button>
@@ -236,7 +236,7 @@ export default function RegisterPage() {
             <Link
               href="/auth/login"
               className="transition-colors hover:text-[var(--text-primary)]"
-              style={{ color: 'var(--accent-amber)' }}
+              style={{ color: 'var(--accent-bone)' }}
             >
               {t('login')}
             </Link>

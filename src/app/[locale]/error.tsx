@@ -37,8 +37,8 @@ export default function ErrorBoundary({
   return (
     <div className="max-w-2xl mx-auto px-4 py-16">
       <h1
-        className="font-mono-display text-2xl font-bold tracking-tight mb-4"
-        style={{ color: 'var(--accent-amber)' }}
+        className="font-label text-2xl font-bold tracking-tight mb-4"
+        style={{ color: 'var(--accent-bone)' }}
       >
         {t('title')}
       </h1>
@@ -47,11 +47,11 @@ export default function ErrorBoundary({
       </p>
       <button
         onClick={reset}
-        className="px-6 py-2.5 rounded font-mono-display text-sm font-bold tracking-wider uppercase border transition-colors"
+        className="px-6 py-2.5 rounded font-label text-sm font-bold tracking-wider uppercase border transition-colors"
         style={{
-          color: 'var(--accent-amber)',
-          borderColor: 'var(--accent-amber)',
-          background: 'var(--glow-amber)',
+          color: 'var(--accent-bone)',
+          borderColor: 'var(--accent-bone)',
+          background: 'var(--glow-bone)',
         }}
       >
         {t('retry')}

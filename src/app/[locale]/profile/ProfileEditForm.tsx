@@ -56,7 +56,7 @@ export default function ProfileEditForm({ initialData, username }: Props) {
       {/* Avatar */}
       <div>
         <p
-          className="font-mono-display text-[11px] font-medium tracking-wider uppercase mb-2"
+          className="font-label text-[11px] font-medium tracking-wider uppercase mb-2"
           style={{ color: 'var(--text-secondary)' }}
         >
           {t('avatarLabel')}
@@ -66,8 +66,8 @@ export default function ProfileEditForm({ initialData, username }: Props) {
             <div
               className="rounded-full p-0.5 flex-shrink-0"
               style={{
-                background: 'linear-gradient(135deg, var(--accent-amber), var(--accent-amber-dim))',
-                boxShadow: '0 0 16px var(--glow-amber)',
+                background: 'linear-gradient(135deg, var(--accent-bone), var(--accent-bone-dim))',
+                boxShadow: '0 0 16px var(--glow-bone)',
               }}
             >
               <Image
@@ -81,11 +81,11 @@ export default function ProfileEditForm({ initialData, username }: Props) {
             </div>
           ) : (
             <div
-              className="w-20 h-20 rounded-full flex items-center justify-center font-mono-display text-2xl font-bold flex-shrink-0"
+              className="w-20 h-20 rounded-full flex items-center justify-center font-label text-2xl font-bold flex-shrink-0"
               style={{
                 background: 'var(--bg-elevated)',
                 border: '2px solid var(--border-active)',
-                color: 'var(--accent-amber-dim)',
+                color: 'var(--accent-bone-dim)',
               }}
             >
               {username[0]?.toUpperCase()}
@@ -94,7 +94,7 @@ export default function ProfileEditForm({ initialData, username }: Props) {
           <button
             type="button"
             onClick={() => fileInputRef.current?.click()}
-            className="text-sm font-mono-display transition-colors text-accent-amber hover:text-text-primary"
+            className="text-sm font-label transition-colors text-accent-bone hover:text-text-primary"
           >
             {t('changeAvatar')}
           </button>
@@ -111,7 +111,7 @@ export default function ProfileEditForm({ initialData, username }: Props) {
       {/* Bio */}
       <div>
         <label
-          className="block font-mono-display text-[11px] font-medium tracking-wider uppercase mb-1.5"
+          className="block font-label text-[11px] font-medium tracking-wider uppercase mb-1.5"
           htmlFor="bio"
           style={{ color: 'var(--text-secondary)' }}
         >
@@ -131,8 +131,8 @@ export default function ProfileEditForm({ initialData, username }: Props) {
             color: 'var(--text-primary)',
           }}
           onFocus={(e) => {
-            e.currentTarget.style.borderColor = 'var(--accent-amber)';
-            e.currentTarget.style.boxShadow = '0 0 0 2px var(--glow-amber)';
+            e.currentTarget.style.borderColor = 'var(--accent-bone)';
+            e.currentTarget.style.boxShadow = '0 0 0 2px var(--glow-bone)';
           }}
           onBlur={(e) => {
             e.currentTarget.style.borderColor = 'var(--border-active)';
@@ -144,7 +144,7 @@ export default function ProfileEditForm({ initialData, username }: Props) {
       {/* Website */}
       <div>
         <label
-          className="block font-mono-display text-[11px] font-medium tracking-wider uppercase mb-1.5"
+          className="block font-label text-[11px] font-medium tracking-wider uppercase mb-1.5"
           htmlFor="website"
           style={{ color: 'var(--text-secondary)' }}
         >
@@ -164,8 +164,8 @@ export default function ProfileEditForm({ initialData, username }: Props) {
             color: 'var(--text-primary)',
           }}
           onFocus={(e) => {
-            e.currentTarget.style.borderColor = 'var(--accent-amber)';
-            e.currentTarget.style.boxShadow = '0 0 0 2px var(--glow-amber)';
+            e.currentTarget.style.borderColor = 'var(--accent-bone)';
+            e.currentTarget.style.boxShadow = '0 0 0 2px var(--glow-bone)';
           }}
           onBlur={(e) => {
             e.currentTarget.style.borderColor = 'var(--border-active)';
@@ -179,13 +179,13 @@ export default function ProfileEditForm({ initialData, username }: Props) {
           type="submit"
           disabled={status === 'saving'}
           data-testid="save-profile"
-          className="font-mono-display text-sm font-bold tracking-wider uppercase rounded px-5 py-2.5 transition-all duration-150 disabled:opacity-50 bg-[var(--glow-amber)] border border-accent-amber text-accent-amber shadow-glow-amber hover:bg-accent-amber hover:text-bg-primary hover:shadow-[0_0_20px_var(--glow-amber)] disabled:hover:bg-[var(--glow-amber)] disabled:hover:text-accent-amber disabled:hover:shadow-glow-amber"
+          className="font-label text-sm font-bold tracking-wider uppercase rounded px-5 py-2.5 transition-all duration-150 disabled:opacity-50 bg-brand border border-brand text-brand-ink hover:bg-brand-hover hover:shadow-[0_0_20px_var(--glow-bone)] disabled:hover:bg-[var(--glow-bone)] disabled:hover:text-accent-bone disabled:hover:shadow-glow-bone"
         >
           {status === 'saving' ? t('saving') : t('saveButton')}
         </button>
         {status === 'saved' && (
           <span
-            className="text-sm font-mono-display"
+            className="text-sm font-label"
             data-testid="save-success"
             style={{ color: 'var(--accent-green)' }}
           >
@@ -193,7 +193,7 @@ export default function ProfileEditForm({ initialData, username }: Props) {
           </span>
         )}
         {status === 'error' && (
-          <span className="text-sm font-mono-display" style={{ color: 'var(--accent-red)' }}>
+          <span className="text-sm font-label" style={{ color: 'var(--accent-red)' }}>
             {t('saveFailed')}
           </span>
         )}

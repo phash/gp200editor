@@ -38,21 +38,18 @@ export function EffectSlot({ slot, index, onToggle, onChangeEffect, onParamChang
       onDragStart={() => onDragStart(index)}
       onDragOver={(e) => onDragOver(e, index)}
       onDrop={() => onDrop(index)}
-      className="slot-enter rounded-lg transition-all duration-200 active:cursor-grabbing"
+      className="slot-enter rounded overflow-hidden transition-all duration-200 active:cursor-grabbing"
       style={{
         animationDelay: `${index * 40}ms`,
         background: 'var(--bg-surface)',
-        border: `1px solid ${isDragOver ? colors.accent : slot.enabled ? colors.accentDim : 'var(--border-subtle)'}`,
-        boxShadow: slot.enabled
-          ? `0 0 20px ${colors.glow}, inset 0 1px 0 rgba(255,255,255,0.03)`
-          : 'inset 0 1px 0 rgba(255,255,255,0.02)',
+        border: `1px solid ${isDragOver ? 'var(--accent-bone)' : 'var(--border-subtle)'}`,
         opacity: isDragOver ? 0.7 : 1,
       }}
       data-testid={`effect-slot-${index}`}
     >
       {/* Header row */}
       <div
-        className="flex items-center justify-between gap-3 px-4 py-3 cursor-pointer select-none"
+        className="flex items-center justify-between gap-3 pr-4 cursor-pointer select-none"
         onClick={() => setExpanded(!expanded)}
         role="button"
         tabIndex={0}
@@ -66,7 +63,13 @@ export function EffectSlot({ slot, index, onToggle, onChangeEffect, onParamChang
         aria-label={`${effectName} ${t('parameters')}`}
         data-testid={`effect-slot-header-${index}`}
       >
-        <div className="flex items-center gap-3 min-w-0">
+        <div className="flex items-center gap-3 min-w-0 self-stretch">
+          {/* Module badge — a slab of the pedal's enamel */}
+          <span className="w-14 sm:w-[74px] min-h-[52px] self-stretch grid place-items-center flex-shrink-0 font-bold"
+            style={{ color: colors.ink, background: colors.paint }}>
+            {moduleName}
+          </span>
+
           {/* Drag handle */}
           <span className="cursor-grab flex-shrink-0 text-sm leading-none"
             style={{ color: 'var(--text-muted)' }}
@@ -75,23 +78,14 @@ export function EffectSlot({ slot, index, onToggle, onChangeEffect, onParamChang
             &#x2630;
           </span>
 
-          {/* Module badge */}
-          <span className="font-mono-display text-[10px] font-bold tracking-widest px-2 py-0.5 rounded flex-shrink-0 uppercase"
-            style={{
-              color: colors.accent,
-              background: colors.glow,
-              border: `1px solid ${colors.accentDim}`,
-            }}>
-            {moduleName}
-          </span>
-
           {/* Effect selector */}
           <select
             value={slot.effectId}
             onChange={(e) => onChangeEffect(index, Number(e.target.value))}
             onClick={(e) => e.stopPropagation()}
+            aria-label={`${moduleName} ${index + 1}`}
             data-testid={`effect-select-${index}`}
-            className="text-sm font-medium bg-transparent border-none cursor-pointer truncate min-w-0 focus:outline-none rounded"
+            className="text-lg font-semibold bg-transparent border-none cursor-pointer truncate min-w-0 focus:outline-none rounded"
             style={{ color: 'var(--text-primary)' }}
           >
             {effects.map((eff) => (
@@ -106,8 +100,8 @@ export function EffectSlot({ slot, index, onToggle, onChangeEffect, onParamChang
 
           {/* Description subtitle */}
           {EFFECT_DESCRIPTIONS[effectName] && (
-            <span className="text-[9px] truncate max-w-[200px] hidden sm:inline"
-              style={{ color: colors.accentDim }}
+            <span className="text-sm truncate max-w-[200px] hidden sm:inline"
+              style={{ color: 'var(--text-secondary)' }}
               title={EFFECT_DESCRIPTIONS[effectName]}>
               {EFFECT_DESCRIPTIONS[effectName]}
             </span>
@@ -124,27 +118,22 @@ export function EffectSlot({ slot, index, onToggle, onChangeEffect, onParamChang
           </span>
         </div>
 
-        {/* LED-style ON/OFF toggle */}
         <button
           onClick={(e) => { e.stopPropagation(); onToggle(index); }}
           aria-pressed={slot.enabled}
           aria-label={`${effectName} ${slot.enabled ? t('effectEnabled') : t('effectDisabled')}`}
           data-testid={`effect-slot-toggle-${index}`}
-          className="font-mono-display text-[10px] font-bold tracking-wider px-3 py-1.5 rounded transition-all duration-150 flex-shrink-0 uppercase"
-          style={{
-            background: slot.enabled ? colors.glow : 'var(--bg-primary)',
-            border: `1px solid ${slot.enabled ? colors.accent : 'var(--border-subtle)'}`,
-            color: slot.enabled ? colors.accent : 'var(--text-muted)',
-            boxShadow: slot.enabled ? `0 0 10px ${colors.glow}` : 'none',
-          }}
+          className="flex items-center gap-2.5 py-1.5 pl-2 rounded text-sm font-semibold flex-shrink-0"
+          style={{ color: slot.enabled ? 'var(--text-primary)' : 'var(--text-muted)' }}
         >
-          {slot.enabled ? t('effectOn') : t('effectOff')}
+          <span className="led" data-on={slot.enabled} aria-hidden="true" />
+          <span className="min-w-[2rem] text-left">{slot.enabled ? t('effectOn') : t('effectOff')}</span>
         </button>
       </div>
 
       {/* Expanded params — stop drag so sliders work */}
       {expanded && (
-        <div className="px-4 pb-4" draggable onDragStart={(e) => { e.preventDefault(); e.stopPropagation(); }}>
+        <div className="px-4 py-4" draggable onDragStart={(e) => { e.preventDefault(); e.stopPropagation(); }}>
           <EffectParams
             effectId={slot.effectId}
             params={slot.params}

@@ -154,7 +154,7 @@ export function PresetList({ initialPresets }: Props) {
     trackEvent('Preset', 'Download', 'list');
   }
 
-  const actionBtnClass = "font-mono-display text-[11px] font-medium tracking-wider uppercase px-3 py-1.5 rounded transition-all duration-150";
+  const actionBtnClass = "font-label text-[11px] font-medium tracking-wider uppercase px-3 py-1.5 rounded transition-all duration-150";
 
   return (
     <div>
@@ -171,7 +171,7 @@ export function PresetList({ initialPresets }: Props) {
         />
         <label
           htmlFor="preset-file-input"
-          className="cursor-pointer inline-block font-mono-display text-sm font-bold tracking-wider uppercase px-6 py-2.5 rounded transition-all duration-150 bg-[var(--glow-amber)] border border-accent-amber text-accent-amber shadow-glow-amber hover:bg-accent-amber hover:text-bg-primary"
+          className="cursor-pointer inline-block font-label text-sm font-bold tracking-wider uppercase px-6 py-2.5 rounded transition-all duration-150 bg-brand border border-brand text-brand-ink hover:bg-brand-hover"
         >
           {uploading ? t('saving') : t('upload')}
         </label>
@@ -207,7 +207,7 @@ export function PresetList({ initialPresets }: Props) {
               <div className="flex items-start justify-between gap-4">
                 <div className="min-w-0">
                   <h2
-                    className="font-mono-display font-bold text-lg truncate"
+                    className="font-label font-bold text-lg truncate"
                     style={{ color: 'var(--text-primary)' }}
                   >
                     {preset.name}
@@ -222,11 +222,11 @@ export function PresetList({ initialPresets }: Props) {
                       {preset.tags.map((tag) => (
                         <span
                           key={tag}
-                          className="font-mono-display text-[10px] tracking-wider px-2 py-0.5 rounded uppercase"
+                          className="font-label text-[10px] tracking-wider px-2 py-0.5 rounded uppercase"
                           style={{
-                            color: 'var(--accent-amber)',
-                            background: 'var(--glow-amber)',
-                            border: '1px solid var(--accent-amber-dim)',
+                            color: 'var(--accent-bone)',
+                            background: 'var(--glow-bone)',
+                            border: '1px solid var(--accent-bone-dim)',
                           }}
                         >
                           {tag}
@@ -244,14 +244,14 @@ export function PresetList({ initialPresets }: Props) {
                   <Link
                     href={`/presets/${preset.id}/edit`}
                     data-testid="preset-edit-link"
-                    className={`${actionBtnClass} border border-[var(--border-active)] text-[var(--text-secondary)] hover:border-[var(--accent-amber)] hover:text-[var(--accent-amber)] transition-colors`}
+                    className={`${actionBtnClass} border border-[var(--border-active)] text-[var(--text-secondary)] hover:border-[var(--accent-bone)] hover:text-[var(--accent-bone)] transition-colors`}
                   >
                     {t('editPreset')}
                   </Link>
                   <button
                     onClick={() => handleDownload(preset)}
                     data-testid="preset-download-button"
-                    className={`${actionBtnClass} border border-border-active text-text-secondary hover:border-accent-amber hover:text-accent-amber`}
+                    className={`${actionBtnClass} border border-border-active text-text-secondary hover:border-accent-bone hover:text-accent-bone`}
                   >
                     {t('download')}
                   </button>
@@ -259,7 +259,7 @@ export function PresetList({ initialPresets }: Props) {
                     onClick={() => handleCopyLink(preset)}
                     data-testid="preset-copy-link"
                     data-share-token={preset.shareToken}
-                    className={`${actionBtnClass} hover:border-accent-amber hover:text-accent-amber`}
+                    className={`${actionBtnClass} hover:border-accent-bone hover:text-accent-bone`}
                     style={{
                       border: copiedId === preset.id ? '1px solid var(--accent-green)' : '1px solid var(--border-active)',
                       color: copiedId === preset.id ? 'var(--accent-green)' : 'var(--text-secondary)',
@@ -274,7 +274,7 @@ export function PresetList({ initialPresets }: Props) {
                   <button
                     onClick={() => handleResetLink(preset)}
                     data-testid="preset-reset-link-button"
-                    className={`${actionBtnClass} border border-border-active text-text-secondary hover:border-accent-amber hover:text-accent-amber`}
+                    className={`${actionBtnClass} border border-border-active text-text-secondary hover:border-accent-bone hover:text-accent-bone`}
                   >
                     {t('resetLink')}
                   </button>

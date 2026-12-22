@@ -34,12 +34,12 @@ export function PatchSettingsCard({
         <div className="flex-1 flex flex-col gap-1.5">
           {/* Volume */}
           <div className="flex items-center gap-2">
-            <span className="font-mono-display text-[10px] font-medium tracking-wider uppercase w-20 flex-shrink-0"
+            <span className="font-label text-[10px] font-medium tracking-wider uppercase w-20 flex-shrink-0"
               style={{ color: 'var(--text-muted)' }}>{t('patchVol')}</span>
             <div className="relative flex-1 h-2.5 rounded-full overflow-hidden" style={{ background: 'rgba(255,255,255,0.06)' }}>
               <div className="h-full rounded-full transition-all duration-75"
-                style={{ width: `${volume}%`, background: 'linear-gradient(90deg, var(--accent-amber-dim), var(--accent-amber))' }} />
-              <input type="range" min={0} max={100} step={1} value={volume}
+                style={{ width: `${volume}%`, background: 'linear-gradient(90deg, var(--accent-bone-dim), var(--accent-bone))' }} />
+              <input type="range" min={0} max={100} step={1} value={volume} aria-label={t('patchVol')}
                 onChange={(e) => {
                   const v = Number(e.target.value);
                   onVolumeChange(v);
@@ -47,21 +47,21 @@ export function PatchSettingsCard({
                 }}
                 className="absolute inset-0 w-full h-full opacity-0 cursor-pointer" style={{ margin: 0 }} />
             </div>
-            <span className="font-mono-display text-xs tabular-nums w-8 text-right flex-shrink-0"
+            <span className="font-label text-xs tabular-nums w-8 text-right flex-shrink-0"
               style={{ color: 'var(--text-secondary)' }}>{volume}</span>
           </div>
           {/* Pan */}
           <div className="flex items-center gap-2">
-            <span className="font-mono-display text-[10px] font-medium tracking-wider uppercase w-20 flex-shrink-0"
+            <span className="font-label text-[10px] font-medium tracking-wider uppercase w-20 flex-shrink-0"
               style={{ color: 'var(--text-muted)' }}>{t('patchPan')}</span>
             <div className="relative flex-1 h-2.5 rounded-full overflow-hidden" style={{ background: 'rgba(255,255,255,0.06)' }}>
               <div className="h-full rounded-full transition-all duration-75"
                 style={{
                   width: `${Math.abs(pan)}%`,
                   marginLeft: pan < 0 ? `${50 + pan}%` : '50%',
-                  background: 'linear-gradient(90deg, var(--accent-amber-dim), var(--accent-amber))',
+                  background: 'linear-gradient(90deg, var(--accent-bone-dim), var(--accent-bone))',
                 }} />
-              <input type="range" min={-50} max={50} step={1} value={pan}
+              <input type="range" min={-50} max={50} step={1} value={pan} aria-label={t('patchPan')}
                 onChange={(e) => {
                   const v = Number(e.target.value);
                   onPanChange(v);
@@ -69,17 +69,17 @@ export function PatchSettingsCard({
                 }}
                 className="absolute inset-0 w-full h-full opacity-0 cursor-pointer" style={{ margin: 0 }} />
             </div>
-            <span className="font-mono-display text-xs tabular-nums w-8 text-right flex-shrink-0"
+            <span className="font-label text-xs tabular-nums w-8 text-right flex-shrink-0"
               style={{ color: 'var(--text-secondary)' }}>{panDisplay}</span>
           </div>
           {/* Tempo */}
           <div className="flex items-center gap-2">
-            <span className="font-mono-display text-[10px] font-medium tracking-wider uppercase w-20 flex-shrink-0"
+            <span className="font-label text-[10px] font-medium tracking-wider uppercase w-20 flex-shrink-0"
               style={{ color: 'var(--text-muted)' }}>{t('tempo')}</span>
             <div className="relative flex-1 h-2.5 rounded-full overflow-hidden" style={{ background: 'rgba(255,255,255,0.06)' }}>
               <div className="h-full rounded-full transition-all duration-75"
-                style={{ width: `${((tempo - 40) / 210) * 100}%`, background: 'linear-gradient(90deg, var(--accent-amber-dim), var(--accent-amber))' }} />
-              <input type="range" min={40} max={250} step={1} value={tempo}
+                style={{ width: `${((tempo - 40) / 210) * 100}%`, background: 'linear-gradient(90deg, var(--accent-bone-dim), var(--accent-bone))' }} />
+              <input type="range" min={40} max={250} step={1} value={tempo} aria-label={t('tempo')}
                 onChange={(e) => {
                   const v = Number(e.target.value);
                   onTempoChange(v);
@@ -87,7 +87,7 @@ export function PatchSettingsCard({
                 }}
                 className="absolute inset-0 w-full h-full opacity-0 cursor-pointer" style={{ margin: 0 }} />
             </div>
-            <span className="font-mono-display text-xs tabular-nums w-14 text-right flex-shrink-0"
+            <span className="font-label text-xs tabular-nums w-14 text-right flex-shrink-0"
               style={{ color: 'var(--text-secondary)' }}>{tempo} {t('bpm')}</span>
           </div>
         </div>

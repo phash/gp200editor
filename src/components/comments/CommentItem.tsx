@@ -56,8 +56,8 @@ export function CommentItem({ comment, currentUserId, isAdmin, onReply, onEdit, 
         border: '1px solid rgba(255,255,255,0.06)',
       }}
     >
-      <div className="flex items-center gap-2 mb-1 text-xs font-mono-display">
-        <Link href={`/profile/${comment.user.username}`} style={{ color: 'var(--accent-amber)' }}>
+      <div className="flex items-center gap-2 mb-1 text-xs font-label">
+        <Link href={`/profile/${comment.user.username}`} style={{ color: 'var(--accent-bone)' }}>
           @{comment.user.username}
         </Link>
         <span style={{ color: 'var(--text-muted)' }}>
@@ -85,7 +85,7 @@ export function CommentItem({ comment, currentUserId, isAdmin, onReply, onEdit, 
       )}
 
       {!isDeleted && !editing && (
-        <div className="flex gap-2 mt-2 text-[10px] font-mono-display uppercase tracking-wider" style={{ color: 'var(--text-muted)' }}>
+        <div className="flex gap-2 mt-2 text-[10px] font-label uppercase tracking-wider" style={{ color: 'var(--text-muted)' }}>
           {!comment.parentId && (
             <button onClick={() => onReply(comment.id)}>{t('reply')}</button>
           )}

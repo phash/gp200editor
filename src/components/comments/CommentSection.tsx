@@ -96,13 +96,13 @@ export function CommentSection({ presetId, currentUserId, isVerified, isAdmin }:
 
   return (
     <section className="mt-8">
-      <h3 className="font-mono-display text-sm uppercase tracking-widest mb-3" style={{ color: 'var(--text-secondary)' }}>
+      <h3 className="font-label text-sm uppercase tracking-widest mb-3" style={{ color: 'var(--text-secondary)' }}>
         {t('heading')}
       </h3>
 
       {!currentUserId ? (
         <p className="text-sm mb-3" style={{ color: 'var(--text-muted)' }}>
-          <Link href="/auth/login" className="underline" style={{ color: 'var(--accent-amber)' }}>
+          <Link href="/auth/login" className="underline" style={{ color: 'var(--accent-bone)' }}>
             {t('signInToComment')}
           </Link>
         </p>
@@ -127,7 +127,7 @@ export function CommentSection({ presetId, currentUserId, isVerified, isAdmin }:
 
       {toast && (
         <div className="fixed bottom-4 right-4 px-3 py-2 rounded text-sm"
-          style={{ background: 'var(--surface)', border: '1px solid var(--accent-amber-dim)', color: 'var(--text-primary)' }}>
+          style={{ background: 'var(--surface)', border: '1px solid var(--accent-bone-dim)', color: 'var(--text-primary)' }}>
           {toast}
         </div>
       )}

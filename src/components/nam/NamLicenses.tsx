@@ -20,24 +20,24 @@ export function NamLicenses() {
   const t = useTranslations('namConvert');
   return (
     <section aria-labelledby="nam-licenses-title" className="mt-10 pt-6" style={{ borderTop: '1px solid var(--border-subtle)' }}>
-      <h2 id="nam-licenses-title" className="font-mono-display text-xs font-bold uppercase tracking-wider mb-2" style={{ color: 'var(--text-secondary)' }}>
+      <h2 id="nam-licenses-title" className="font-label text-xs font-bold uppercase tracking-wider mb-2" style={{ color: 'var(--text-secondary)' }}>
         {t('licensesTitle')}
       </h2>
       <p className="text-xs mb-3" style={{ color: 'var(--text-muted)' }}>{t('licensesIntro')}</p>
-      <ul className="grid sm:grid-cols-2 gap-x-6 gap-y-1 text-xs font-mono-display" style={{ color: 'var(--text-secondary)' }}>
+      <ul className="grid sm:grid-cols-2 gap-x-6 gap-y-1 text-xs font-label" style={{ color: 'var(--text-secondary)' }}>
         {LIBRARIES.map((lib) => (
           <li key={lib.name}>
-            <a href={lib.url} target="_blank" rel="noopener noreferrer" className="underline hover:text-[var(--accent-amber)]">
+            <a href={lib.url} target="_blank" rel="noopener noreferrer" className="underline hover:text-[var(--accent-bone)]">
               {lib.name}
             </a>{' '}
-            <span style={{ color: 'var(--accent-amber)' }}>{lib.license}</span>{' '}
+            <span style={{ color: 'var(--accent-bone)' }}>{lib.license}</span>{' '}
             <span style={{ color: 'var(--text-muted)' }}>{lib.holder}</span>
           </li>
         ))}
       </ul>
       <p className="text-xs mt-3" style={{ color: 'var(--text-muted)' }}>
         {t('licensesNotice')}{' '}
-        <a href={NOTICES_URL} target="_blank" rel="noopener noreferrer" className="underline hover:text-[var(--accent-amber)]">
+        <a href={NOTICES_URL} target="_blank" rel="noopener noreferrer" className="underline hover:text-[var(--accent-bone)]">
           {t('licensesSource')}
         </a>
       </p>

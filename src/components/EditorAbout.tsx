@@ -41,8 +41,8 @@ export async function EditorAbout({ locale }: { locale: Locale }) {
     >
       <h2
         id="editor-about-heading"
-        className="font-mono-display text-xl font-bold tracking-tight mb-4"
-        style={{ color: 'var(--accent-amber)' }}
+        className="font-label text-xl font-bold tracking-tight mb-4"
+        style={{ color: 'var(--accent-bone)' }}
       >
         {t('heading')}
       </h2>
@@ -53,7 +53,7 @@ export async function EditorAbout({ locale }: { locale: Locale }) {
       <AboutSection title={t('whatTitle')} body={t('whatBody')} />
 
       <h3
-        className="font-mono-display text-base font-bold tracking-tight mb-3"
+        className="font-label text-base font-bold tracking-tight mb-3"
         style={{ color: 'var(--text-primary)' }}
       >
         {t('featuresTitle')}
@@ -80,8 +80,8 @@ export async function EditorAbout({ locale }: { locale: Locale }) {
             <Link
               href={l.href}
               locale={l.locale}
-              className="font-mono-display text-sm font-bold underline underline-offset-2 hover:opacity-80"
-              style={{ color: 'var(--accent-amber)' }}
+              className="font-label text-sm font-bold underline underline-offset-2 hover:opacity-80"
+              style={{ color: 'var(--accent-bone)' }}
             >
               {l.label} <span aria-hidden="true">→</span>
             </Link>
@@ -96,7 +96,7 @@ function AboutSection({ title, body }: { title: string; body: string }) {
   return (
     <div className="mb-8">
       <h3
-        className="font-mono-display text-base font-bold tracking-tight mb-2"
+        className="font-label text-base font-bold tracking-tight mb-2"
         style={{ color: 'var(--text-primary)' }}
       >
         {title}

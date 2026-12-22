@@ -49,7 +49,7 @@ export function CommentForm({ onSubmit, onCancel, initialValue = '', isEdit = fa
           color: 'var(--text-primary)',
         }}
       />
-      <div className="flex items-center justify-between text-[10px] font-mono-display" style={{ color: 'var(--text-muted)' }}>
+      <div className="flex items-center justify-between text-[10px] font-label" style={{ color: 'var(--text-muted)' }}>
         <span>{t('charCount', { count: body.length })}</span>
         <div className="flex gap-2">
           {onCancel && (
@@ -63,9 +63,9 @@ export function CommentForm({ onSubmit, onCancel, initialValue = '', isEdit = fa
             disabled={disabled}
             className="px-3 py-1 rounded uppercase tracking-wider"
             style={{
-              background: disabled ? 'transparent' : 'var(--glow-amber)',
-              color: disabled ? 'var(--text-muted)' : 'var(--accent-amber)',
-              border: '1px solid var(--accent-amber-dim)',
+              background: disabled ? 'transparent' : 'var(--glow-bone)',
+              color: disabled ? 'var(--text-muted)' : 'var(--accent-bone)',
+              border: '1px solid var(--accent-bone-dim)',
               opacity: disabled ? 0.4 : 1,
             }}
           >

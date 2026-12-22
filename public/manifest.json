@@ -4,8 +4,8 @@
   "description": "Browser-based preset editor for Valeton GP-200",
   "start_url": "/de/editor",
   "display": "standalone",
-  "theme_color": "#d97706",
-  "background_color": "#111827",
+  "theme_color": "#17171a",
+  "background_color": "#17171a",
   "icons": [
     { "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
     { "src": "/icons/icon-512.png", "sizes": "512x512", "type": "image/png" }

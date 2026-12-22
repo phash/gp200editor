@@ -57,8 +57,8 @@ export default async function UserProfilePage({ params }: Props) {
             <div
               className="rounded-full p-0.5 flex-shrink-0"
               style={{
-                background: 'linear-gradient(135deg, var(--accent-amber), var(--accent-amber-dim))',
-                boxShadow: '0 0 16px var(--glow-amber)',
+                background: 'linear-gradient(135deg, var(--accent-bone), var(--accent-bone-dim))',
+                boxShadow: '0 0 16px var(--glow-bone)',
               }}
             >
               <Image
@@ -72,11 +72,11 @@ export default async function UserProfilePage({ params }: Props) {
             </div>
           ) : (
             <div
-              className="w-20 h-20 rounded-full flex items-center justify-center font-mono-display text-2xl font-bold flex-shrink-0"
+              className="w-20 h-20 rounded-full flex items-center justify-center font-label text-2xl font-bold flex-shrink-0"
               style={{
                 background: 'var(--bg-elevated)',
                 border: '2px solid var(--border-active)',
-                color: 'var(--accent-amber-dim)',
+                color: 'var(--accent-bone-dim)',
               }}
             >
               {profileUser.username[0]?.toUpperCase()}
@@ -84,7 +84,7 @@ export default async function UserProfilePage({ params }: Props) {
           )}
           <div>
             <h1
-              className="font-mono-display text-xl font-bold tracking-tight"
+              className="font-label text-xl font-bold tracking-tight"
               style={{ color: 'var(--text-primary)' }}
             >
               @{profileUser.username}
@@ -106,7 +106,7 @@ export default async function UserProfilePage({ params }: Props) {
             href={profileUser.website}
             target="_blank"
             rel="noopener noreferrer"
-            className="text-sm transition-colors text-[var(--accent-amber)] hover:!text-[var(--text-primary)]"
+            className="text-sm transition-colors text-[var(--accent-bone)] hover:!text-[var(--text-primary)]"
           >
             {profileUser.website}
           </a>

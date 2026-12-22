@@ -12,7 +12,7 @@ Live USB-MIDI Editing, Preset-Galerie, Community-Sharing.
 - **Stack:** Next.js 15 App Router · React 19 · TypeScript strict · Tailwind CSS · Prisma 5 · PostgreSQL 16 · Lucia v3 · Garage S3 · next-intl 4 (DE/EN/ES/FR/IT/PT/pt-BR — 7 Locales)
 - **Tests:** Vitest · Playwright + @axe-core/playwright (E2E + A11y)
 - **Ziel:** WCAG 2.1 AA
-- **UI:** Dark pedalboard theme (JetBrains Mono + DM Sans, Amber-Akzente, LED-Style Buttons)
+- **UI:** „Backstage“-Look: Tourcase + Bodengeräte (Saira Stencil One + Barlow Semi Condensed, Knochenweiß, Ochsenblutrot nur für Primäraktionen). Pedale in `src/app/pedals.css`, Lackfarben `paint`/`ink` in `MODULE_COLORS`
 
 ---
 

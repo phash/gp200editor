@@ -96,18 +96,18 @@ export function DeviceSlotBrowser({
       >
         {/* Header */}
         <div className="flex items-center gap-3 px-4 py-3" style={{ borderBottom: '1px solid var(--border-active)' }}>
-          <span className="font-mono-display font-bold" style={{ color: 'var(--text-primary)' }}>
+          <span className="font-label font-bold" style={{ color: 'var(--text-primary)' }}>
             {t('browserTitle')}
           </span>
           {namesLoadProgress < 256 && (
             <div className="flex-1 flex items-center gap-2 ml-4">
-              <span className="font-mono-display shrink-0" style={{ fontSize: '0.7em', color: 'var(--text-muted)' }}>
+              <span className="font-label shrink-0" style={{ fontSize: '0.7em', color: 'var(--text-muted)' }}>
                 {t('loadingNames')}
               </span>
               <div className="flex-1 h-1 rounded-full overflow-hidden" style={{ background: 'rgba(255,255,255,0.1)' }}>
                 <div
                   className="h-full rounded-full transition-all"
-                  style={{ width: `${(namesLoadProgress / 256) * 100}%`, background: 'var(--accent-amber)' }}
+                  style={{ width: `${(namesLoadProgress / 256) * 100}%`, background: 'var(--accent-bone)' }}
                 />
               </div>
             </div>
@@ -122,7 +122,7 @@ export function DeviceSlotBrowser({
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder={t('search')}
-            className="w-full bg-transparent font-mono-display text-sm outline-none"
+            className="w-full bg-transparent font-label text-sm outline-none"
             style={{ color: 'var(--text-primary)' }}
           />
         </div>
@@ -171,22 +171,22 @@ export function DeviceSlotBrowser({
                         padding: '6px 8px',
                         textAlign: 'left',
                         background: (isMulti ? multiSelected.has(slot) : isSelected)
-                          ? 'rgba(212,162,78,0.18)'
-                          : isCurrent ? 'rgba(212,162,78,0.07)' : 'transparent',
+                          ? 'rgba(232,220,192,0.18)'
+                          : isCurrent ? 'rgba(232,220,192,0.07)' : 'transparent',
                         borderRight: '1px solid rgba(255,255,255,0.06)',
                         cursor: 'pointer',
                       }}
                     >
                       <div style={{
                         fontFamily: 'monospace', fontSize: '0.65em',
-                        color: (isMulti ? multiSelected.has(slot) : isSelected) ? 'var(--accent-amber)' : 'var(--text-muted)',
+                        color: (isMulti ? multiSelected.has(slot) : isSelected) ? 'var(--accent-bone)' : 'var(--text-muted)',
                         marginBottom: 2,
                       }}>
                         {isMulti && multiSelected.has(slot) ? '✓ ' : ''}{label}{isCurrent ? ' ◀' : ''}
                       </div>
                       <div style={{
                         fontFamily: 'monospace', fontSize: '0.7em',
-                        color: (isMulti ? multiSelected.has(slot) : isSelected) ? 'var(--accent-amber)' : 'var(--text-primary)',
+                        color: (isMulti ? multiSelected.has(slot) : isSelected) ? 'var(--accent-bone)' : 'var(--text-primary)',
                         whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis',
                       }}>
                         {name ?? (namesLoadProgress < 256 ? '…' : '—')}
@@ -203,7 +203,7 @@ export function DeviceSlotBrowser({
         <div className="flex justify-end gap-2 px-4 py-3" style={{ borderTop: '1px solid var(--border-active)' }}>
           <button
             onClick={onCancel}
-            className="font-mono-display text-sm px-4 py-2 rounded"
+            className="font-label text-sm px-4 py-2 rounded"
             style={{ border: '1px solid rgba(255,255,255,0.15)', color: 'var(--text-muted)' }}
           >
             {t('cancel')}
@@ -217,11 +217,11 @@ export function DeviceSlotBrowser({
               }
             }}
             disabled={isMulti ? multiSelected.size === 0 : selected === null}
-            className="font-mono-display text-sm font-bold px-4 py-2 rounded disabled:opacity-40"
+            className="font-label text-sm font-bold px-4 py-2 rounded disabled:opacity-40"
             style={{
-              border: '1px solid var(--accent-amber)',
-              color: 'var(--accent-amber)',
-              background: 'rgba(212,162,78,0.1)',
+              border: '1px solid var(--accent-bone)',
+              color: 'var(--accent-bone)',
+              background: 'rgba(232,220,192,0.1)',
             }}
           >
             {confirmLabel}

@@ -10,16 +10,16 @@ export function NamBetaWarning() {
       aria-labelledby="nam-beta-title"
       className="rounded-lg px-4 py-3 mb-6"
       style={{
-        border: '1px solid rgba(212,162,78,0.45)',
-        background: 'linear-gradient(180deg, rgba(212,162,78,0.10), rgba(212,162,78,0.03))',
+        border: '1px solid rgba(232,220,192,0.45)',
+        background: 'linear-gradient(180deg, rgba(232,220,192,0.10), rgba(232,220,192,0.03))',
       }}
     >
-      <h2 id="nam-beta-title" className="flex items-center gap-2 font-mono-display text-sm font-bold uppercase tracking-wider mb-2" style={{ color: 'var(--accent-amber)' }}>
+      <h2 id="nam-beta-title" className="flex items-center gap-2 font-label text-sm font-bold uppercase tracking-wider mb-2" style={{ color: 'var(--accent-bone)' }}>
         <span
           aria-hidden
           style={{
-            width: 8, height: 8, borderRadius: '50%', background: 'var(--accent-amber)',
-            boxShadow: '0 0 6px var(--accent-amber)', flexShrink: 0,
+            width: 8, height: 8, borderRadius: '50%', background: 'var(--accent-bone)',
+            boxShadow: '0 0 6px var(--accent-bone)', flexShrink: 0,
           }}
         />
         {t('betaTitle')}

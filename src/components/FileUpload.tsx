@@ -39,9 +39,9 @@ export function FileUpload({ onFile }: FileUploadProps) {
       onDragLeave={() => setIsDragging(false)}
       className="rounded-xl p-16 text-center cursor-pointer transition-all duration-200"
       style={{
-        border: `2px dashed ${isDragging ? 'var(--accent-amber)' : 'var(--border-active)'}`,
-        background: isDragging ? 'var(--glow-amber)' : 'var(--bg-surface)',
-        boxShadow: isDragging ? '0 0 30px var(--glow-amber)' : 'none',
+        border: `2px dashed ${isDragging ? 'var(--accent-bone)' : 'var(--border-active)'}`,
+        background: isDragging ? 'var(--glow-bone)' : 'var(--bg-surface)',
+        boxShadow: isDragging ? '0 0 30px var(--glow-bone)' : 'none',
       }}
       onClick={() => inputRef.current?.click()}
       role="button"
@@ -50,11 +50,11 @@ export function FileUpload({ onFile }: FileUploadProps) {
       data-testid="file-upload-zone"
       onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && inputRef.current?.click()}
     >
-      <div className="font-mono-display text-4xl mb-4" style={{ color: 'var(--text-muted)' }}>
+      <div className="font-label text-4xl mb-4" style={{ color: 'var(--text-muted)' }}>
         &#x2191;
       </div>
       <p className="text-lg font-medium" style={{ color: 'var(--text-primary)' }}>{t('uploadCta')}</p>
-      <p className="text-sm mt-2 font-mono-display" style={{ color: 'var(--text-muted)' }}>.prst / .hlx</p>
+      <p className="text-sm mt-2 font-label" style={{ color: 'var(--text-muted)' }}>.prst / .hlx</p>
       <input
         ref={inputRef}
         type="file"

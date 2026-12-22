@@ -48,13 +48,13 @@ export function FxLoopArrows({ send, ret, onSendChange, onReturnChange }: FxLoop
 
   return (
     <div
-      className="relative mb-2 font-mono-display select-none"
+      className="relative mb-2 font-label select-none"
       style={{ background: 'rgba(255,255,255,0.02)', border: '1px solid rgba(255,255,255,0.06)', borderRadius: 8, padding: '6px 4px' }}
     >
       <div className="flex items-center justify-between gap-1 text-[10px] uppercase tracking-wider" style={{ color: 'var(--text-muted)' }}>
         {SLOT_STRIP_LABELS.map((name, idx) => (
           <div key={name} className="flex items-center" style={{ flex: '1 1 0', minWidth: 0 }}>
-            <span className="opacity-50 px-1">{name}</span>
+            <span className="px-1">{name}</span>
             {idx < 10 && (
               <div
                 role="presentation"
@@ -80,7 +80,7 @@ export function FxLoopArrows({ send, ret, onSendChange, onReturnChange }: FxLoop
                     title={bypass ? t('bypass') : t('send')}
                     className="leading-none cursor-grab"
                     style={{
-                      color: 'var(--accent-amber)',
+                      color: 'var(--accent-bone)',
                       opacity: bypass ? 0.5 : 1,
                       transform: 'translateY(-2px)',
                     }}
@@ -104,7 +104,7 @@ export function FxLoopArrows({ send, ret, onSendChange, onReturnChange }: FxLoop
                     title={bypass ? t('bypass') : t('return')}
                     className="leading-none cursor-grab"
                     style={{
-                      color: 'var(--accent-amber)',
+                      color: 'var(--accent-bone)',
                       opacity: bypass ? 0.5 : 1,
                       transform: 'translateY(2px)',
                     }}

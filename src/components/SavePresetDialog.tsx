@@ -50,8 +50,8 @@ export function SavePresetDialog({ presetName, defaultAuthor, defaultStyle, defa
         }}
       >
         <h2
-          className="font-mono-display text-lg font-bold tracking-tight mb-1"
-          style={{ color: 'var(--accent-amber)' }}
+          className="font-label text-lg font-bold tracking-tight mb-1"
+          style={{ color: 'var(--accent-bone)' }}
         >
           {t('saveToPresets')}
         </h2>
@@ -63,7 +63,7 @@ export function SavePresetDialog({ presetName, defaultAuthor, defaultStyle, defa
           {/* Author */}
           <div>
             <label
-              className="block font-mono-display text-[11px] font-medium tracking-wider uppercase mb-1.5"
+              className="block font-label text-[11px] font-medium tracking-wider uppercase mb-1.5"
               htmlFor="save-author"
               style={{ color: 'var(--text-secondary)' }}
             >
@@ -82,7 +82,7 @@ export function SavePresetDialog({ presetName, defaultAuthor, defaultStyle, defa
                 border: '1px solid var(--border-active)',
                 color: 'var(--text-primary)',
               }}
-              onFocus={(e) => { e.currentTarget.style.borderColor = 'var(--accent-amber)'; }}
+              onFocus={(e) => { e.currentTarget.style.borderColor = 'var(--accent-bone)'; }}
               onBlur={(e) => { e.currentTarget.style.borderColor = 'var(--border-active)'; }}
             />
           </div>
@@ -90,7 +90,7 @@ export function SavePresetDialog({ presetName, defaultAuthor, defaultStyle, defa
           {/* Style */}
           <div>
             <label
-              className="block font-mono-display text-[11px] font-medium tracking-wider uppercase mb-1.5"
+              className="block font-label text-[11px] font-medium tracking-wider uppercase mb-1.5"
               htmlFor="save-style"
               style={{ color: 'var(--text-secondary)' }}
             >
@@ -134,7 +134,7 @@ export function SavePresetDialog({ presetName, defaultAuthor, defaultStyle, defa
           {/* Note */}
           <div>
             <label
-              className="block font-mono-display text-[11px] font-medium tracking-wider uppercase mb-1.5"
+              className="block font-label text-[11px] font-medium tracking-wider uppercase mb-1.5"
               htmlFor="save-note"
               style={{ color: 'var(--text-secondary)' }}
             >
@@ -152,14 +152,14 @@ export function SavePresetDialog({ presetName, defaultAuthor, defaultStyle, defa
                 border: '1px solid var(--border-active)',
                 color: 'var(--text-primary)',
               }}
-              onFocus={(e) => { e.currentTarget.style.borderColor = 'var(--accent-amber)'; }}
+              onFocus={(e) => { e.currentTarget.style.borderColor = 'var(--accent-bone)'; }}
               onBlur={(e) => { e.currentTarget.style.borderColor = 'var(--border-active)'; }}
             />
           </div>
 
           {/* Audio snippet (optional) */}
           <div className="flex flex-col gap-1 mt-3">
-            <label className="text-xs font-mono-display uppercase tracking-wider" style={{ color: 'var(--text-muted)' }}>
+            <label className="text-xs font-label uppercase tracking-wider" style={{ color: 'var(--text-muted)' }}>
               {t('audioSnippet')}
             </label>
             <input
@@ -177,7 +177,7 @@ export function SavePresetDialog({ presetName, defaultAuthor, defaultStyle, defa
           {/* Non-fatal audio error (preset already saved) */}
           {audioError && (
             <div
-              className="px-3 py-2 rounded text-xs font-mono-display"
+              className="px-3 py-2 rounded text-xs font-label"
               style={{
                 background: 'rgba(239,68,68,0.1)',
                 border: '1px solid rgba(239,68,68,0.3)',
@@ -195,9 +195,9 @@ export function SavePresetDialog({ presetName, defaultAuthor, defaultStyle, defa
               checked={publish}
               onChange={(e) => setPublish(e.target.checked)}
               className="w-4 h-4 rounded"
-              style={{ accentColor: 'var(--accent-amber)' }}
+              style={{ accentColor: 'var(--accent-bone)' }}
             />
-            <span className="font-mono-display text-sm" style={{ color: 'var(--text-secondary)' }}>
+            <span className="font-label text-sm" style={{ color: 'var(--text-secondary)' }}>
               {t('publishToGallery')}
             </span>
           </label>
@@ -207,11 +207,11 @@ export function SavePresetDialog({ presetName, defaultAuthor, defaultStyle, defa
             <button
               type="submit"
               disabled={saving}
-              className="flex-1 font-mono-display text-sm font-bold tracking-wider uppercase rounded py-2.5 transition-all duration-150 disabled:opacity-50"
+              className="flex-1 font-label text-sm font-bold tracking-wider uppercase rounded py-2.5 transition-all duration-150 disabled:opacity-50"
               style={{
-                background: 'var(--glow-amber)',
-                border: '1px solid var(--accent-amber)',
-                color: 'var(--accent-amber)',
+                background: 'var(--glow-bone)',
+                border: '1px solid var(--accent-bone)',
+                color: 'var(--accent-bone)',
               }}
             >
               {saving ? t('savingPreset') : t('saveToPresets')}
@@ -219,7 +219,7 @@ export function SavePresetDialog({ presetName, defaultAuthor, defaultStyle, defa
             <button
               type="button"
               onClick={onCancel}
-              className="font-mono-display text-sm tracking-wider uppercase rounded py-2.5 px-4"
+              className="font-label text-sm tracking-wider uppercase rounded py-2.5 px-4"
               style={{
                 border: '1px solid var(--border-active)',
                 color: 'var(--text-muted)',

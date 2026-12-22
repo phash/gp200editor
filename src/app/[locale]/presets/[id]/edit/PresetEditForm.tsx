@@ -91,8 +91,8 @@ export function PresetEditForm({ preset }: Props) {
   };
 
   function handleInputFocus(e: React.FocusEvent<HTMLInputElement | HTMLTextAreaElement>) {
-    e.currentTarget.style.borderColor = 'var(--accent-amber)';
-    e.currentTarget.style.boxShadow = '0 0 0 2px var(--glow-amber)';
+    e.currentTarget.style.borderColor = 'var(--accent-bone)';
+    e.currentTarget.style.boxShadow = '0 0 0 2px var(--glow-bone)';
   }
 
   function handleInputBlur(e: React.FocusEvent<HTMLInputElement | HTMLTextAreaElement>) {
@@ -113,7 +113,7 @@ export function PresetEditForm({ preset }: Props) {
         {/* Name */}
         <div>
           <label
-            className="block font-mono-display text-[11px] font-medium tracking-wider uppercase mb-1.5"
+            className="block font-label text-[11px] font-medium tracking-wider uppercase mb-1.5"
             htmlFor="preset-name"
             style={{ color: 'var(--text-secondary)' }}
           >
@@ -127,7 +127,7 @@ export function PresetEditForm({ preset }: Props) {
             onChange={(e) => setName(e.target.value)}
             maxLength={32}
             required
-            className="w-full rounded px-3 py-2 text-sm font-mono-display focus:outline-none transition-shadow"
+            className="w-full rounded px-3 py-2 text-sm font-label focus:outline-none transition-shadow"
             style={inputStyle}
             onFocus={handleInputFocus}
             onBlur={handleInputBlur}
@@ -137,7 +137,7 @@ export function PresetEditForm({ preset }: Props) {
         {/* Description */}
         <div>
           <label
-            className="block font-mono-display text-[11px] font-medium tracking-wider uppercase mb-1.5"
+            className="block font-label text-[11px] font-medium tracking-wider uppercase mb-1.5"
             htmlFor="preset-description"
             style={{ color: 'var(--text-secondary)' }}
           >
@@ -160,7 +160,7 @@ export function PresetEditForm({ preset }: Props) {
         {/* Tags */}
         <div>
           <label
-            className="block font-mono-display text-[11px] font-medium tracking-wider uppercase mb-1.5"
+            className="block font-label text-[11px] font-medium tracking-wider uppercase mb-1.5"
             style={{ color: 'var(--text-secondary)' }}
           >
             {t('tags')}
@@ -169,18 +169,18 @@ export function PresetEditForm({ preset }: Props) {
             {tags.map((tag) => (
               <span
                 key={tag}
-                className="flex items-center gap-1 font-mono-display text-[10px] tracking-wider px-2 py-0.5 rounded uppercase"
+                className="flex items-center gap-1 font-label text-[10px] tracking-wider px-2 py-0.5 rounded uppercase"
                 style={{
-                  color: 'var(--accent-amber)',
-                  background: 'var(--glow-amber)',
-                  border: '1px solid var(--accent-amber-dim)',
+                  color: 'var(--accent-bone)',
+                  background: 'var(--glow-bone)',
+                  border: '1px solid var(--accent-bone-dim)',
                 }}
               >
                 {tag}
                 <button
                   type="button"
                   onClick={() => removeTag(tag)}
-                  className="ml-0.5 transition-colors text-accent-amber-dim hover:text-accent-amber"
+                  className="ml-0.5 transition-colors text-accent-bone-dim hover:text-accent-bone"
                   aria-label={`Remove tag ${tag}`}
                 >
                   &times;
@@ -206,7 +206,7 @@ export function PresetEditForm({ preset }: Props) {
         {/* Style */}
         <div>
           <label
-            className="block font-mono-display text-[11px] font-medium tracking-wider uppercase mb-1.5"
+            className="block font-label text-[11px] font-medium tracking-wider uppercase mb-1.5"
             htmlFor="preset-style"
             style={{ color: 'var(--text-secondary)' }}
           >
@@ -243,7 +243,7 @@ export function PresetEditForm({ preset }: Props) {
         {/* Replace file */}
         <div>
           <label
-            className="block font-mono-display text-[11px] font-medium tracking-wider uppercase mb-1.5"
+            className="block font-label text-[11px] font-medium tracking-wider uppercase mb-1.5"
             htmlFor="preset-replace-file"
             style={{ color: 'var(--text-secondary)' }}
           >
@@ -270,14 +270,14 @@ export function PresetEditForm({ preset }: Props) {
             type="submit"
             data-testid="preset-save-button"
             disabled={status === 'saving'}
-            className="font-mono-display text-sm font-bold tracking-wider uppercase rounded px-5 py-2.5 transition-all duration-150 disabled:opacity-50 bg-[var(--glow-amber)] border border-accent-amber text-accent-amber shadow-glow-amber hover:bg-accent-amber hover:text-bg-primary disabled:hover:bg-[var(--glow-amber)] disabled:hover:text-accent-amber"
+            className="font-label text-sm font-bold tracking-wider uppercase rounded px-5 py-2.5 transition-all duration-150 disabled:opacity-50 bg-brand border border-brand text-brand-ink hover:bg-brand-hover disabled:hover:bg-[var(--glow-bone)] disabled:hover:text-accent-bone"
           >
             {status === 'saving' ? t('saving') : t('save')}
           </button>
 
           <Link
             href="/presets"
-            className="text-sm transition-colors text-text-muted hover:text-accent-amber"
+            className="text-sm transition-colors text-text-muted hover:text-accent-bone"
           >
             {t('backToPresets')}
           </Link>
@@ -285,14 +285,14 @@ export function PresetEditForm({ preset }: Props) {
           {status === 'saved' && (
             <span
               data-testid="preset-saved-indicator"
-              className="text-sm font-mono-display"
+              className="text-sm font-label"
               style={{ color: 'var(--accent-green)' }}
             >
               {t('saved')}
             </span>
           )}
           {status === 'error' && (
-            <span className="text-sm font-mono-display" style={{ color: 'var(--accent-red)' }}>
+            <span className="text-sm font-label" style={{ color: 'var(--accent-red)' }}>
               {t('saveFailed')}
             </span>
           )}

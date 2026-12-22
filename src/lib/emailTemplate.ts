@@ -23,9 +23,11 @@ const BG_SECTION = '#202020';
 const BORDER = '#2a2724';
 const TEXT = '#e8e4df';
 const TEXT_MUTED = '#8a8580';
-const AMBER = '#d4a24e';
-const FONT_BODY = "'DM Sans', -apple-system, BlinkMacSystemFont, 'Helvetica Neue', Arial, sans-serif";
-const FONT_DISPLAY = "'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace";
+const BONE = '#e8dcc0';
+const BRAND = '#a3202b';
+const BRAND_INK = '#fff4ea';
+const FONT_BODY = "'Barlow Semi Condensed', -apple-system, BlinkMacSystemFont, 'Helvetica Neue', Arial, sans-serif";
+const FONT_DISPLAY = FONT_BODY;
 
 function escapeHtml(str: string): string {
   return str
@@ -40,9 +42,9 @@ function button(cta: EmailCta): string {
   return `
     <table role="presentation" cellspacing="0" cellpadding="0" border="0" style="margin:24px 0;">
       <tr>
-        <td bgcolor="${AMBER}" style="border-radius:6px; padding:0;">
+        <td bgcolor="${BRAND}" style="border-radius:6px; padding:0;">
           <a href="${escapeHtml(cta.url)}" target="_blank"
-             style="display:inline-block; padding:12px 28px; font-family:${FONT_DISPLAY}; font-size:14px; font-weight:700; letter-spacing:0.5px; color:#0a0a0a; text-decoration:none; text-transform:uppercase;">
+             style="display:inline-block; padding:12px 28px; font-family:${FONT_DISPLAY}; font-size:14px; font-weight:700; letter-spacing:0.5px; color:${BRAND_INK}; text-decoration:none; text-transform:uppercase;">
             ${escapeHtml(cta.label)}
           </a>
         </td>
@@ -55,13 +57,13 @@ function section(s: EmailSection): string {
     <table role="presentation" cellspacing="0" cellpadding="0" border="0" width="100%" style="margin:16px 0;">
       <tr>
         <td bgcolor="${BG_SECTION}" style="padding:20px; border:1px solid ${BORDER}; border-radius:8px;">
-          <h3 style="margin:0 0 8px; font-family:${FONT_DISPLAY}; font-size:15px; font-weight:700; color:${AMBER}; letter-spacing:0.3px;">
+          <h3 style="margin:0 0 8px; font-family:${FONT_DISPLAY}; font-size:15px; font-weight:700; color:${BONE}; letter-spacing:0.3px;">
             ${escapeHtml(s.title)}
           </h3>
           <p style="margin:0 0 ${s.cta ? '14px' : '0'}; font-family:${FONT_BODY}; font-size:14px; line-height:1.6; color:${TEXT};">
             ${escapeHtml(s.body)}
           </p>
-          ${s.cta ? `<a href="${escapeHtml(s.cta.url)}" target="_blank" style="display:inline-block; font-family:${FONT_DISPLAY}; font-size:13px; font-weight:700; color:${AMBER}; text-decoration:none; letter-spacing:0.3px;">${escapeHtml(s.cta.label)} →</a>` : ''}
+          ${s.cta ? `<a href="${escapeHtml(s.cta.url)}" target="_blank" style="display:inline-block; font-family:${FONT_DISPLAY}; font-size:13px; font-weight:700; color:${BONE}; text-decoration:none; letter-spacing:0.3px;">${escapeHtml(s.cta.label)} →</a>` : ''}
         </td>
       </tr>
     </table>`;
@@ -91,7 +93,7 @@ export function renderEmailHtml(opts: RenderEmailOpts): string {
           <tr>
             <td align="center" style="padding:8px 0 24px;">
               <a href="${escapeHtml(homeUrl)}" target="_blank" style="text-decoration:none;">
-                <span style="font-family:${FONT_DISPLAY}; font-size:22px; font-weight:700; color:${AMBER}; letter-spacing:3px;">${escapeHtml(brand)}</span>
+                <span style="font-family:${FONT_DISPLAY}; font-size:22px; font-weight:700; color:${BONE}; letter-spacing:3px;">${escapeHtml(brand)}</span>
               </a>
               ${tagline ? `<div style="margin-top:6px; font-family:${FONT_BODY}; font-size:12px; color:${TEXT_MUTED}; letter-spacing:0.5px;">${escapeHtml(tagline)}</div>` : ''}
             </td>

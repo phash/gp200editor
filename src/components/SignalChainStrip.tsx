@@ -1,4 +1,4 @@
-import { SLOT_STRIP_LABELS } from '@/core/effectNames';
+import { MODULE_COLORS, SLOT_MODULES, SLOT_STRIP_LABELS } from '@/core/effectNames';
 
 interface Props {
   effects: string[];
@@ -7,7 +7,7 @@ interface Props {
 export function SignalChainStrip({ effects }: Props) {
   return (
     <div
-      className="flex items-center gap-1 font-mono-display text-[10px] uppercase tracking-wider"
+      className="flex items-center gap-1 font-label text-[10px] uppercase tracking-wider"
       style={{
         background: 'rgba(255,255,255,0.02)',
         border: '1px solid rgba(255,255,255,0.06)',
@@ -18,23 +18,22 @@ export function SignalChainStrip({ effects }: Props) {
       {SLOT_STRIP_LABELS.map((slot, i) => {
         const real = effects[i];
         const active = !!real;
+        const { paint, ink } = MODULE_COLORS[SLOT_MODULES[i]];
         return (
           <div
             key={slot}
             className="flex flex-col items-center px-2 py-1 rounded"
             style={{
-              background: active ? 'var(--glow-amber)' : 'transparent',
-              border: active ? '1px solid var(--accent-amber-dim)' : '1px solid transparent',
-              color: active ? 'var(--accent-amber)' : 'var(--text-muted)',
+              background: active ? paint : 'transparent',
+              color: active ? ink : 'var(--text-muted)',
               flex: '1 1 0',
               minWidth: 0,
             }}
           >
-            <span className="opacity-80">{slot}</span>
+            <span className="font-bold">{slot}</span>
             {real && (
               <span
                 className="text-[9px] mt-0.5 truncate w-full text-center normal-case tracking-normal"
-                style={{ color: 'var(--text-secondary)' }}
               >
                 {real}
               </span>

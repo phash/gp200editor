@@ -173,8 +173,8 @@ export default async function HelpPage({ params }: { params: Promise<{ locale: s
     <div className="max-w-3xl mx-auto px-4 py-8">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd }} />
       <h1
-        className="font-mono-display text-2xl font-bold tracking-tight mb-8"
-        style={{ color: 'var(--accent-amber)' }}
+        className="font-label text-2xl font-bold tracking-tight mb-8"
+        style={{ color: 'var(--accent-bone)' }}
       >
         {t('title')}
       </h1>
@@ -182,8 +182,8 @@ export default async function HelpPage({ params }: { params: Promise<{ locale: s
       {sections.map((section) => (
         <section key={section.id} id={section.id} className="mb-8">
           <h2
-            className="font-mono-display text-lg font-bold tracking-tight mb-3"
-            style={{ color: 'var(--accent-amber)' }}
+            className="font-label text-lg font-bold tracking-tight mb-3"
+            style={{ color: 'var(--accent-bone)' }}
           >
             {section.title}
           </h2>
@@ -206,8 +206,8 @@ export default async function HelpPage({ params }: { params: Promise<{ locale: s
 
       <section className="mb-8">
         <h2
-          className="font-mono-display text-lg font-bold tracking-tight mb-4"
-          style={{ color: 'var(--accent-amber)' }}
+          className="font-label text-lg font-bold tracking-tight mb-4"
+          style={{ color: 'var(--accent-bone)' }}
         >
           {t('faqTitle')}
         </h2>
@@ -222,7 +222,7 @@ export default async function HelpPage({ params }: { params: Promise<{ locale: s
               }}
             >
               <h3
-                className="font-mono-display text-sm font-bold mb-2"
+                className="font-label text-sm font-bold mb-2"
                 style={{ color: 'var(--text-primary)' }}
               >
                 {entry.q}
@@ -234,8 +234,8 @@ export default async function HelpPage({ params }: { params: Promise<{ locale: s
                 <Link
                   href={entry.link.href}
                   locale={entry.link.locale}
-                  className="inline-block mt-2 font-mono-display text-sm font-bold underline underline-offset-2 hover:opacity-80"
-                  style={{ color: 'var(--accent-amber)' }}
+                  className="inline-block mt-2 font-label text-sm font-bold underline underline-offset-2 hover:opacity-80"
+                  style={{ color: 'var(--accent-bone)' }}
                 >
                   {entry.link.label} <span aria-hidden="true">→</span>
                 </Link>
@@ -248,8 +248,8 @@ export default async function HelpPage({ params }: { params: Promise<{ locale: s
       {pointers.map((p) => (
         <section key={p.id} id={p.id} className="mb-8">
           <h2
-            className="font-mono-display text-lg font-bold tracking-tight mb-3"
-            style={{ color: 'var(--accent-amber)' }}
+            className="font-label text-lg font-bold tracking-tight mb-3"
+            style={{ color: 'var(--accent-bone)' }}
           >
             {p.title}
           </h2>
@@ -258,8 +258,8 @@ export default async function HelpPage({ params }: { params: Promise<{ locale: s
           </p>
           <Link
             href={p.href}
-            className="font-mono-display text-sm font-bold underline underline-offset-2 hover:opacity-80"
-            style={{ color: 'var(--accent-amber)' }}
+            className="font-label text-sm font-bold underline underline-offset-2 hover:opacity-80"
+            style={{ color: 'var(--accent-bone)' }}
           >
             {p.label} <span aria-hidden="true">→</span>
           </Link>

@@ -24,8 +24,8 @@ export default async function NamPage() {
   return (
     <main className="max-w-3xl mx-auto px-4 py-10 w-full">
       <h1
-        className="font-mono-display text-3xl font-bold tracking-tight mb-3"
-        style={{ color: 'var(--accent-amber)' }}
+        className="font-label text-3xl font-bold tracking-tight mb-3"
+        style={{ color: 'var(--accent-bone)' }}
       >
         {t('title')}
       </h1>

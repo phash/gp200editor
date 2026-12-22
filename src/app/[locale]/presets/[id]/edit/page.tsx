@@ -38,8 +38,8 @@ export default async function EditPresetPage({ params }: Props) {
   return (
     <main className="max-w-2xl mx-auto px-4 py-8">
       <h1
-        className="font-mono-display text-xl font-bold tracking-tight mb-6"
-        style={{ color: 'var(--accent-amber)' }}
+        className="font-label text-xl font-bold tracking-tight mb-6"
+        style={{ color: 'var(--accent-bone)' }}
       >
         {t('editPreset')}
       </h1>

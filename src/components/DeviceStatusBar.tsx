@@ -55,8 +55,8 @@ export function DeviceStatusBar({
 
   const ledColor =
     status === 'connected'    ? 'var(--accent-green)' :
-    status === 'connecting'   ? 'var(--accent-amber)' :
-    status === 'handshaking'  ? 'var(--accent-amber)' :
+    status === 'connecting'   ? 'var(--accent-bone)' :
+    status === 'handshaking'  ? 'var(--accent-bone)' :
     status === 'error'        ? 'var(--accent-red)'   :
     '#555';
 
@@ -87,17 +87,17 @@ export function DeviceStatusBar({
 
       {/* Status text */}
       {status === 'disconnected' && (
-        <span className="font-mono-display" style={{ color: 'var(--text-muted)' }}>
+        <span className="font-label" style={{ color: 'var(--text-muted)' }}>
           {t('noDevice')}
         </span>
       )}
       {status === 'connecting' && (
-        <span className="font-mono-display" style={{ color: 'var(--accent-amber)' }}>
+        <span className="font-label" style={{ color: 'var(--accent-bone)' }}>
           {t('connecting')}
         </span>
       )}
       {status === 'handshaking' && (
-        <span className="font-mono-display" style={{ color: 'var(--accent-amber)' }}>
+        <span className="font-label" style={{ color: 'var(--accent-bone)' }}>
           {t('handshaking')}
           {midiDevice.handshakeStep && (
             <span style={{ color: 'var(--text-muted)', marginLeft: 8, fontSize: '0.85em' }}>
@@ -107,7 +107,7 @@ export function DeviceStatusBar({
         </span>
       )}
       {status === 'connected' && (
-        <span className="font-mono-display" style={{ color: 'var(--accent-green)', fontSize: '0.8em' }}>
+        <span className="font-label" style={{ color: 'var(--accent-green)', fontSize: '0.8em' }}>
           GP-200
           {midiDevice.deviceInfo && (
             <span style={{ color: 'var(--text-muted)', marginLeft: 4, fontSize: '0.9em' }}>
@@ -120,7 +120,7 @@ export function DeviceStatusBar({
             </span>
           )}
           <span style={{ color: 'var(--text-muted)', marginLeft: 8 }}>
-            · {t('loadSlot')} <strong style={{ color: 'var(--accent-amber)' }}>{slotLabel}</strong>
+            · {t('loadSlot')} <strong style={{ color: 'var(--accent-bone)' }}>{slotLabel}</strong>
             {editingName ? (
               <input
                 autoFocus
@@ -132,8 +132,8 @@ export function DeviceStatusBar({
                   if (e.key === 'Escape') setEditingName(false);
                 }}
                 maxLength={16}
-                className="font-mono-display text-sm bg-transparent border-b outline-none ml-2"
-                style={{ color: 'var(--accent-amber)', borderColor: 'var(--accent-amber)', width: `${Math.max(nameInput.length, 4)}ch` }}
+                className="font-label text-sm bg-transparent border-b outline-none ml-2"
+                style={{ color: 'var(--accent-bone)', borderColor: 'var(--accent-bone)', width: `${Math.max(nameInput.length, 4)}ch` }}
               />
             ) : (
               <span
@@ -153,7 +153,7 @@ export function DeviceStatusBar({
         </span>
       )}
       {status === 'error' && (
-        <span className="font-mono-display" style={{ color: 'var(--accent-red)', fontSize: '0.8em' }}>
+        <span className="font-label" style={{ color: 'var(--accent-red)', fontSize: '0.8em' }}>
           {errorMessage ?? t('error')}
         </span>
       )}
@@ -161,8 +161,8 @@ export function DeviceStatusBar({
       {/* Live-push progress (non-blocking — user can keep editing) */}
       {pushProgress && (
         <div
-          className="flex items-center gap-2 font-mono-display"
-          style={{ fontSize: '0.75em', color: pushProgress.phase === 'done' ? 'var(--accent-green)' : 'var(--accent-amber)' }}
+          className="flex items-center gap-2 font-label"
+          style={{ fontSize: '0.75em', color: pushProgress.phase === 'done' ? 'var(--accent-green)' : 'var(--accent-bone)' }}
           data-testid="push-progress"
           role="status"
           aria-live="polite"
@@ -180,7 +180,7 @@ export function DeviceStatusBar({
                   style={{
                     position: 'absolute', insetBlock: 0, left: 0,
                     width: `${pushProgress.total > 0 ? Math.round((pushProgress.completed / pushProgress.total) * 100) : 0}%`,
-                    background: 'var(--accent-amber)', transition: 'width 0.2s linear',
+                    background: 'var(--accent-bone)', transition: 'width 0.2s linear',
                   }}
                 />
               </span>
@@ -193,15 +193,14 @@ export function DeviceStatusBar({
       {/* Actions */}
       <div className="ml-auto flex gap-2">
         {status === 'disconnected' && !webMidiSupported && (
-          <span className="font-mono-display" style={{ color: 'var(--text-muted)', fontSize: '0.75em' }}>
+          <span className="font-label" style={{ color: 'var(--text-muted)', fontSize: '0.75em' }}>
             {t('chromeOnly')}
           </span>
         )}
         {status === 'disconnected' && webMidiSupported && (
           <button
             onClick={connect}
-            className="font-mono-display text-xs font-bold uppercase px-3 py-1 rounded"
-            style={{ border: '1px solid rgba(212,162,78,0.4)', color: 'var(--accent-amber)', background: 'transparent' }}
+            className="font-label text-sm font-bold px-4 py-1.5 rounded bg-brand text-brand-ink border border-brand hover:bg-brand-hover transition-colors"
           >
             {t('connect')}
           </button>
@@ -209,7 +208,7 @@ export function DeviceStatusBar({
         {status === 'error' && (
           <button
             onClick={connect}
-            className="font-mono-display text-xs font-bold uppercase px-3 py-1 rounded"
+            className="font-label text-xs font-bold uppercase px-3 py-1 rounded"
             style={{ border: '1px solid rgba(255,80,80,0.4)', color: 'var(--accent-red)', background: 'transparent' }}
           >
             {t('retry')}
@@ -220,7 +219,7 @@ export function DeviceStatusBar({
             {slotWriteBusy && onCancelSlotWrite && (
               <button
                 onClick={onCancelSlotWrite}
-                className="font-mono-display text-xs font-bold px-3 py-1 rounded"
+                className="font-label text-xs font-bold px-3 py-1 rounded"
                 style={{ border: '1px solid rgba(255,80,80,0.4)', color: 'var(--accent-red)', background: 'transparent' }}
               >
                 {t('cancelSlotWrite')}
@@ -230,8 +229,8 @@ export function DeviceStatusBar({
             <button
               onClick={onPullRequest}
               disabled={slotWriteBusy}
-              className="font-mono-display text-xs font-bold px-3 py-1 rounded disabled:opacity-40"
-              style={{ border: '1px solid rgba(212,162,78,0.4)', color: 'var(--accent-amber)', background: 'rgba(212,162,78,0.06)' }}
+              className="font-label text-xs font-bold px-3 py-1 rounded disabled:opacity-40"
+              style={{ border: '1px solid rgba(232,220,192,0.4)', color: 'var(--accent-bone)', background: 'rgba(232,220,192,0.06)' }}
             >
               {t('pull')}
             </button>
@@ -240,7 +239,7 @@ export function DeviceStatusBar({
               <button
                 onClick={() => setSaveConfirm(true)}
                 disabled={slotWriteBusy}
-                className="font-mono-display text-xs font-bold px-3 py-1 rounded disabled:opacity-40"
+                className="font-label text-xs font-bold px-3 py-1 rounded disabled:opacity-40"
                 style={{ border: '1px solid rgba(74,222,128,0.4)', color: 'var(--accent-green)', background: 'rgba(74,222,128,0.06)' }}
               >
                 {t('saveToActiveSlot', { slot: slotLabel })}
@@ -250,15 +249,15 @@ export function DeviceStatusBar({
             <button
               onClick={onPushRequest}
               disabled={!hasPreset || slotWriteBusy}
-              className="font-mono-display text-xs font-bold px-3 py-1 rounded disabled:opacity-40"
-              style={{ border: '1px solid rgba(212,162,78,0.4)', color: 'var(--accent-amber)', background: 'rgba(212,162,78,0.06)' }}
+              className="font-label text-xs font-bold px-3 py-1 rounded disabled:opacity-40"
+              style={{ border: '1px solid rgba(232,220,192,0.4)', color: 'var(--accent-bone)', background: 'rgba(232,220,192,0.06)' }}
             >
               {t('push')}
             </button>
             )}
             <button
               onClick={disconnect}
-              className="font-mono-display text-xs px-2 py-1 rounded"
+              className="font-label text-xs px-2 py-1 rounded"
               style={{ color: 'var(--text-muted)', opacity: 0.5 }}
             >
               ×
@@ -279,7 +278,7 @@ export function DeviceStatusBar({
               <div className="flex flex-col items-center gap-4 py-4">
                 <div className="w-8 h-8 border-2 rounded-full animate-spin"
                   style={{ borderColor: 'var(--accent-green)', borderTopColor: 'transparent' }} />
-                <p className="text-sm font-mono-display" style={{ color: 'var(--accent-green)' }}>
+                <p className="text-sm font-label" style={{ color: 'var(--accent-green)' }}>
                   {t('savingToSlot', { slot: slotLabel })}
                 </p>
               </div>

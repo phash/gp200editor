@@ -19,7 +19,7 @@ export const WHATS_NEW_SHOW_DELAY_MS = 1200;
 const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
 const linkClass =
-  'text-[var(--accent-amber)] underline underline-offset-2 decoration-[var(--accent-amber-dim)] hover:decoration-[var(--accent-amber)] hover:text-[var(--text-primary)] transition-colors';
+  'text-[var(--accent-bone)] underline underline-offset-2 decoration-[var(--accent-bone-dim)] hover:decoration-[var(--accent-bone)] hover:text-[var(--text-primary)] transition-colors';
 
 /**
  * One-time announcement dialog: what's new, how to test it, where to give
@@ -141,8 +141,8 @@ export function WhatsNewDialog() {
         className="relative w-full max-w-lg max-h-[90vh] overflow-y-auto rounded-xl p-6 focus:outline-none"
         style={{
           background: 'var(--bg-surface)',
-          border: '1px solid var(--accent-amber-dim)',
-          boxShadow: '0 8px 32px rgba(0,0,0,0.6), 0 0 0 1px rgba(212,162,78,0.08)',
+          border: '1px solid var(--accent-bone-dim)',
+          boxShadow: '0 8px 32px rgba(0,0,0,0.6), 0 0 0 1px rgba(232,220,192,0.08)',
         }}
       >
         <button
@@ -158,9 +158,9 @@ export function WhatsNewDialog() {
           <span
             aria-hidden="true"
             className="inline-block h-2.5 w-2.5 rounded-full"
-            style={{ background: 'var(--accent-amber)', boxShadow: '0 0 8px var(--accent-amber)' }}
+            style={{ background: 'var(--accent-bone)', boxShadow: '0 0 8px var(--accent-bone)' }}
           />
-          <h2 id={titleId} className="font-mono-display text-lg font-bold" style={{ color: 'var(--accent-amber)' }}>
+          <h2 id={titleId} className="font-label text-lg font-bold" style={{ color: 'var(--accent-bone)' }}>
             {t('title')}
           </h2>
         </div>
@@ -170,26 +170,26 @@ export function WhatsNewDialog() {
         </p>
 
         <section className="mb-5">
-          <h3 className="mb-2 font-mono-display text-xs font-semibold uppercase tracking-wider" style={{ color: 'var(--text-secondary)' }}>
+          <h3 className="mb-2 font-label text-xs font-semibold uppercase tracking-wider" style={{ color: 'var(--text-secondary)' }}>
             {t('newHeading')}
           </h3>
           <ul className="space-y-2 text-sm leading-relaxed" style={{ color: 'var(--text-primary)' }}>
             <li>
-              <strong style={{ color: 'var(--accent-amber)' }}>{t('paramsTitle')}.</strong> {t('paramsBody')}
+              <strong style={{ color: 'var(--accent-bone)' }}>{t('paramsTitle')}.</strong> {t('paramsBody')}
             </li>
             <li style={{ color: 'var(--text-secondary)' }}>{t('fixesBody')}</li>
             <li>
-              <strong style={{ color: 'var(--accent-amber)' }}>{t('namTitle')}.</strong>{' '}
+              <strong style={{ color: 'var(--accent-bone)' }}>{t('namTitle')}.</strong>{' '}
               <span style={{ color: 'var(--text-secondary)' }}>{t('namBody')}</span>
             </li>
           </ul>
         </section>
 
         <section className="mb-5">
-          <h3 className="mb-2 font-mono-display text-xs font-semibold uppercase tracking-wider" style={{ color: 'var(--text-secondary)' }}>
+          <h3 className="mb-2 font-label text-xs font-semibold uppercase tracking-wider" style={{ color: 'var(--text-secondary)' }}>
             {t('testHeading')}
           </h3>
-          <ol className="list-decimal space-y-1 pl-5 text-sm leading-relaxed marker:text-[var(--accent-amber)]" style={{ color: 'var(--text-primary)' }}>
+          <ol className="list-decimal space-y-1 pl-5 text-sm leading-relaxed marker:text-[var(--accent-bone)]" style={{ color: 'var(--text-primary)' }}>
             {steps.map((step, i) => (
               <li key={i}>{step}</li>
             ))}
@@ -197,7 +197,7 @@ export function WhatsNewDialog() {
         </section>
 
         <section className="mb-5">
-          <h3 className="mb-2 font-mono-display text-xs font-semibold uppercase tracking-wider" style={{ color: 'var(--text-secondary)' }}>
+          <h3 className="mb-2 font-label text-xs font-semibold uppercase tracking-wider" style={{ color: 'var(--text-secondary)' }}>
             {t('feedbackHeading')}
           </h3>
           <p className="mb-2 text-sm leading-relaxed" style={{ color: 'var(--text-primary)' }}>
@@ -232,7 +232,7 @@ export function WhatsNewDialog() {
               type="checkbox"
               checked={dontShowAgain}
               onChange={(e) => setDontShowAgain(e.target.checked)}
-              className="h-4 w-4 accent-[var(--accent-amber)]"
+              className="h-4 w-4 accent-[var(--accent-bone)]"
             />
             {t('dontShowAgain')}
           </label>
@@ -240,7 +240,7 @@ export function WhatsNewDialog() {
             <button
               type="button"
               onClick={() => close()}
-              className="rounded-lg px-4 py-2 font-mono-display text-sm text-[var(--text-secondary)] transition-colors hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)]"
+              className="rounded-lg px-4 py-2 font-label text-sm text-[var(--text-secondary)] transition-colors hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)]"
               style={{ border: '1px solid var(--border-active)' }}
             >
               {t('close')}
@@ -249,8 +249,8 @@ export function WhatsNewDialog() {
               <Link
                 href="/editor"
                 onClick={closeForNavigation}
-                className="rounded-lg px-4 py-2 font-mono-display text-sm font-bold no-underline transition-all hover:brightness-110 hover:shadow-[0_0_10px_rgba(212,162,78,0.4)]"
-                style={{ background: 'var(--accent-amber)', color: 'var(--bg-deep)' }}
+                className="rounded-lg px-4 py-2 font-label text-sm font-bold no-underline transition-all hover:brightness-110 hover:shadow-[0_0_10px_rgba(232,220,192,0.4)]"
+                style={{ background: 'var(--brand)', color: 'var(--brand-ink)' }}
               >
                 {t('openEditor')}
               </Link>

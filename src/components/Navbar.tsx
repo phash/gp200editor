@@ -70,7 +70,7 @@ export function Navbar() {
   }, [pathname]);
 
   // Critical wins visually — red dot with the critical count if any exist,
-  // otherwise an amber dot with the error count. Nothing when both are zero.
+  // otherwise an orange dot with the error count. Nothing when both are zero.
   const badgeCount = unresolvedCritical > 0 ? unresolvedCritical : unresolvedError;
   const badgeColor = unresolvedCritical > 0 ? '#ef4444' : '#f97316';
 
@@ -90,15 +90,15 @@ export function Navbar() {
       role="navigation"
       aria-label={t('title')}
       className="relative flex items-center justify-between px-4 sm:px-6 py-3 border-b"
-      style={{ background: 'var(--bg-surface)', borderColor: 'var(--border-subtle)' }}
+      style={{ background: 'var(--bg-surface)', borderColor: 'var(--brand)', borderBottomWidth: 3 }}
     >
       <div className="flex items-center gap-3">
-        <Link href="/" className="font-mono-display text-base sm:text-lg font-bold tracking-tight whitespace-nowrap" data-testid="nav-home-link"
-          style={{ color: 'var(--accent-amber)' }}>
+        <Link href="/" className="font-stencil text-lg sm:text-2xl leading-none whitespace-nowrap" data-testid="nav-home-link"
+          style={{ color: 'var(--accent-bone)' }}>
           {t('title')}
         </Link>
         {/* FW badge steps aside at xl–2xl: the full link row plus both donation pills needs the room at 1280px */}
-        <span className="hidden lg:inline xl:hidden 2xl:inline whitespace-nowrap font-mono-display text-[10px] tracking-wider uppercase px-1.5 py-0.5 rounded"
+        <span className="hidden lg:inline xl:hidden 2xl:inline whitespace-nowrap font-label text-[10px] tracking-wider uppercase px-1.5 py-0.5 rounded"
           style={{ color: 'var(--text-muted)', border: '1px solid var(--border-subtle)' }}>
           FW 1.8.0
         </span>
@@ -110,7 +110,7 @@ export function Navbar() {
           {...EXTERNAL_LINK_ATTRS}
           data-testid="nav-support-cta"
           {...trackAttrs('Support', 'BuyMeACoffee', 'nav')}
-          className="flex items-center gap-2 whitespace-nowrap font-mono-display text-sm font-bold px-4 py-1.5 rounded transition-all bg-[rgba(255,221,51,0.08)] hover:bg-[rgba(255,221,51,0.2)] hover:shadow-[0_0_12px_rgba(255,221,51,0.4)]"
+          className="flex items-center gap-2 whitespace-nowrap font-label text-sm font-bold px-4 py-1.5 rounded transition-all bg-[rgba(255,221,51,0.08)] hover:bg-[rgba(255,221,51,0.2)] hover:shadow-[0_0_12px_rgba(255,221,51,0.4)]"
           style={{
             border: '1px solid rgba(255,221,51,0.4)',
             color: '#ffdd33',
@@ -128,7 +128,7 @@ export function Navbar() {
           title={t('paypalTitle')}
           data-testid="nav-paypal-cta"
           {...trackAttrs('Support', 'PayPal', 'nav')}
-          className="flex items-center whitespace-nowrap font-mono-display text-sm font-bold px-4 py-1.5 rounded transition-all bg-[rgba(0,156,222,0.08)] hover:bg-[rgba(0,156,222,0.2)] hover:shadow-[0_0_12px_rgba(0,156,222,0.4)]"
+          className="flex items-center whitespace-nowrap font-label text-sm font-bold px-4 py-1.5 rounded transition-all bg-[rgba(0,156,222,0.08)] hover:bg-[rgba(0,156,222,0.2)] hover:shadow-[0_0_12px_rgba(0,156,222,0.4)]"
           style={PAYPAL_STYLE}
         >
           {t('paypalCta')}
@@ -139,11 +139,11 @@ export function Navbar() {
           it stays reachable in the hamburger menu there. */}
       <div className="xl:hidden ml-auto mr-2 sm:mr-3 flex items-center gap-1.5">
         <Link href={feedbackHref} title={t('feedbackTitle')} data-testid="nav-feedback-cta-mobile"
-          className="flex items-center gap-1 whitespace-nowrap font-mono-display text-xs font-bold px-2 sm:px-2.5 py-1 rounded"
+          className="flex items-center gap-1 whitespace-nowrap font-label text-xs font-bold px-2 sm:px-2.5 py-1 rounded"
           style={{
-            border: '1px solid var(--accent-amber)',
-            color: 'var(--accent-amber)',
-            background: 'rgba(212,162,78,0.12)',
+            border: '1px solid var(--accent-bone)',
+            color: 'var(--accent-bone)',
+            background: 'rgba(232,220,192,0.12)',
             textDecoration: 'none',
           }}>
           <span aria-hidden="true">💬</span>
@@ -157,7 +157,7 @@ export function Navbar() {
           title={t('paypalTitle')}
           data-testid="nav-paypal-cta-mobile"
           {...trackAttrs('Support', 'PayPal', 'nav-mobile')}
-          className="flex items-center whitespace-nowrap font-mono-display text-xs font-bold px-2 sm:px-2.5 py-1 rounded transition-all bg-[rgba(0,156,222,0.08)] hover:bg-[rgba(0,156,222,0.2)]"
+          className="flex items-center whitespace-nowrap font-label text-xs font-bold px-2 sm:px-2.5 py-1 rounded transition-all bg-[rgba(0,156,222,0.08)] hover:bg-[rgba(0,156,222,0.2)]"
           style={PAYPAL_STYLE}
         >
           <span className="min-[360px]:hidden"><PayPalMark /></span>
@@ -170,7 +170,7 @@ export function Navbar() {
           title={t('supportCta')}
           data-testid="nav-support-cta-mobile"
           {...trackAttrs('Support', 'BuyMeACoffee', 'nav-mobile')}
-          className="hidden sm:flex items-center font-mono-display text-xs px-2.5 py-1 rounded transition-all bg-[rgba(255,221,51,0.08)] hover:bg-[rgba(255,221,51,0.2)]"
+          className="hidden sm:flex items-center font-label text-xs px-2.5 py-1 rounded transition-all bg-[rgba(255,221,51,0.08)] hover:bg-[rgba(255,221,51,0.2)]"
           style={BMC_PILL_STYLE}
         >
           <span aria-hidden="true">🎸</span>
@@ -192,42 +192,42 @@ export function Navbar() {
           which is why the FW badge hides at xl–2xl) — tests/e2e/nav-donate.spec.ts enforces it.
           Re-run that spec when adding a link or lengthening a nav string. */}
       <div className="hidden xl:flex gap-5 items-center text-sm whitespace-nowrap">
-        <Link href="/" className="transition-colors hover:text-[var(--accent-amber)]"
-          style={{ color: pathname === '/' ? 'var(--accent-amber)' : 'var(--text-secondary)' }}
+        <Link href="/" className="transition-colors hover:text-[var(--accent-bone)]"
+          style={{ color: pathname === '/' ? 'var(--accent-bone)' : 'var(--text-secondary)' }}
           data-testid="nav-link-home">
           {t('home')}
         </Link>
-        <Link href="/editor" className="transition-colors hover:text-[var(--accent-amber)]"
-          style={{ color: pathname === '/editor' ? 'var(--accent-amber)' : 'var(--text-secondary)' }}
+        <Link href="/editor" className="transition-colors hover:text-[var(--accent-bone)]"
+          style={{ color: pathname === '/editor' ? 'var(--accent-bone)' : 'var(--text-secondary)' }}
           data-testid="nav-link-editor">
           {t('editor')}
         </Link>
-        <Link href="/playlists" className="transition-colors hover:text-[var(--accent-amber)]"
-          style={{ color: pathname === '/playlists' ? 'var(--accent-amber)' : 'var(--text-secondary)' }}
+        <Link href="/playlists" className="transition-colors hover:text-[var(--accent-bone)]"
+          style={{ color: pathname === '/playlists' ? 'var(--accent-bone)' : 'var(--text-secondary)' }}
           data-testid="nav-link-playlists">
           {t('playlists')}
         </Link>
-        <Link href="/gallery" className="transition-colors hover:text-[var(--accent-amber)]"
-          style={{ color: pathname === '/gallery' ? 'var(--accent-amber)' : 'var(--text-secondary)' }}
+        <Link href="/gallery" className="transition-colors hover:text-[var(--accent-bone)]"
+          style={{ color: pathname === '/gallery' ? 'var(--accent-bone)' : 'var(--text-secondary)' }}
           data-testid="nav-link-gallery">
           {t('gallery')}
         </Link>
-        <Link href="/help" className="transition-colors hover:text-[var(--accent-amber)]"
-          style={{ color: pathname === '/help' ? 'var(--accent-amber)' : 'var(--text-secondary)' }}
+        <Link href="/help" className="transition-colors hover:text-[var(--accent-bone)]"
+          style={{ color: pathname === '/help' ? 'var(--accent-bone)' : 'var(--text-secondary)' }}
           data-testid="nav-link-help">
           {t('help')}
         </Link>
-        <Link href="/changelog" className="transition-colors hover:text-[var(--accent-amber)]"
-          style={{ color: pathname === '/changelog' ? 'var(--accent-amber)' : 'var(--text-secondary)' }}
+        <Link href="/changelog" className="transition-colors hover:text-[var(--accent-bone)]"
+          style={{ color: pathname === '/changelog' ? 'var(--accent-bone)' : 'var(--text-secondary)' }}
           data-testid="nav-link-changelog">
           {t('changelog')}
         </Link>
         <Link href={feedbackHref} title={t('feedbackTitle')} data-testid="nav-feedback-cta"
-          className="flex items-center gap-1.5 whitespace-nowrap font-mono-display text-sm font-bold px-3.5 py-1.5 rounded transition-all hover:bg-[rgba(212,162,78,0.28)] hover:shadow-[0_0_12px_rgba(212,162,78,0.45)]"
+          className="flex items-center gap-1.5 whitespace-nowrap font-label text-sm font-bold px-3.5 py-1.5 rounded transition-all hover:bg-[rgba(232,220,192,0.28)] hover:shadow-[0_0_12px_rgba(232,220,192,0.45)]"
           style={{
-            border: '1px solid var(--accent-amber)',
-            color: 'var(--accent-amber)',
-            background: pathname === '/feedback' ? 'rgba(212,162,78,0.28)' : 'rgba(212,162,78,0.12)',
+            border: '1px solid var(--accent-bone)',
+            color: 'var(--accent-bone)',
+            background: pathname === '/feedback' ? 'rgba(232,220,192,0.28)' : 'rgba(232,220,192,0.12)',
             textDecoration: 'none',
           }}>
           <span aria-hidden="true">💬</span>
@@ -235,22 +235,22 @@ export function Navbar() {
         </Link>
         {username ? (
           <>
-            <Link href="/profile" className="transition-colors hover:text-[var(--accent-amber)]"
+            <Link href="/profile" className="transition-colors hover:text-[var(--accent-bone)]"
               style={{ color: 'var(--text-secondary)' }} data-testid="nav-link-profile">
               {t('profile')}
             </Link>
-            <Link href="/presets" className="transition-colors hover:text-[var(--accent-amber)]"
+            <Link href="/presets" className="transition-colors hover:text-[var(--accent-bone)]"
               style={{ color: 'var(--text-secondary)' }} data-testid="nav-link-presets">
               {t('presets')}
             </Link>
             <button onClick={handleLogout} data-testid="nav-logout"
-              className="transition-colors hover:text-[var(--accent-amber)]"
+              className="transition-colors hover:text-[var(--accent-bone)]"
               style={{ color: 'var(--text-secondary)' }}>
               {t('logout')}
             </button>
           </>
         ) : (
-          <Link href="/auth/login" className="transition-colors hover:text-[var(--accent-amber)]"
+          <Link href="/auth/login" className="transition-colors hover:text-[var(--accent-bone)]"
             style={{ color: 'var(--text-secondary)' }} data-testid="nav-link-login">
             {tAuth('login')}
           </Link>
@@ -260,7 +260,7 @@ export function Navbar() {
           {...EXTERNAL_LINK_ATTRS}
           aria-label={`${t('discordTitle')} ${t('opensNewTab')}`}
           title={t('discordTitle')}
-          className="font-mono-display text-xs px-2.5 py-1 rounded transition-all flex items-center gap-1 bg-[rgba(88,101,242,0.08)] hover:bg-[rgba(88,101,242,0.2)] hover:shadow-[0_0_8px_rgba(88,101,242,0.3)]"
+          className="font-label text-xs px-2.5 py-1 rounded transition-all flex items-center gap-1 bg-[rgba(88,101,242,0.08)] hover:bg-[rgba(88,101,242,0.2)] hover:shadow-[0_0_8px_rgba(88,101,242,0.3)]"
           style={{
             border: '1px solid rgba(88,101,242,0.3)',
             color: '#5865F2',
@@ -278,7 +278,7 @@ export function Navbar() {
           title={t('supportCta')}
           data-testid="nav-support-cta-compact"
           {...trackAttrs('Support', 'BuyMeACoffee', 'nav-compact')}
-          className="2xl:hidden font-mono-display text-xs px-2.5 py-1 rounded transition-all bg-[rgba(255,221,51,0.08)] hover:bg-[rgba(255,221,51,0.2)] hover:shadow-[0_0_8px_rgba(255,221,51,0.3)]"
+          className="2xl:hidden font-label text-xs px-2.5 py-1 rounded transition-all bg-[rgba(255,221,51,0.08)] hover:bg-[rgba(255,221,51,0.2)] hover:shadow-[0_0_8px_rgba(255,221,51,0.3)]"
           style={BMC_PILL_STYLE}
         >
           <span aria-hidden="true">🎸</span>
@@ -290,7 +290,7 @@ export function Navbar() {
           title={t('paypalTitle')}
           data-testid="nav-paypal-cta-compact"
           {...trackAttrs('Support', 'PayPal', 'nav-compact')}
-          className="2xl:hidden font-mono-display text-xs font-bold px-2.5 py-1 rounded transition-all bg-[rgba(0,156,222,0.08)] hover:bg-[rgba(0,156,222,0.2)] hover:shadow-[0_0_8px_rgba(0,156,222,0.3)]"
+          className="2xl:hidden font-label text-xs font-bold px-2.5 py-1 rounded transition-all bg-[rgba(0,156,222,0.08)] hover:bg-[rgba(0,156,222,0.2)] hover:shadow-[0_0_8px_rgba(0,156,222,0.3)]"
           style={PAYPAL_STYLE}
         >
           {/* PayPal mark like the 🎸 pill beside it — the word would overflow the row at 1280px when logged in */}
@@ -298,18 +298,18 @@ export function Navbar() {
         </a>
         <LocaleSwitcher />
         {role === 'ADMIN' && (
-          <Link href="/admin" className="font-mono-display text-xs px-2.5 py-1 rounded transition-all relative"
+          <Link href="/admin" className="font-label text-xs px-2.5 py-1 rounded transition-all relative"
             style={{
-              border: '1px solid rgba(245,158,11,0.3)',
-              color: 'var(--accent-amber)',
-              background: pathname === '/admin' ? 'rgba(245,158,11,0.15)' : 'transparent',
+              border: '1px solid rgba(232,220,192,0.3)',
+              color: 'var(--accent-bone)',
+              background: pathname === '/admin' ? 'rgba(232,220,192,0.15)' : 'transparent',
             }}
             data-testid="nav-link-admin">
             {t('admin')}
             {newFeedback > 0 && (
               <span
-                className="absolute -top-1.5 -left-1.5 min-w-[16px] h-4 px-1 rounded-full flex items-center justify-center font-mono-display text-[9px] font-bold leading-none"
-                style={{ background: 'var(--accent-amber)', color: '#111' }}
+                className="absolute -top-1.5 -left-1.5 min-w-[16px] h-4 px-1 rounded-full flex items-center justify-center font-label text-[9px] font-bold leading-none"
+                style={{ background: 'var(--brand)', color: 'var(--brand-ink)' }}
                 title={t('newFeedback', { count: newFeedback })}
                 data-testid="nav-admin-feedback-badge"
               >
@@ -318,7 +318,7 @@ export function Navbar() {
             )}
             {badgeCount > 0 && (
               <span
-                className="absolute -top-1.5 -right-1.5 min-w-[16px] h-4 px-1 rounded-full flex items-center justify-center font-mono-display text-[9px] font-bold leading-none"
+                className="absolute -top-1.5 -right-1.5 min-w-[16px] h-4 px-1 rounded-full flex items-center justify-center font-label text-[9px] font-bold leading-none"
                 style={{ background: badgeColor, color: '#fff' }}
                 title={`${unresolvedCritical} critical · ${unresolvedError} error (unresolved)`}
               >
@@ -336,46 +336,46 @@ export function Navbar() {
           className="xl:hidden absolute top-full left-0 right-0 flex flex-col gap-3 px-6 py-4 text-sm z-40"
           style={{ background: 'var(--bg-surface)', borderBottom: '1px solid var(--border-subtle)' }}
         >
-          <Link href="/" onClick={() => setMobileOpen(false)} className="transition-colors hover:text-[var(--accent-amber)]"
-            style={{ color: pathname === '/' ? 'var(--accent-amber)' : 'var(--text-secondary)' }}>
+          <Link href="/" onClick={() => setMobileOpen(false)} className="transition-colors hover:text-[var(--accent-bone)]"
+            style={{ color: pathname === '/' ? 'var(--accent-bone)' : 'var(--text-secondary)' }}>
             {t('home')}
           </Link>
-          <Link href="/editor" onClick={() => setMobileOpen(false)} className="transition-colors hover:text-[var(--accent-amber)]"
-            style={{ color: pathname === '/editor' ? 'var(--accent-amber)' : 'var(--text-secondary)' }}>
+          <Link href="/editor" onClick={() => setMobileOpen(false)} className="transition-colors hover:text-[var(--accent-bone)]"
+            style={{ color: pathname === '/editor' ? 'var(--accent-bone)' : 'var(--text-secondary)' }}>
             {t('editor')}
           </Link>
-          <Link href="/playlists" onClick={() => setMobileOpen(false)} className="transition-colors hover:text-[var(--accent-amber)]"
-            style={{ color: pathname === '/playlists' ? 'var(--accent-amber)' : 'var(--text-secondary)' }}>
+          <Link href="/playlists" onClick={() => setMobileOpen(false)} className="transition-colors hover:text-[var(--accent-bone)]"
+            style={{ color: pathname === '/playlists' ? 'var(--accent-bone)' : 'var(--text-secondary)' }}>
             {t('playlists')}
           </Link>
-          <Link href="/gallery" onClick={() => setMobileOpen(false)} className="transition-colors hover:text-[var(--accent-amber)]"
-            style={{ color: pathname === '/gallery' ? 'var(--accent-amber)' : 'var(--text-secondary)' }}>
+          <Link href="/gallery" onClick={() => setMobileOpen(false)} className="transition-colors hover:text-[var(--accent-bone)]"
+            style={{ color: pathname === '/gallery' ? 'var(--accent-bone)' : 'var(--text-secondary)' }}>
             {t('gallery')}
           </Link>
-          <Link href="/help" onClick={() => setMobileOpen(false)} className="transition-colors hover:text-[var(--accent-amber)]"
-            style={{ color: pathname === '/help' ? 'var(--accent-amber)' : 'var(--text-secondary)' }}>
+          <Link href="/help" onClick={() => setMobileOpen(false)} className="transition-colors hover:text-[var(--accent-bone)]"
+            style={{ color: pathname === '/help' ? 'var(--accent-bone)' : 'var(--text-secondary)' }}>
             {t('help')}
           </Link>
-          <Link href="/changelog" onClick={() => setMobileOpen(false)} className="transition-colors hover:text-[var(--accent-amber)]"
-            style={{ color: pathname === '/changelog' ? 'var(--accent-amber)' : 'var(--text-secondary)' }}>
+          <Link href="/changelog" onClick={() => setMobileOpen(false)} className="transition-colors hover:text-[var(--accent-bone)]"
+            style={{ color: pathname === '/changelog' ? 'var(--accent-bone)' : 'var(--text-secondary)' }}>
             {t('changelog')}
           </Link>
           {role === 'ADMIN' && (
             <Link href="/admin" onClick={() => setMobileOpen(false)}
-              className="transition-colors hover:text-[var(--accent-amber)] relative"
-              style={{ color: pathname === '/admin' ? 'var(--accent-amber)' : 'var(--text-secondary)' }}>
+              className="transition-colors hover:text-[var(--accent-bone)] relative"
+              style={{ color: pathname === '/admin' ? 'var(--accent-bone)' : 'var(--text-secondary)' }}>
               {t('admin')}
               {newFeedback > 0 && (
                 <span
-                  className="inline-block min-w-[16px] h-4 px-1 rounded-full ml-2 font-mono-display text-[9px] font-bold leading-none text-center"
-                  style={{ background: 'var(--accent-amber)', color: '#111', lineHeight: '16px' }}
+                  className="inline-block min-w-[16px] h-4 px-1 rounded-full ml-2 font-label text-[9px] font-bold leading-none text-center"
+                  style={{ background: 'var(--brand)', color: 'var(--brand-ink)', lineHeight: '16px' }}
                 >
                   💬{newFeedback > 99 ? '99+' : newFeedback}
                 </span>
               )}
               {badgeCount > 0 && (
                 <span
-                  className="inline-block min-w-[16px] h-4 px-1 rounded-full ml-2 font-mono-display text-[9px] font-bold leading-none text-center"
+                  className="inline-block min-w-[16px] h-4 px-1 rounded-full ml-2 font-label text-[9px] font-bold leading-none text-center"
                   style={{ background: badgeColor, color: '#fff', lineHeight: '16px' }}
                 >
                   {badgeCount > 99 ? '99+' : badgeCount}
@@ -385,22 +385,22 @@ export function Navbar() {
           )}
           {username ? (
             <>
-              <Link href="/profile" onClick={() => setMobileOpen(false)} className="transition-colors hover:text-[var(--accent-amber)]"
+              <Link href="/profile" onClick={() => setMobileOpen(false)} className="transition-colors hover:text-[var(--accent-bone)]"
                 style={{ color: 'var(--text-secondary)' }}>
                 {t('profile')}
               </Link>
-              <Link href="/presets" onClick={() => setMobileOpen(false)} className="transition-colors hover:text-[var(--accent-amber)]"
+              <Link href="/presets" onClick={() => setMobileOpen(false)} className="transition-colors hover:text-[var(--accent-bone)]"
                 style={{ color: 'var(--text-secondary)' }}>
                 {t('presets')}
               </Link>
               <button onClick={() => { setMobileOpen(false); handleLogout(); }}
-                className="text-left transition-colors hover:text-[var(--accent-amber)]"
+                className="text-left transition-colors hover:text-[var(--accent-bone)]"
                 style={{ color: 'var(--text-secondary)' }}>
                 {t('logout')}
               </button>
             </>
           ) : (
-            <Link href="/auth/login" onClick={() => setMobileOpen(false)} className="transition-colors hover:text-[var(--accent-amber)]"
+            <Link href="/auth/login" onClick={() => setMobileOpen(false)} className="transition-colors hover:text-[var(--accent-bone)]"
               style={{ color: 'var(--text-secondary)' }}>
               {tAuth('login')}
             </Link>
@@ -408,7 +408,7 @@ export function Navbar() {
           <a
             href={BUY_ME_A_COFFEE_URL}
             {...EXTERNAL_LINK_ATTRS}
-            className="font-mono-display text-sm font-bold px-3 py-2 rounded text-center bg-[rgba(255,221,51,0.08)]"
+            className="font-label text-sm font-bold px-3 py-2 rounded text-center bg-[rgba(255,221,51,0.08)]"
             style={{
               border: '1px solid rgba(255,221,51,0.4)',
               color: '#ffdd33',
@@ -421,7 +421,7 @@ export function Navbar() {
           <a
             href={PAYPAL_ME_URL}
             {...EXTERNAL_LINK_ATTRS}
-            className="font-mono-display text-sm font-bold px-3 py-2 rounded text-center bg-[rgba(0,156,222,0.08)]"
+            className="font-label text-sm font-bold px-3 py-2 rounded text-center bg-[rgba(0,156,222,0.08)]"
             style={PAYPAL_STYLE}
           >
             {t('paypalCta')}
@@ -441,10 +441,10 @@ export function Navbar() {
                     router.replace(pathname, { locale: l });
                   }}
                   aria-label={meta.code}
-                  className="font-mono-display text-xs px-2 py-1 rounded flex items-center gap-1"
+                  className="font-label text-xs px-2 py-1 rounded flex items-center gap-1"
                   style={{
-                    border: locale === l ? '1px solid var(--accent-amber)' : '1px solid var(--border-subtle)',
-                    color: locale === l ? 'var(--accent-amber)' : 'var(--text-secondary)',
+                    border: locale === l ? '1px solid var(--accent-bone)' : '1px solid var(--border-subtle)',
+                    color: locale === l ? 'var(--accent-bone)' : 'var(--text-secondary)',
                   }}
                 >
                   <span aria-hidden="true">{meta.flag}</span>

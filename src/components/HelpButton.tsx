@@ -12,7 +12,7 @@ export function HelpButton({ section }: HelpButtonProps) {
   return (
     <Link
       href={`/help#${section}`}
-      className="help-btn inline-flex items-center justify-center w-6 h-6 rounded-full font-mono-display text-[10px] font-bold transition-all duration-150"
+      className="help-btn inline-flex items-center justify-center w-6 h-6 rounded-full font-label text-[10px] font-bold transition-all duration-150"
       style={{
         border: '1px solid var(--border-subtle)',
         color: 'var(--text-muted)',
@@ -22,8 +22,8 @@ export function HelpButton({ section }: HelpButtonProps) {
       ?
       <style>{`
         .help-btn:hover {
-          border-color: var(--accent-amber) !important;
-          color: var(--accent-amber) !important;
+          border-color: var(--accent-bone) !important;
+          color: var(--accent-bone) !important;
         }
       `}</style>
     </Link>

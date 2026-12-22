@@ -39,8 +39,8 @@ export default async function PresetsPage() {
   return (
     <main className="max-w-4xl mx-auto px-4 py-8">
       <h1
-        className="font-mono-display text-xl font-bold tracking-tight mb-6"
-        style={{ color: 'var(--accent-amber)' }}
+        className="font-label text-xl font-bold tracking-tight mb-6"
+        style={{ color: 'var(--accent-bone)' }}
       >
         {t('title')}
       </h1>

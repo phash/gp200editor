@@ -89,8 +89,8 @@ export default async function GalleryPage({ params }: Props) {
     <main className="max-w-5xl mx-auto px-4 py-8">
       <div className="flex items-center gap-3 mb-6">
         <h1
-          className="font-mono-display text-xl font-bold tracking-tight"
-          style={{ color: 'var(--accent-amber)' }}
+          className="font-label text-xl font-bold tracking-tight"
+          style={{ color: 'var(--accent-bone)' }}
         >
           {t('title')}
         </h1>
@@ -101,7 +101,7 @@ export default async function GalleryPage({ params }: Props) {
       {recent.length > 0 && (
         <section className="mt-16 pt-8" style={{ borderTop: '1px solid var(--border-subtle)' }}>
           <h2
-            className="font-mono-display text-sm uppercase tracking-wider mb-4"
+            className="font-label text-sm uppercase tracking-wider mb-4"
             style={{ color: 'var(--text-muted)' }}
           >
             {t('recentHeading')}
@@ -111,8 +111,8 @@ export default async function GalleryPage({ params }: Props) {
               <li key={p.id} className="flex flex-wrap items-baseline gap-2">
                 <Link
                   href={`/share/${p.shareToken}`}
-                  className="font-mono-display hover:underline"
-                  style={{ color: 'var(--accent-amber)' }}
+                  className="font-label hover:underline"
+                  style={{ color: 'var(--accent-bone)' }}
                 >
                   {p.name}
                 </Link>

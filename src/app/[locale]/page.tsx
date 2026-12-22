@@ -61,13 +61,13 @@ export default async function HomePage({ params }: Props) {
       {/* ───────── Hero ───────── */}
       <section className="mb-14 text-center">
         <p
-          className="font-mono-display text-xs uppercase tracking-widest mb-3"
-          style={{ color: 'var(--accent-amber)' }}
+          className="font-label text-xs uppercase tracking-widest mb-3"
+          style={{ color: 'var(--accent-bone)' }}
         >
           {t('hero.tagline')}
         </p>
         <h1
-          className="font-mono-display text-4xl md:text-5xl font-bold tracking-tight mb-5"
+          className="font-label text-4xl md:text-5xl font-bold tracking-tight mb-5"
           style={{ color: 'var(--text-primary)' }}
         >
           {t('hero.headline')}
@@ -83,11 +83,11 @@ export default async function HomePage({ params }: Props) {
           {(['free', 'adFree', 'openSource', 'linux'] as const).map((badge) => (
             <span
               key={badge}
-              className="font-mono-display text-[11px] uppercase tracking-wider px-3 py-1 rounded"
+              className="font-label text-[11px] uppercase tracking-wider px-3 py-1 rounded"
               style={{
-                color: 'var(--accent-amber)',
-                background: 'var(--glow-amber)',
-                border: '1px solid var(--accent-amber-dim)',
+                color: 'var(--accent-bone)',
+                background: 'var(--glow-bone)',
+                border: '1px solid var(--accent-bone-dim)',
               }}
             >
               {t(`hero.badges.${badge}`)}
@@ -98,13 +98,13 @@ export default async function HomePage({ params }: Props) {
         <div className="flex flex-wrap justify-center gap-3">
           <Link
             href="/editor"
-            className="font-mono-display text-sm font-bold tracking-wider uppercase px-8 py-3 rounded-lg transition-all duration-150 bg-[var(--glow-amber)] text-[var(--accent-amber)] border border-[var(--accent-amber)] [box-shadow:0_0_12px_var(--glow-amber)] hover:!bg-[var(--accent-amber)] hover:!text-[var(--bg-primary)] hover:[box-shadow:0_0_20px_var(--glow-amber)]"
+            className="font-label text-sm font-bold tracking-wider uppercase px-8 py-3 rounded-lg transition-all duration-150 bg-[var(--brand)] text-[var(--brand-ink)] border border-[var(--brand)] [box-shadow:0_0_12px_var(--glow-bone)] hover:!bg-[var(--brand-hover)] hover:[box-shadow:0_0_20px_var(--glow-bone)]"
           >
             {t('hero.ctaEditor')}
           </Link>
           <Link
             href="/gallery"
-            className="font-mono-display text-sm font-bold tracking-wider uppercase px-8 py-3 rounded-lg transition-all duration-150"
+            className="font-label text-sm font-bold tracking-wider uppercase px-8 py-3 rounded-lg transition-all duration-150"
             style={{
               color: 'var(--text-secondary)',
               background: 'var(--bg-surface-raised)',
@@ -128,10 +128,10 @@ export default async function HomePage({ params }: Props) {
               style={{ background: 'var(--bg-surface-raised)', borderBottom: '1px solid var(--border-subtle)' }}
             >
               <span className="w-2.5 h-2.5 rounded-full" style={{ background: 'var(--accent-red)' }} aria-hidden />
-              <span className="w-2.5 h-2.5 rounded-full" style={{ background: 'var(--accent-amber)' }} aria-hidden />
+              <span className="w-2.5 h-2.5 rounded-full" style={{ background: 'var(--accent-bone)' }} aria-hidden />
               <span className="w-2.5 h-2.5 rounded-full" style={{ background: 'var(--accent-green)' }} aria-hidden />
               <span
-                className="ml-3 font-mono-display text-[10px] tracking-wider"
+                className="ml-3 font-label text-[10px] tracking-wider"
                 style={{ color: 'var(--text-secondary)' }}
               >
                 preset-forge.com/editor
@@ -152,7 +152,7 @@ export default async function HomePage({ params }: Props) {
       {/* ───────── Features grid ───────── */}
       <section className="mb-14">
         <h2
-          className="font-mono-display text-sm uppercase tracking-wider mb-6 text-center"
+          className="font-label text-sm uppercase tracking-wider mb-6 text-center"
           style={{ color: 'var(--text-muted)' }}
         >
           {t('features.heading')}
@@ -196,13 +196,13 @@ export default async function HomePage({ params }: Props) {
       <section
         className="mb-14 rounded-lg p-6 md:p-8 flex flex-col md:flex-row md:items-center gap-5"
         style={{
-          background: 'linear-gradient(135deg, rgba(212,162,78,0.14), rgba(212,162,78,0.04))',
-          border: '1px solid rgba(212,162,78,0.45)',
+          background: 'linear-gradient(135deg, rgba(232,220,192,0.14), rgba(232,220,192,0.04))',
+          border: '1px solid rgba(232,220,192,0.45)',
         }}
         data-testid="home-feedback-promo"
       >
         <div className="flex-1">
-          <h2 className="font-mono-display text-lg md:text-xl font-bold mb-2" style={{ color: 'var(--accent-amber)' }}>
+          <h2 className="font-label text-lg md:text-xl font-bold mb-2" style={{ color: 'var(--accent-bone)' }}>
             <span aria-hidden="true">💬 </span>{tFeedback('promo.heading')}
           </h2>
           <p className="text-sm md:text-base" style={{ color: 'var(--text-secondary)' }}>
@@ -212,17 +212,17 @@ export default async function HomePage({ params }: Props) {
         <div className="flex flex-wrap gap-2 md:flex-col md:items-stretch">
           <Link
             href="/feedback"
-            className="font-mono-display text-sm font-bold px-5 py-2.5 rounded text-center transition-all hover:shadow-[0_0_14px_rgba(212,162,78,0.5)]"
-            style={{ background: 'var(--accent-amber)', color: '#111' }}
+            className="font-label text-sm font-bold px-5 py-2.5 rounded text-center transition-all hover:shadow-[0_0_14px_rgba(232,220,192,0.5)]"
+            style={{ background: 'var(--brand)', color: 'var(--brand-ink)' }}
           >
             {tFeedback('promo.cta')}
           </Link>
-          <div className="flex gap-2 text-xs font-mono-display">
-            <Link href="/feedback?category=BUG" className="px-2 py-1 rounded transition-colors hover:text-[var(--accent-amber)]"
+          <div className="flex gap-2 text-xs font-label">
+            <Link href="/feedback?category=BUG" className="px-2 py-1 rounded transition-colors hover:text-[var(--accent-bone)]"
               style={{ border: '1px solid var(--border-subtle)', color: 'var(--text-secondary)' }}>
               <span aria-hidden="true">🐞 </span>{tFeedback('promo.bugChip')}
             </Link>
-            <Link href="/feedback?category=IDEA" className="px-2 py-1 rounded transition-colors hover:text-[var(--accent-amber)]"
+            <Link href="/feedback?category=IDEA" className="px-2 py-1 rounded transition-colors hover:text-[var(--accent-bone)]"
               style={{ border: '1px solid var(--border-subtle)', color: 'var(--text-secondary)' }}>
               <span aria-hidden="true">💡 </span>{tFeedback('promo.ideaChip')}
             </Link>
@@ -235,7 +235,7 @@ export default async function HomePage({ params }: Props) {
         <section className="mb-14">
           <div className="flex items-baseline justify-between mb-4">
             <h2
-              className="font-mono-display text-sm uppercase tracking-wider"
+              className="font-label text-sm uppercase tracking-wider"
               style={{ color: 'var(--text-muted)' }}
             >
               {t('whatsNew.heading')}
@@ -243,7 +243,7 @@ export default async function HomePage({ params }: Props) {
             <Link
               href="/changelog"
               className="text-xs hover:underline"
-              style={{ color: 'var(--accent-amber)' }}
+              style={{ color: 'var(--accent-bone)' }}
             >
               {t('whatsNew.readMore')}
             </Link>
@@ -257,23 +257,23 @@ export default async function HomePage({ params }: Props) {
           >
             <div className="flex items-baseline gap-3 mb-3">
               <span
-                className="font-mono-display text-[11px] uppercase tracking-wider px-2 py-0.5 rounded"
+                className="font-label text-[11px] uppercase tracking-wider px-2 py-0.5 rounded"
                 style={{
-                  color: 'var(--accent-amber)',
-                  background: 'var(--glow-amber)',
-                  border: '1px solid var(--accent-amber-dim)',
+                  color: 'var(--accent-bone)',
+                  background: 'var(--glow-bone)',
+                  border: '1px solid var(--accent-bone-dim)',
                 }}
               >
                 {t('whatsNew.latest')}
               </span>
-              <span className="font-mono-display text-xs" style={{ color: 'var(--text-muted)' }}>
+              <span className="font-label text-xs" style={{ color: 'var(--text-muted)' }}>
                 {latest.date}
               </span>
             </div>
             {latest.sections.map((section) => (
               <div key={section.heading} className="mb-3 last:mb-0">
                 <h3
-                  className="font-mono-display text-[11px] uppercase tracking-wider mb-1.5"
+                  className="font-label text-[11px] uppercase tracking-wider mb-1.5"
                   style={{ color: 'var(--text-muted)' }}
                 >
                   {section.heading}
@@ -281,7 +281,7 @@ export default async function HomePage({ params }: Props) {
                 <ul className="space-y-1 text-sm">
                   {section.items.slice(0, 4).map((item, i) => (
                     <li key={i} className="flex gap-2">
-                      <span style={{ color: 'var(--accent-amber)' }}>·</span>
+                      <span style={{ color: 'var(--accent-bone)' }}>·</span>
                       <span>
                         <ChangelogItemContent item={item} />
                       </span>
@@ -302,7 +302,7 @@ export default async function HomePage({ params }: Props) {
       {/* ───────── FAQ ───────── */}
       <section className="mb-14">
         <h2
-          className="font-mono-display text-sm uppercase tracking-wider mb-6 text-center"
+          className="font-label text-sm uppercase tracking-wider mb-6 text-center"
           style={{ color: 'var(--text-muted)' }}
         >
           {t('faq.heading')}
@@ -318,8 +318,8 @@ export default async function HomePage({ params }: Props) {
               }}
             >
               <summary
-                className="font-mono-display font-bold text-base cursor-pointer list-none flex items-center justify-between"
-                style={{ color: 'var(--accent-amber)' }}
+                className="font-label font-bold text-base cursor-pointer list-none flex items-center justify-between"
+                style={{ color: 'var(--accent-bone)' }}
               >
                 <span>{item.q}</span>
                 <span className="text-xs ml-3 transition-transform group-open:rotate-180" aria-hidden>▾</span>
@@ -345,8 +345,8 @@ export default async function HomePage({ params }: Props) {
       {/* ───────── Support / community ───────── */}
       <section className="mb-8">
         <h2
-          className="font-mono-display text-sm uppercase tracking-wider mb-6 text-center"
-          style={{ color: 'var(--accent-amber)' }}
+          className="font-label text-sm uppercase tracking-wider mb-6 text-center"
+          style={{ color: 'var(--accent-bone)' }}
         >
           {t('support.heading')}
         </h2>
@@ -418,8 +418,8 @@ function FeatureCard({
       }}
     >
       <h3
-        className="font-mono-display font-bold text-base mb-2"
-        style={{ color: 'var(--accent-amber)' }}
+        className="font-label font-bold text-base mb-2"
+        style={{ color: 'var(--accent-bone)' }}
       >
         {title}
       </h3>
@@ -428,8 +428,8 @@ function FeatureCard({
       </p>
       {cta && href && (
         <span
-          className="text-xs font-mono-display uppercase tracking-wider"
-          style={{ color: 'var(--accent-amber)' }}
+          className="text-xs font-label uppercase tracking-wider"
+          style={{ color: 'var(--accent-bone)' }}
         >
           {cta}
         </span>
@@ -470,15 +470,15 @@ function SupportCard({
       href={href}
       {...(external && EXTERNAL_LINK_ATTRS)}
       {...track}
-      className="block rounded-lg p-5 transition-all hover:[box-shadow:0_0_20px_var(--glow-amber)]"
+      className="block rounded-lg p-5 transition-all hover:[box-shadow:0_0_20px_var(--glow-bone)]"
       style={{
         background: 'var(--bg-surface)',
-        border: '1px solid var(--accent-amber-dim)',
+        border: '1px solid var(--accent-bone-dim)',
       }}
     >
       <h3
-        className="font-mono-display font-bold text-base mb-2"
-        style={{ color: 'var(--accent-amber)' }}
+        className="font-label font-bold text-base mb-2"
+        style={{ color: 'var(--accent-bone)' }}
       >
         {title}
       </h3>
@@ -486,11 +486,11 @@ function SupportCard({
         {body}
       </p>
       <span
-        className="inline-block font-mono-display text-xs font-bold tracking-wider uppercase px-4 py-2 rounded"
+        className="inline-block font-label text-xs font-bold tracking-wider uppercase px-4 py-2 rounded"
         style={{
-          color: 'var(--accent-amber)',
-          background: 'var(--glow-amber)',
-          border: '1px solid var(--accent-amber)',
+          color: 'var(--accent-bone)',
+          background: 'var(--glow-bone)',
+          border: '1px solid var(--accent-bone)',
         }}
       >
         {cta}

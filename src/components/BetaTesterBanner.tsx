@@ -92,7 +92,7 @@ export function BetaTesterBanner() {
       className="fixed bottom-0 left-0 right-0 z-30 flex flex-wrap items-center justify-center gap-x-4 gap-y-2 px-4 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] text-sm"
       style={{
         background: 'var(--bg-surface)',
-        borderTop: '1px solid var(--accent-amber-dim)',
+        borderTop: '1px solid var(--accent-bone-dim)',
         boxShadow: '0 -4px 16px rgba(0,0,0,0.5)',
         color: 'var(--text-primary)',
       }}
@@ -101,8 +101,8 @@ export function BetaTesterBanner() {
       <Link
         href="/nam"
         onClick={() => trackEvent('Announcement', 'Click', BETA_BANNER_ID)}
-        className="rounded-md px-3 py-1 font-mono-display text-xs font-bold no-underline transition-all hover:brightness-110"
-        style={{ background: 'var(--accent-amber)', color: 'var(--bg-deep)' }}
+        className="rounded-md px-3 py-1 font-label text-xs font-bold no-underline transition-all hover:brightness-110"
+        style={{ background: 'var(--brand)', color: 'var(--brand-ink)' }}
       >
         {t('cta')}
       </Link>

@@ -23,13 +23,13 @@ export default async function ProfilePage() {
         }}
       >
         <h1
-          className="font-mono-display text-xl font-bold tracking-tight mb-1"
-          style={{ color: 'var(--accent-amber)' }}
+          className="font-label text-xl font-bold tracking-tight mb-1"
+          style={{ color: 'var(--accent-bone)' }}
         >
           {t('title')}
         </h1>
         <p className="text-sm mb-6" style={{ color: 'var(--text-muted)' }}>
-          <span className="font-mono-display">@{dbUser.username}</span>
+          <span className="font-label">@{dbUser.username}</span>
           <span className="mx-2" style={{ color: 'var(--border-active)' }}>&middot;</span>
           {t('memberSince')} {dbUser.createdAt.toLocaleDateString()}
         </p>

@@ -85,7 +85,7 @@ export function AudioUploadField({ presetId, hasAudio, onChange }: Props) {
 
   return (
     <div className="flex flex-col gap-1">
-      <label className="text-xs font-mono-display uppercase tracking-wider" style={{ color: 'var(--text-muted)' }}>
+      <label className="text-xs font-label uppercase tracking-wider" style={{ color: 'var(--text-muted)' }}>
         {t('label')}
       </label>
       <div className="flex items-center gap-2">
@@ -105,7 +105,7 @@ export function AudioUploadField({ presetId, hasAudio, onChange }: Props) {
               onClick={() => fileRef.current?.click()}
               disabled={busy}
               className="text-[10px] uppercase tracking-wider px-2 py-1 rounded"
-              style={{ color: 'var(--accent-amber)', border: '1px solid var(--accent-amber-dim)' }}
+              style={{ color: 'var(--accent-bone)', border: '1px solid var(--accent-bone-dim)' }}
             >
               {t('replace')}
             </button>

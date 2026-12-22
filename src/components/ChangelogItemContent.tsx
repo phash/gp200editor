@@ -12,10 +12,10 @@ function Inline({ text }: { text: string }) {
             return (
               <code
                 key={i}
-                className="font-mono-display text-[0.85em] px-1 py-0.5 rounded-[3px] align-baseline"
+                className="font-label text-[0.85em] px-1 py-0.5 rounded-[3px] align-baseline"
                 style={{
                   background: 'var(--bg-surface-raised)',
-                  color: 'var(--accent-amber)',
+                  color: 'var(--accent-bone)',
                   border: '1px solid var(--border-subtle)',
                 }}
               >
