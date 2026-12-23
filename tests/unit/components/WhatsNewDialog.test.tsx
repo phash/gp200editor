@@ -197,15 +197,13 @@ describe('WhatsNewDialog', () => {
     expect(screen.queryByText('whatsNew.openEditor')).toBeNull();
   });
 
-  // No event on show: Matomo counts every event as an action, so a "Shown" event
-  // turned every single-page visit into a non-bounce and broke the bounce rate.
-  it('reports only the dismissal to Matomo, never the bare display', () => {
+  // Matomo counts every event as an action, so a "Shown" or "Dismiss" event turns
+  // single-page visits into non-bounces and breaks the bounce rate.
+  it.each([false, true])('sends nothing to Matomo on show or close (dont show again: %s)', (permanent) => {
     renderAndOpen();
-    expect(window._paq ?? []).toEqual([]);
-    fireEvent.click(screen.getByRole('checkbox'));
+    if (permanent) fireEvent.click(screen.getByRole('checkbox'));
     fireEvent.click(screen.getByRole('button', { name: 'whatsNew.close' }));
-    expect(window._paq).toEqual([
-      ['trackEvent', 'Announcement', 'DismissPermanently', WHATS_NEW_ID],
-    ]);
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(window._paq ?? []).toEqual([]);
   });
 });

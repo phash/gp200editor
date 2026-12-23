@@ -77,11 +77,10 @@ export function BetaTesterBanner() {
     } catch {
       // Storage full/blocked — the banner still closes for this page view.
     }
-    trackEvent('Announcement', 'Dismiss', BETA_BANNER_ID);
     setVisible(false);
   };
 
-  // No "Shown" event: Matomo counts events as actions, which would hide bounces.
+  // No "Shown" or "Dismiss" event: Matomo counts events as actions, which would hide bounces.
   // Fixed bottom overlay: appearing late must not push the page down (no layout shift).
   // z-30 stays below the mobile menu (z-40) and every dialog (z-50/60); no `inset-0`, so
   // isOtherModalOpen() does not take the bar for a modal.

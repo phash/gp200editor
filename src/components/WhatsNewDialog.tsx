@@ -3,7 +3,6 @@
 import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { Link, usePathname } from '@/i18n/routing';
-import { trackEvent } from '@/lib/analytics';
 import { DISCORD_INVITE_URL, GITHUB_ISSUES_URL } from '@/lib/externalLinks';
 import {
   WHATS_NEW_ID,
@@ -52,7 +51,7 @@ export function WhatsNewDialog() {
       shownRef.current = true;
       returnFocusRef.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
       setOpen(true);
-      // No "Shown" event: Matomo counts events as actions, which would hide bounces.
+      // No "Shown" or "Dismiss" event: Matomo counts events as actions, which would hide bounces.
     }, WHATS_NEW_SHOW_DELAY_MS);
     return () => window.clearTimeout(timer);
   }, [pathname]);
@@ -65,7 +64,6 @@ export function WhatsNewDialog() {
         safeStorage(() => window.localStorage),
         safeStorage(() => window.sessionStorage),
       );
-      trackEvent('Announcement', dontShowAgain ? 'DismissPermanently' : 'Dismiss', WHATS_NEW_ID);
       setOpen(false);
       if (restoreFocus) returnFocusRef.current?.focus();
     },
