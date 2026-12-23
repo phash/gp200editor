@@ -68,12 +68,12 @@ describe('BetaTesterBanner', () => {
     expect(trackEvent).toHaveBeenCalledWith('Announcement', 'Click', BETA_BANNER_ID);
   });
 
-  it('dismiss button has an accessible name, stores the id, hides and tracks', () => {
+  it('dismiss button has an accessible name, stores the id and hides without an event', () => {
     renderAndWait();
     fireEvent.click(screen.getByRole('button', { name: 'betaBanner.dismiss' }));
     expect(window.localStorage.getItem(BETA_BANNER_DISMISSED_KEY)).toBe(BETA_BANNER_ID);
     expect(screen.queryByRole('region')).toBeNull();
-    expect(trackEvent).toHaveBeenCalledWith('Announcement', 'Dismiss', BETA_BANNER_ID);
+    expect(trackEvent).not.toHaveBeenCalled();
   });
 
   it('stays hidden once dismissed', () => {
