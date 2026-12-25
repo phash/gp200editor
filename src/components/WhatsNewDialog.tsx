@@ -3,7 +3,8 @@
 import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { Link, usePathname } from '@/i18n/routing';
-import { DISCORD_INVITE_URL, GITHUB_ISSUES_URL } from '@/lib/externalLinks';
+import { trackEvent } from '@/lib/analytics';
+import { DISCORD_INVITE_URL } from '@/lib/externalLinks';
 import {
   WHATS_NEW_ID,
   isOtherModalOpen,
@@ -21,8 +22,7 @@ const linkClass =
   'text-[var(--accent-bone)] underline underline-offset-2 decoration-[var(--accent-bone-dim)] hover:decoration-[var(--accent-bone)] hover:text-[var(--text-primary)] transition-colors';
 
 /**
- * One-time announcement dialog: what's new, how to test it, where to give
- * feedback. Renders nothing on the server; the show/dismiss rules live in
+ * Small announcement dialog: asks for feedback on the NAM converter. Renders nothing on the server; the show/dismiss rules live in
  * `@/lib/whatsNew`.
  */
 export function WhatsNewDialog() {
@@ -117,10 +117,8 @@ export function WhatsNewDialog() {
 
   // In-app links navigate away in this tab: close first, focus goes to the new page.
   const closeForNavigation = () => close(false);
-  // Already in the editor: the "open editor" button would go nowhere.
-  const onEditor = pathname === '/editor';
-
-  const steps = [t('testStep1'), t('testStep2'), t('testStep3'), t('testStep4'), t('testStep5')];
+  // Already on the converter page: the link would go nowhere.
+  const onNam = pathname === '/nam';
 
   return (
     <div
@@ -136,7 +134,7 @@ export function WhatsNewDialog() {
         aria-labelledby={titleId}
         aria-describedby={descId}
         tabIndex={-1}
-        className="relative w-full max-w-lg max-h-[90vh] overflow-y-auto case-panel p-6 focus:outline-none"
+        className="relative w-full max-w-sm max-h-[90vh] overflow-y-auto case-panel p-5 focus:outline-none"
       >
         <button
           type="button"
@@ -158,98 +156,42 @@ export function WhatsNewDialog() {
           </h2>
         </div>
 
-        <p id={descId} className="mb-5 text-sm leading-relaxed" style={{ color: 'var(--text-primary)' }}>
+        <p id={descId} className="mb-4 text-sm leading-relaxed" style={{ color: 'var(--text-primary)' }}>
           {t('intro')}
         </p>
 
-        <section className="mb-5">
-          <h3 className="mb-2 font-label text-xs font-semibold uppercase tracking-wider" style={{ color: 'var(--text-secondary)' }}>
-            {t('newHeading')}
-          </h3>
-          <ul className="space-y-2 text-sm leading-relaxed" style={{ color: 'var(--text-primary)' }}>
-            <li>
-              <strong style={{ color: 'var(--accent-bone)' }}>{t('paramsTitle')}.</strong> {t('paramsBody')}
-            </li>
-            <li style={{ color: 'var(--text-secondary)' }}>{t('fixesBody')}</li>
-            <li>
-              <strong style={{ color: 'var(--accent-bone)' }}>{t('namTitle')}.</strong>{' '}
-              <span style={{ color: 'var(--text-secondary)' }}>{t('namBody')}</span>
-            </li>
-          </ul>
-        </section>
+        <Link
+          href="/feedback?category=GENERAL&from=/nam"
+          onClick={() => {
+            trackEvent('Announcement', 'Click', WHATS_NEW_ID);
+            closeForNavigation();
+          }}
+          className="block rounded-lg px-4 py-2 text-center font-label text-sm font-bold no-underline transition-all hover:brightness-110 hover:shadow-[0_0_10px_rgba(232,220,192,0.4)]"
+          style={{ background: 'var(--brand)', color: 'var(--brand-ink)' }}
+        >
+          {t('feedbackCta')}
+        </Link>
 
-        <section className="mb-5">
-          <h3 className="mb-2 font-label text-xs font-semibold uppercase tracking-wider" style={{ color: 'var(--text-secondary)' }}>
-            {t('testHeading')}
-          </h3>
-          <ol className="list-decimal space-y-1 pl-5 text-sm leading-relaxed marker:text-[var(--accent-bone)]" style={{ color: 'var(--text-primary)' }}>
-            {steps.map((step, i) => (
-              <li key={i}>{step}</li>
-            ))}
-          </ol>
-        </section>
-
-        <section className="mb-5">
-          <h3 className="mb-2 font-label text-xs font-semibold uppercase tracking-wider" style={{ color: 'var(--text-secondary)' }}>
-            {t('feedbackHeading')}
-          </h3>
-          <p className="mb-2 text-sm leading-relaxed" style={{ color: 'var(--text-primary)' }}>
-            {t('feedbackBody')}
-          </p>
-          <ul className="mb-2 space-y-1 text-sm" style={{ color: 'var(--text-secondary)' }}>
-            <li>
-              <Link href="/feedback" onClick={closeForNavigation} className={linkClass}>
-                {t('feedbackForm')}
-              </Link>{' '}
-              <span className="text-xs">{t('feedbackFormHint')}</span>
-            </li>
-            <li>
-              <a href={DISCORD_INVITE_URL} target="_blank" rel="noopener noreferrer" className={linkClass}>
-                {t('feedbackDiscord')}
-              </a>
-            </li>
-            <li>
-              <a href={GITHUB_ISSUES_URL} target="_blank" rel="noopener noreferrer" className={linkClass}>
-                {t('feedbackGithub')}
-              </a>
-            </li>
-          </ul>
-          <p className="text-xs leading-relaxed" style={{ color: 'var(--text-secondary)' }}>
-            {t('feedbackInfo')}
-          </p>
-        </section>
-
-        <div className="flex flex-col-reverse gap-3 border-t pt-4 sm:flex-row sm:items-center sm:justify-between" style={{ borderColor: 'var(--border-subtle)' }}>
-          <label className="flex cursor-pointer items-center gap-2 text-sm" style={{ color: 'var(--text-secondary)' }}>
-            <input
-              type="checkbox"
-              checked={dontShowAgain}
-              onChange={(e) => setDontShowAgain(e.target.checked)}
-              className="h-4 w-4 accent-[var(--accent-bone)]"
-            />
-            {t('dontShowAgain')}
-          </label>
-          <div className="flex justify-end gap-3">
-            <button
-              type="button"
-              onClick={() => close()}
-              className="rounded-lg px-4 py-2 font-label text-sm text-[var(--text-secondary)] transition-colors hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)]"
-              style={{ border: '1px solid var(--border-active)' }}
-            >
-              {t('close')}
-            </button>
-            {!onEditor && (
-              <Link
-                href="/editor"
-                onClick={closeForNavigation}
-                className="rounded-lg px-4 py-2 font-label text-sm font-bold no-underline transition-all hover:brightness-110 hover:shadow-[0_0_10px_rgba(232,220,192,0.4)]"
-                style={{ background: 'var(--brand)', color: 'var(--brand-ink)' }}
-              >
-                {t('openEditor')}
-              </Link>
-            )}
-          </div>
+        <div className="mt-3 flex flex-wrap justify-between gap-x-4 gap-y-1 text-sm">
+          {!onNam && (
+            <Link href="/nam" onClick={closeForNavigation} className={linkClass}>
+              {t('namCta')}
+            </Link>
+          )}
+          <a href={DISCORD_INVITE_URL} target="_blank" rel="noopener noreferrer" className={linkClass}>
+            {t('discordCta')}
+          </a>
         </div>
+
+        <label className="mt-4 flex cursor-pointer items-center gap-2 text-xs" style={{ color: 'var(--text-secondary)' }}>
+          <input
+            type="checkbox"
+            checked={dontShowAgain}
+            onChange={(e) => setDontShowAgain(e.target.checked)}
+            className="h-4 w-4 accent-[var(--accent-bone)]"
+          />
+          {t('dontShowAgain')}
+        </label>
       </div>
     </div>
   );

@@ -11,29 +11,11 @@ const LOCALES = ['de', 'en', 'es', 'fr', 'it', 'pt', 'pt-BR'] as const;
 const REQUIRED_KEYS = [
   'title',
   'intro',
-  'newHeading',
-  'paramsTitle',
-  'paramsBody',
-  'fixesBody',
-  'namTitle',
-  'namBody',
-  'testHeading',
-  'testStep1',
-  'testStep2',
-  'testStep3',
-  'testStep4',
-  'testStep5',
-  'feedbackHeading',
-  'feedbackBody',
-  'feedbackForm',
-  'feedbackFormHint',
-  'feedbackDiscord',
-  'feedbackGithub',
-  'feedbackInfo',
+  'feedbackCta',
+  'namCta',
+  'discordCta',
   'dontShowAgain',
-  'close',
   'closeLabel',
-  'openEditor',
 ] as const;
 
 function load(locale: string): Record<string, unknown> {
@@ -53,10 +35,16 @@ describe('whatsNew messages', () => {
       }
     });
 
+    it(`${locale} has no leftover keys and keeps the text short`, () => {
+      const block = load(locale).whatsNew as Record<string, string>;
+      expect(Object.keys(block).sort()).toEqual([...REQUIRED_KEYS].sort());
+      expect(block.intro.length).toBeLessThanOrEqual(120);
+    });
+
     if (locale !== 'en') {
       it(`${locale} translates the dialog instead of copying English`, () => {
         const block = load(locale).whatsNew as Record<string, string>;
-        for (const key of ['title', 'intro', 'testHeading', 'feedbackHeading', 'dontShowAgain'] as const) {
+        for (const key of ['title', 'intro', 'feedbackCta', 'dontShowAgain'] as const) {
           expect(block[key], `${locale}.whatsNew.${key}`).not.toBe(en[key]);
         }
       });

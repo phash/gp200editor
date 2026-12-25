@@ -1,5 +1,5 @@
 /**
- * Show/dismiss logic for the one-time "What's new — please try it" dialog.
+ * Show/dismiss logic for the start announcement dialog (currently: NAM feedback wanted).
  *
  * - A plain close (button, Esc, backdrop) is remembered in sessionStorage, so
  *   the dialog stays away for the rest of the session and returns on the next
@@ -13,7 +13,7 @@
  */
 
 /** Bump this for every new announcement (and update the `whatsNew` messages). */
-export const WHATS_NEW_ID = 'whatsnew-2026-12-18';
+export const WHATS_NEW_ID = 'whatsnew-2026-12-25';
 
 /** localStorage: id of the announcement the user ticked "don't show again" for. */
 export const WHATS_NEW_DISMISSED_KEY = 'pf.whatsNew.dismissed';
