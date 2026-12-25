@@ -59,16 +59,16 @@ describe('WhatsNewDialog', () => {
     expect(screen.queryByRole('dialog')).toBeNull();
   });
 
-  it('links feedback form, Discord and GitHub issues', () => {
+  it('links the feedback form (as NAM feedback), the converter and Discord', () => {
     renderAndOpen();
-    expect(screen.getByText('whatsNew.feedbackForm').closest('a')).toHaveAttribute('href', '/feedback');
-    expect(screen.getByText('whatsNew.feedbackDiscord').closest('a')).toHaveAttribute(
+    expect(screen.getByText('whatsNew.feedbackCta').closest('a')).toHaveAttribute(
+      'href',
+      '/feedback?category=GENERAL&from=/nam',
+    );
+    expect(screen.getByText('whatsNew.namCta').closest('a')).toHaveAttribute('href', '/nam');
+    expect(screen.getByText('whatsNew.discordCta').closest('a')).toHaveAttribute(
       'href',
       expect.stringMatching(/^https:\/\/discord\.gg\//),
-    );
-    expect(screen.getByText('whatsNew.feedbackGithub').closest('a')).toHaveAttribute(
-      'href',
-      'https://github.com/phash/gp200editor/issues',
     );
   });
 
@@ -112,7 +112,7 @@ describe('WhatsNewDialog', () => {
     const box = screen.getByRole('checkbox', { name: 'whatsNew.dontShowAgain' });
     expect(box).not.toBeChecked();
     fireEvent.click(box);
-    fireEvent.click(screen.getByRole('button', { name: 'whatsNew.close' }));
+    fireEvent.click(screen.getByRole('button', { name: 'whatsNew.closeLabel' }));
     expect(screen.queryByRole('dialog')).toBeNull();
     expect(window.localStorage.getItem(WHATS_NEW_DISMISSED_KEY)).toBe(WHATS_NEW_ID);
   });
@@ -129,7 +129,7 @@ describe('WhatsNewDialog', () => {
 
   it('closes when following the in-app feedback link', () => {
     renderAndOpen();
-    fireEvent.click(screen.getByText('whatsNew.feedbackForm'));
+    fireEvent.click(screen.getByText('whatsNew.feedbackCta'));
     expect(screen.queryByRole('dialog')).toBeNull();
     expect(window.sessionStorage.getItem(WHATS_NEW_SESSION_KEY)).toBe(WHATS_NEW_ID);
   });
@@ -185,16 +185,17 @@ describe('WhatsNewDialog', () => {
     window.removeEventListener('keydown', onWindowKey);
   });
 
-  it('offers "open editor" on other pages', () => {
-    renderAndOpen();
-    expect(screen.getByText('whatsNew.openEditor').closest('a')).toHaveAttribute('href', '/editor');
-  });
-
-  it('hides the "open editor" button when already in the editor', () => {
-    pathname = '/editor';
+  it('hides the converter link when already on /nam', () => {
+    pathname = '/nam';
     renderAndOpen();
     expect(screen.getByRole('dialog')).toBeInTheDocument();
-    expect(screen.queryByText('whatsNew.openEditor')).toBeNull();
+    expect(screen.queryByText('whatsNew.namCta')).toBeNull();
+  });
+
+  it('tracks a click on the feedback button', () => {
+    renderAndOpen();
+    fireEvent.click(screen.getByText('whatsNew.feedbackCta'));
+    expect(window._paq).toEqual([['trackEvent', 'Announcement', 'Click', WHATS_NEW_ID]]);
   });
 
   // Matomo counts every event as an action, so a "Shown" or "Dismiss" event turns
@@ -202,7 +203,7 @@ describe('WhatsNewDialog', () => {
   it.each([false, true])('sends nothing to Matomo on show or close (dont show again: %s)', (permanent) => {
     renderAndOpen();
     if (permanent) fireEvent.click(screen.getByRole('checkbox'));
-    fireEvent.click(screen.getByRole('button', { name: 'whatsNew.close' }));
+    fireEvent.click(screen.getByRole('button', { name: 'whatsNew.closeLabel' }));
     expect(screen.queryByRole('dialog')).toBeNull();
     expect(window._paq ?? []).toEqual([]);
   });
