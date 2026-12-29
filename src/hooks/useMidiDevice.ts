@@ -5,7 +5,11 @@ import type { GP200Preset } from '@/core/types';
 import type { AssignmentChange } from '@/core/controllerAssignments';
 import { useMidiSend } from './useMidiSend';
 import { trackEvent } from '@/lib/analytics';
+import { buildConnectionReport, createSysExFramer, type ReceivedEvent } from '@/core/sysexFraming';
 import { POST_COMMIT_SETTLE_MS, writePresetToDeviceSlot, type SlotWriteOptions } from '@/core/devicePush';
+
+/** Events kept for the connection report; a failing handshake sees far fewer. */
+const REPORT_EVENT_MAX = 60;
 
 // Types of the records the device reports (docs/sysex-protocol.md §1.1).
 const RECORD_EDIT_HEAD = 0x0000;
@@ -44,6 +48,8 @@ export interface UseMidiDeviceReturn {
   status: 'disconnected' | 'connecting' | 'handshaking' | 'connected' | 'error';
   handshakeStep: string | null;
   errorMessage: string | null;
+  /** What arrived during a failed handshake, as text for a bug report. */
+  connectionReport: string | null;
   deviceName: string | null;
   currentSlot: number | null;
   presetNames: (string | null)[];
@@ -102,6 +108,28 @@ interface GP200Access {
   outputs: { values: () => Iterable<GP200Output> };
 }
 
+/**
+ * The device input as the rest of this file expects it: handlers get exactly
+ * one complete SysEx message per call, whatever the events look like.
+ * `onRawEvent` sees the events as they came in.
+ */
+function framedInput(raw: GP200Input, onRawEvent: (data: Uint8Array) => void): GP200Input {
+  let handler: GP200Input['onmidimessage'] = null;
+  const push = createSysExFramer((message) => handler?.({ data: message }));
+  return {
+    name: raw.name,
+    get onmidimessage() { return handler; },
+    set onmidimessage(next) {
+      handler = next;
+      raw.onmidimessage = next && ((event) => {
+        const data = getBytes(event.data);
+        onRawEvent(data);
+        push(data);
+      });
+    },
+  };
+}
+
 function waitForResponse(
   input: GP200Input,
   match: (data: Uint8Array) => boolean,
@@ -158,6 +186,7 @@ export function useMidiDevice(): UseMidiDeviceReturn {
   const [status, setStatus] = useState<UseMidiDeviceReturn['status']>('disconnected');
   const [handshakeStep, setHandshakeStep] = useState<string | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [connectionReport, setConnectionReport] = useState<string | null>(null);
   const [deviceName, setDeviceName] = useState<string | null>(null);
   const [currentSlot, setCurrentSlot] = useState<number | null>(null);
   const [presetNames, setPresetNames] = useState<(string | null)[]>(new Array(256).fill(null));
@@ -284,6 +313,11 @@ export function useMidiDevice(): UseMidiDeviceReturn {
   const connect = useCallback(async () => {
     setStatus('connecting');
     setErrorMessage(null);
+    setConnectionReport(null);
+    const startedAt = Date.now();
+    const received: ReceivedEvent[] = [];
+    let step: string | null = null;
+    const showStep = (next: string | null) => { step = next; setHandshakeStep(next); };
     try {
       if (!('requestMIDIAccess' in navigator)) {
         throw new Error('Web MIDI API not supported in this browser');
@@ -299,26 +333,29 @@ export function useMidiDevice(): UseMidiDeviceReturn {
         const n = p as unknown as { name: string | null };
         return typeof n.name === 'string' && n.name.includes('GP-200');
       }) ?? null;
-      const input = Array.from(access.inputs.values()).find(p => {
+      const rawInput = Array.from(access.inputs.values()).find(p => {
         const n = p as unknown as { name: string | null };
         return typeof n.name === 'string' && n.name.includes('GP-200');
       }) ?? null;
 
-      if (!output || !input) {
+      if (!output || !rawInput) {
         throw new Error('GP-200 not found in MIDI ports');
       }
+      const input = framedInput(rawInput, (data) => {
+        if (received.length < REPORT_EVENT_MAX) received.push({ ms: Date.now() - startedAt, data: new Uint8Array(data) });
+      });
 
       outputRef.current = output;
       inputRef.current  = input;
       input.onmidimessage = onMidiMessage;
       setDeviceName(input.name);
       setStatus('handshaking');
-      setHandshakeStep(null);
+      showStep(null);
 
       // --- Handshake sequence ---
       try {
         // Step 1-2: Identity
-        setHandshakeStep('Identity…');
+        showStep('Identity…');
         output.send(SysExCodec.buildIdentityQuery());
         const identityMsg = await waitForResponse(
           input, (d) => isSysEx(d, 0x12, 0x08), READ_TIMEOUT_MS, onMidiMessage
@@ -326,19 +363,19 @@ export function useMidiDevice(): UseMidiDeviceReturn {
         const identity = SysExCodec.parseIdentityResponse(identityMsg);
 
         // Step 3-4: Enter editor mode
-        setHandshakeStep('Editor Mode…');
+        showStep('Editor Mode…');
         output.send(SysExCodec.buildEnterEditorMode());
         await new Promise(r => setTimeout(r, 100));
 
         // Step 5-6: State dump (0x4E — current slot at decoded[8:10] LE16)
-        setHandshakeStep('State Dump…');
+        showStep('State Dump…');
         output.send(SysExCodec.buildStateDumpRequest());
         const dumpChunks = await collectChunks(input, 0x12, 0x4E, 5, READ_TIMEOUT_MS, onMidiMessage);
         const { slot } = SysExCodec.parseStateDump(dumpChunks);
         setCurrentSlot(slot); currentSlotRef.current = slot;
 
         // Step 7-8: Version check
-        setHandshakeStep('Firmware Check…');
+        showStep('Firmware Check…');
         output.send(SysExCodec.buildVersionCheck());
         const versionMsg = await waitForResponse(
           input, (d) => isSysEx(d, 0x12, 0x0A), READ_TIMEOUT_MS, onMidiMessage
@@ -347,7 +384,7 @@ export function useMidiDevice(): UseMidiDeviceReturn {
         setDeviceInfo({ ...identity, versionAccepted: accepted });
 
         // Step 9: Assignment polling (non-critical, short timeout, bail on first failure)
-        setHandshakeStep('Controller…');
+        showStep('Controller…');
         const ASSIGN_TIMEOUT = 300;
         const assignmentEntries: UseMidiDeviceReturn['cabIrNames'] = [];
         const assignmentPlan = [
@@ -380,29 +417,31 @@ export function useMidiDevice(): UseMidiDeviceReturn {
         for (let i = 0; i < 4; i++) {
           const s = bankBase + i;
           const label = SysExCodec.slotToLabel(s);
-          setHandshakeStep(`Slot ${label}…`);
+          showStep(`Slot ${label}…`);
           try {
             output.send(SysExCodec.buildReadRequest(s));
             const chunks = await collectChunks(input, 0x12, 0x18, 7, READ_TIMEOUT_MS, onMidiMessage);
             const p = SysExCodec.parseReadChunks(chunks);
             bankPresets[i] = p;
-            setHandshakeStep(`Slot ${label} · ${p.patchName}`);
+            showStep(`Slot ${label} · ${p.patchName}`);
             if (s === slot) setCurrentPreset(p);
             presetNamesRef.current[s] = p.patchName;
           } catch {
-            setHandshakeStep(`Slot ${label} · –`);
+            showStep(`Slot ${label} · –`);
           }
           await new Promise(r => setTimeout(r, 20));
         }
         setPresetNames([...presetNamesRef.current]);
 
         // Step 11: Done
-        setHandshakeStep(null);
+        showStep(null);
         setStatus('connected');
         trackEvent('Device', 'Connect');
       } catch (err) {
+        const error = err instanceof Error ? err.message : 'Handshake failed';
         setStatus('error');
-        setErrorMessage(err instanceof Error ? err.message : 'Handshake failed');
+        setErrorMessage(error);
+        setConnectionReport(buildConnectionReport({ step, error, userAgent: navigator.userAgent, events: received }));
       }
     } catch (err) {
       setStatus('error');
@@ -420,6 +459,7 @@ export function useMidiDevice(): UseMidiDeviceReturn {
     setDeviceName(null);
     setCurrentSlot(null); currentSlotRef.current = null;
     setErrorMessage(null);
+    setConnectionReport(null);
     setDeviceInfo(null);
     setCurrentPreset(null);
     setAssignments([]);
@@ -653,7 +693,7 @@ export function useMidiDevice(): UseMidiDeviceReturn {
   }, [status, connect]);
 
   return {
-    status, handshakeStep, errorMessage, deviceName, currentSlot, presetNames, namesLoadProgress,
+    status, handshakeStep, errorMessage, connectionReport, deviceName, currentSlot, presetNames, namesLoadProgress,
     deviceInfo, currentPreset, cabIrNames,
     connect, disconnect, loadPresetNames, pullPreset, pushPreset, writePresetToSlot, saveToSlot,
     // Send operations + device-callback registration are owned by useMidiSend.

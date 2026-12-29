@@ -10,6 +10,8 @@
 - **EXP-Belegung wird angezeigt.** Der Controller-Bereich begann immer leer, auch wenn das Preset schon eine Belegung hatte. „Nicht zugewiesen“ löscht die Belegung jetzt auch am Gerät.
 - **Blöcke schalten im Editor nicht mehr von selbst um.** Patch-Lautstärke, Tempo oder eine Controller-Belegung am Gerät zu ändern, deutete der Editor als Ein- oder Ausschalten eines Blocks.
 - **CTRL-Belegung bleibt erhalten,** wenn ein vom Gerät geladenes Preset als Datei gespeichert wird.
+- **Verbinden klappt auch, wenn Nachrichten zerteilt oder zusammengefasst ankommen.** Das kann bei Apps passieren, die Web MIDI auf dem iPad nachrüsten. Bisher brach das Verbinden ab oder der Editor las abgeschnittene Presets. iPad bleibt nicht unterstützt und ist nicht getestet.
+- **Diagnose bei Verbindungsfehlern.** Scheitert das Verbinden, zeigt der Editor auf Wunsch einen Text für die Fehlermeldung. Presetdaten stehen nicht darin.
 - **Speichern wartet länger.** Nach dem Speichern sendet der Editor 600 statt 300 ms lang nichts, damit das Gerät nicht in den falschen Slot schreibt.
 
 ## 2026-12-22
