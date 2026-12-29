@@ -192,6 +192,9 @@
     "minLabel": "Min",
     "maxLabel": "Max",
     "unassigned": "Nicht zugewiesen",
+    "ctrlSwitches": "CTRL-Schalter",
+    "quickKnobs": "Quick Knobs",
+    "quickKnob": "Regler {n}",
     "expSendError": "EXP-Zuweisung konnte nicht gesendet werden",
     "fxLoop": {
       "send": "Send",
@@ -466,7 +469,7 @@
     "faqSnapToneQ": "Warum klingt ein Preset mit SnapTone-Block stumm oder anders?",
     "faqSnapToneA": "Ein SnapTone-Block spielt die Capture, die im jeweiligen SnapTone-Slot deines eigenen GP-200 liegt. Die Capture selbst steckt nicht in der .prst-Datei. Ist der Slot bei dir leer oder mit einer anderen Capture belegt, bleibt der Block stumm oder klingt anders als beim Ersteller. Editor und Share-Seite zeigen dazu einen Hinweis.",
     "controllersTitle": "EXP / Controller-Zuweisungen",
-    "controllersDesc": "Öffne im Editor das Controller-Panel und weise EXP 1 (Modus A und Modus B) und EXP 2 jeweils bis zu drei Effekt-Parameter zu. Wähle einen Parameter im Dropdown und stelle den Min/Max-Bereich (0–100) ein. Bei verbundenem GP-200 werden Änderungen sofort per USB-MIDI ans Gerät gesendet.",
+    "controllersDesc": "Öffne im Editor das Controller-Panel und weise EXP 1 (Modus A und Modus B) und EXP 2 jeweils bis zu drei Effekt-Parameter zu. Wähle einen Parameter im Dropdown und stelle den Min/Max-Bereich (0–100) ein. Bei verbundenem GP-200 werden Änderungen sofort per USB-MIDI ans Gerät gesendet. Darunter legst du fest, welche Blöcke CTRL 1–8 schalten und welche Parameter die drei Quick Knobs steuern.",
     "changelogTitle": "Changelog",
     "changelogDesc": "Alle neuen Funktionen und Fehlerbehebungen findest du im Changelog.",
     "changelogLink": "Changelog öffnen",

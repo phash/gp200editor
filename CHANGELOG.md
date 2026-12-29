@@ -1,5 +1,17 @@
 # Changelog
 
+## 2026-12-29
+
+### Feature
+- **CTRL-Schalter und Quick Knobs im Controller-Bereich.** Der Editor zeigt jetzt, welche Blöcke CTRL 1–8 schalten und was die drei Quick Knobs steuern, und kann beides ändern. Die Belegung kommt aus dem geladenen Preset und steht auch in der heruntergeladenen Datei. Bei verbundenem GP-200 geht jede Änderung sofort ans Gerät. Am normalen GP-200 ist das noch nicht geprüft. Danke an fenderberg für die Protokoll-Hinweise und den Test am GP-200LT.
+
+### Fix
+- **EXP 1 Modus B und EXP 2 lassen sich zuweisen.** Der Editor schickte für diese beiden eine fehlerhafte Nachricht. Nur EXP 1 Modus A war richtig.
+- **EXP-Belegung wird angezeigt.** Der Controller-Bereich begann immer leer, auch wenn das Preset schon eine Belegung hatte. „Nicht zugewiesen“ löscht die Belegung jetzt auch am Gerät.
+- **Blöcke schalten im Editor nicht mehr von selbst um.** Patch-Lautstärke, Tempo oder eine Controller-Belegung am Gerät zu ändern, deutete der Editor als Ein- oder Ausschalten eines Blocks.
+- **CTRL-Belegung bleibt erhalten,** wenn ein vom Gerät geladenes Preset als Datei gespeichert wird.
+- **Speichern wartet länger.** Nach dem Speichern sendet der Editor 600 statt 300 ms lang nichts, damit das Gerät nicht in den falschen Slot schreibt.
+
 ## 2026-12-22
 
 ### Feature

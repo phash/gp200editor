@@ -192,6 +192,9 @@
     "minLabel": "Mín",
     "maxLabel": "Máx",
     "unassigned": "Sin asignar",
+    "ctrlSwitches": "Interruptores CTRL",
+    "quickKnobs": "Quick Knobs",
+    "quickKnob": "Perilla {n}",
     "expSendError": "Error al enviar la asignación EXP",
     "fxLoop": {
       "send": "Envío",
@@ -466,7 +469,7 @@
     "faqSnapToneQ": "¿Por qué un preset con un bloque SnapTone suena mudo o distinto?",
     "faqSnapToneA": "Un bloque SnapTone reproduce la captura guardada en ese slot SnapTone de tu propio GP-200. La captura no forma parte del archivo .prst. Si el slot de tu equipo está vacío o tiene otra captura, el bloque queda mudo o suena distinto que en el del autor. El editor y la página compartida muestran un aviso al respecto.",
     "controllersTitle": "Asignaciones EXP / Controladores",
-    "controllersDesc": "Abre el panel Controller en el editor y asigna hasta tres parámetros de efectos a EXP 1 (Modo A y Modo B) y a EXP 2. Elige un parámetro en el menú desplegable y ajusta su rango mín/máx (0–100). Con el GP-200 conectado, los cambios se envían al dispositivo al instante por USB MIDI.",
+    "controllersDesc": "Abre el panel Controller en el editor y asigna hasta tres parámetros de efectos a EXP 1 (Modo A y Modo B) y a EXP 2. Elige un parámetro en el menú desplegable y ajusta su rango mín/máx (0–100). Con el GP-200 conectado, los cambios se envían al dispositivo al instante por USB MIDI. Debajo eliges qué bloques conmutan CTRL 1–8 y qué parámetros controlan los tres Quick Knobs.",
     "changelogTitle": "Changelog",
     "changelogDesc": "Todas las novedades y correcciones están en el changelog.",
     "changelogLink": "Abrir el changelog",

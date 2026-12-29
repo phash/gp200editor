@@ -2,7 +2,7 @@
  * Default controller / expression-pedal region of a .prst file (0x3B8–0x4C5,
  * right after the 11 effect blocks — 0x3B0–0x3B7 are still VOL params 13/14).
  *
- * The editor does not model this region yet. A preset decoded from a real
+ * controllerAssignments.ts reads and edits this region. A preset decoded from a real
  * file carries it along via rawSource, but a preset built from scratch (HLX
  * import, 1176-byte factory file) used to get zero bytes here — no EXP
  * assignment at all, unlike every file the
@@ -19,8 +19,8 @@
  *                    f32 100.0 | f32 0.0          (block 0xFF = unassigned)
  *                    id 0x00 → block 10 (VOL) param 0 (Volume)  = EXP 1 → volume
  *                    id 0x10 → block 1 (WAH) param 3
- *   0x448  3 × 8 B   10 00 04 00 | id | block | 00 00
- *   0x460  8 × 12 B  0f 00 08 00 | index | 00 × 7
+ *   0x448  3 × 8 B   10 00 04 00 | id | block | param | 00   (quick knobs, block 0x0B = patch volume)
+ *   0x460  8 × 12 B  0f 00 08 00 | index | state | 00 00 | u32 block mask   (CTRL 1–8)
  *   0x4C0  c0 04 00 00 00 00
  */
 
@@ -30,10 +30,11 @@ export const CONTROLLER_REGION_LENGTH = 0x4C6 - 0x3B8; // 270 bytes, up to the c
 /** Where the same region starts in a nibble-decoded device dump (sub=0x18 read). */
 const DUMP_REGION_OFFSET = 912;
 /**
- * Bytes taken over from the dump: the 9 EXP entries + 3 switch entries
- * (0x3B8–0x45F). The indexed entries after them carry volatile bytes in the
- * dump (+6/+7 of each entry differ between two reads of the same preset)
- * where every file has zeros, so they keep the file layout.
+ * Bytes taken over from the dump as they are: the 9 EXP entries + 3 quick-knob
+ * entries (0x3B8–0x45F). The CTRL entries after them carry volatile bytes in
+ * the dump (+6/+7 and the mask bits above the 11 blocks differ between two
+ * reads of the same preset) where every file has zeros, so only state and
+ * block mask are copied.
  */
 const DUMP_ASSIGNMENT_LENGTH = 9 * 16 + 3 * 8; // 168
 
@@ -103,5 +104,13 @@ export function controllerRegionFromDump(decoded: Uint8Array): Uint8Array | unde
   }
   const out = buildDefaultControllerRegion();
   out.set(src, 0);
+  for (let i = 0; i < INDEXED_ENTRY_COUNT; i++) {
+    const o = DUMP_ASSIGNMENT_LENGTH + i * 12;
+    const entry = decoded.subarray(DUMP_REGION_OFFSET + o, DUMP_REGION_OFFSET + o + 12);
+    if (entry.length < 12 || entry[0] !== 0x0F || entry[2] !== 0x08 || entry[4] !== i) continue;
+    out[o + 5] = entry[5] & 0x01;
+    out[o + 8] = entry[8];
+    out[o + 9] = entry[9] & 0x07;
+  }
   return out;
 }
