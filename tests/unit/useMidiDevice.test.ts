@@ -100,6 +100,14 @@ function enableAutoHandshake(mock: ReturnType<typeof makeMockMidi>) {
   });
 }
 
+/** A device report: the bare record, nibble-encoded, its length in byte 9. */
+function deviceReport(record: number[]): Uint8Array {
+  return new Uint8Array([
+    0xF0, 0x21, 0x25, 0x7E, 0x47, 0x50, 0x2D, 0x32, 0x12, record.length, 0, 0, 0,
+    ...record.flatMap((b) => [b >> 4, b & 0x0F]), 0xF7,
+  ]);
+}
+
 describe('useMidiDevice', () => {
   let mockMidi: ReturnType<typeof makeMockMidi>;
 
@@ -279,6 +287,50 @@ describe('useMidiDevice', () => {
     expect(toggles[0].block).toBe(7);
     expect(toggles[0].enabled).toBe(true);
   });
+
+  // Device reports share their message sizes with the toggle notification. Read
+  // by size alone, each of these used to switch a block in the editor.
+  it.each([
+    ['patch volume', [0x06, 0x00, 0x04, 0x00, 0x00, 0x00, 0x33, 0x00]],
+    ['tempo after a slot change', [0x01, 0x10, 0x04, 0x00, 0x01, 0x00, 0x62, 0x00]],
+    ['quick knob assignment', [0x10, 0x00, 0x04, 0x00, 0x02, 0x0B, 0x00, 0x00]],
+    ['EXP assignment', [0x0C, 0x00, 0x0C, 0x00, 0x00, 0x01, 0x00, 0x00, 0x00, 0x00, 0xC8, 0x42, 0x00, 0x00, 0x00, 0x00]],
+  ])('does not read a %s report as a block toggle', async (_name, record) => {
+    const { result } = renderHook(() => useMidiDevice());
+    await act(async () => { result.current.connect(); });
+    await waitFor(() => expect(result.current.status).toBe('connected'));
+    const onToggle = vi.fn();
+    const onParam = vi.fn();
+    act(() => { result.current.setOnDeviceToggle(onToggle); result.current.setOnDeviceParamChange(onParam); });
+    act(() => { mockMidi.emit(deviceReport(record)); });
+    expect(onToggle).not.toHaveBeenCalled();
+    expect(onParam).not.toHaveBeenCalled();
+  });
+
+  it('still reads the block state report (record 0x0015) as a toggle', async () => {
+    const { result } = renderHook(() => useMidiDevice());
+    await act(async () => { result.current.connect(); });
+    await waitFor(() => expect(result.current.status).toBe('connected'));
+    const onToggle = vi.fn();
+    act(() => { result.current.setOnDeviceToggle(onToggle); });
+    act(() => { mockMidi.emit(deviceReport([0x15, 0x00, 0x04, 0x00, 0x08, 0x01, 0x3D, 0x80])); });
+    expect(onToggle).toHaveBeenCalledWith(8, true);
+  });
+
+  it('saveToSlot stops the name loader before the commit and sends nothing during the flash write', async () => {
+    const logSpy = vi.spyOn(console, 'log').mockImplementation(() => {});
+    const { result } = renderHook(() => useMidiDevice());
+    await act(async () => { await result.current.connect(); });
+    await waitFor(() => expect(result.current.status).toBe('connected'));
+    let loading!: Promise<void>;
+    act(() => { loading = result.current.loadPresetNames(); });
+    await waitFor(() => expect(mockMidi.sentMessages.filter((m) => m[8] === 0x11 && m[9] === 0x10).length).toBeGreaterThan(0));
+    await act(async () => { await result.current.saveToSlot('Saved', 7); await loading; });
+    const commit = mockMidi.sentMessages.findIndex((m) => m[8] === 0x12 && m[9] === 0x18 && m[14] === 0x03 && m[15] === 0x02);
+    expect(commit).toBeGreaterThan(0);
+    expect(mockMidi.sentMessages.slice(commit + 1)).toEqual([]);
+    logSpy.mockRestore();
+  }, 10000);
 
   // Regression for #80: loading/saving a preset must set each block's effect
   // TYPE (sub=0x14), otherwise toggles + params land on whatever effect the

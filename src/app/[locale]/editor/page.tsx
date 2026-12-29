@@ -44,7 +44,7 @@ function inertWhile(on: boolean): Record<string, unknown> {
 export default function EditorPage() {
   const t = useTranslations('editor');
   const router = useRouter();
-  const { preset, loadPreset, setPatchName, setAuthor, toggleEffect, changeEffect, reorderEffects, setParam, setFxLoopSend, setFxLoopReturn } = usePreset();
+  const { preset, loadPreset, setPatchName, setAuthor, toggleEffect, changeEffect, reorderEffects, setParam, setFxLoopSend, setFxLoopReturn, setAssignment } = usePreset();
   const midiDevice = useMidiDeviceContext();
   const [slotBrowserMode, setSlotBrowserMode] = useState<'pull' | 'push' | null>(null);
   const [dragIndex, setDragIndex] = useState<number | null>(null);
@@ -954,15 +954,13 @@ export default function EditorPage() {
         <ControllerPanel
           preset={preset}
           connected={midiDevice.status === 'connected'}
-          onParamSelect={(page, item, blockIndex, paramIdx) => {
-            if (midiDevice.status === 'connected') {
-              midiDevice.sendExpParamSelect(page, item, blockIndex, paramIdx);
-            }
+          onAssign={(change) => {
+            setAssignment(change);
+            if (midiDevice.status === 'connected') midiDevice.sendAssignment(change);
           }}
-          onMinMax={(page, item, min, max) => {
-            if (midiDevice.status === 'connected') {
-              midiDevice.sendExpMinMax(page, item, min, max);
-            }
+          onExpRange={(page, item, target) => {
+            setAssignment({ kind: 'exp', page, item, target });
+            if (midiDevice.status === 'connected') midiDevice.sendExpMinMax(page, item, target.min, target.max);
           }}
         />
       )}

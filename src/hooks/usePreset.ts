@@ -1,6 +1,7 @@
 import { useState, useCallback } from 'react';
 import type { GP200Preset } from '@/core/types';
 import { defaultParamsFor } from '@/core/effectDefaults';
+import { withAssignment, type AssignmentChange } from '@/core/controllerAssignments';
 
 interface PresetActions {
   preset: GP200Preset | null;
@@ -13,6 +14,7 @@ interface PresetActions {
   setParam: (slotIndex: number, paramIdx: number, value: number) => void;
   setFxLoopSend: (pos: number) => void;
   setFxLoopReturn: (pos: number) => void;
+  setAssignment: (change: AssignmentChange) => void;
   reset: () => void;
 }
 
@@ -111,6 +113,10 @@ export function usePreset(): PresetActions {
     });
   }, []);
 
+  const setAssignment = useCallback((change: AssignmentChange) => {
+    setPreset((prev) => prev ? withAssignment(prev, change) : null);
+  }, []);
+
   const reset = useCallback(() => {
     setPreset(null);
   }, []);
@@ -118,7 +124,7 @@ export function usePreset(): PresetActions {
   return {
     preset, loadPreset, setPatchName, setAuthor,
     toggleEffect, changeEffect, reorderEffects, setParam,
-    setFxLoopSend, setFxLoopReturn,
+    setFxLoopSend, setFxLoopReturn, setAssignment,
     reset,
   };
 }

@@ -706,31 +706,21 @@ export const SysExCodec = {
     return msg;
   },
 
-  buildExpNavigation(page: number, item?: number, blockIndex?: number, paramIndex?: number): Uint8Array {
-    // CMD=0x12, sub=0x18, 62 bytes — nibble-encoded "section navigation"
-    // Selects which EXP/Mode to edit AND which effect parameter to assign.
-    // Confirmed: capture 200517 — decoded[2]=0x40 discriminates from param change,
-    // decoded[11]=page (0=EXP1 ModeA, 1=EXP1 ModeB, 2=EXP2)
-    // Confirmed: capture 204352 — decoded[13]=blockIndex<<4, decoded[14]=paramIndex<<4
-    //   COMP(PRE,block0,param0): decoded[13:15]=00 00
-    //   WAH(block1,param1):      decoded[13:15]=10 10
-    //   VOL-Volume(block10):     decoded[13:15]=a0 00
-    const decoded = new Uint8Array(24);
-    decoded[2] = 0x04;                            // discriminator: section nav
-    decoded[8] = 0x0C;                            // constant
-    decoded[10] = 0x0C;                           // constant
-    decoded[11] = page & 0xFF;                    // 0=EXP1A, 1=EXP1B, 2=EXP2
-    decoded[12] = (item ?? 0) & 0x0F;            // Para slot: 0=Para1, 1=Para2, 2=Para3
-    decoded[13] = (blockIndex ?? 0) & 0x0F;       // effect block (0-10)
-    decoded[14] = (paramIndex ?? 0) & 0x0F;       // param index
-    decoded[18] = 0xC8;                           // constant (was 0x84 — off-by-one analysis error)
-    decoded[19] = 0x42;                           // constant (was 0x20)
+  /**
+   * Quick knob / CTRL / EXP assignment: the 8-byte head of a live edit plus the
+   * record as the preset stores it (see controllerAssignments.ts).
+   * Confirmed for EXP (capture 200517, all pages) and CTRL (capture 122704).
+   */
+  buildAssignment(record: Uint8Array): Uint8Array {
+    const decoded = new Uint8Array(8 + record.length);
+    decoded[2] = 0x04;
+    decoded.set(record, 8);
 
     const nibbles = this.nibbleEncode(decoded);
-    const msg = new Uint8Array(62);
-    msg.set([0xF0, 0x21, 0x25, 0x7E, 0x47, 0x50, 0x2D, 0x32, 0x12, 0x18, 0x00, 0x00, 0x00]);
+    const msg = new Uint8Array(14 + nibbles.length);
+    msg.set([0xF0, 0x21, 0x25, 0x7E, 0x47, 0x50, 0x2D, 0x32, 0x12, decoded.length, 0x00, 0x00, 0x00]);
     msg.set(nibbles, 13);
-    msg[61] = 0xF7;
+    msg[msg.length - 1] = 0xF7;
     return msg;
   },
 

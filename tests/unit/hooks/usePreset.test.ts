@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { renderHook, act } from '@testing-library/react';
 import { usePreset } from '@/hooks/usePreset';
 import type { GP200Preset } from '@/core/types';
+import { readAssignments } from '@/core/controllerAssignments';
 
 const EMPTY_PARAMS = Array(15).fill(0);
 
@@ -27,6 +28,13 @@ describe('usePreset', () => {
     const { result } = renderHook(() => usePreset());
     act(() => result.current.loadPreset(makePreset()));
     expect(result.current.preset?.patchName).toBe('Test');
+  });
+
+  it('setAssignment stores a controller assignment in the preset', () => {
+    const { result } = renderHook(() => usePreset());
+    act(() => result.current.loadPreset(makePreset()));
+    act(() => result.current.setAssignment({ kind: 'ctrl', index: 2, blocks: [1, 9] }));
+    expect(readAssignments(result.current.preset!).ctrl[2]).toEqual([1, 9]);
   });
 
   describe('reorderEffects', () => {

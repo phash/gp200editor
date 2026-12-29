@@ -2,9 +2,16 @@
 import { useState, useRef, useCallback, useEffect } from 'react';
 import { SysExCodec } from '@/core/SysExCodec';
 import type { GP200Preset } from '@/core/types';
+import type { AssignmentChange } from '@/core/controllerAssignments';
 import { useMidiSend } from './useMidiSend';
 import { trackEvent } from '@/lib/analytics';
-import { writePresetToDeviceSlot, type SlotWriteOptions } from '@/core/devicePush';
+import { POST_COMMIT_SETTLE_MS, writePresetToDeviceSlot, type SlotWriteOptions } from '@/core/devicePush';
+
+// Types of the records the device reports (docs/sysex-protocol.md §1.1).
+const RECORD_EDIT_HEAD = 0x0000;
+const RECORD_PARAM = 0x0005;
+const RECORD_BLOCK_STATE = 0x0015;
+const RECORD_SLOT_CHANGE = 0x1008;
 
 const READ_TIMEOUT_MS = 3000;
 
@@ -74,7 +81,7 @@ export interface UseMidiDeviceReturn {
   addRawListener: (cb: (data: Uint8Array) => void) => () => void;
   /** Stop the background preset-name loader; resolves once its loop has ended (max ~1 s). */
   pauseNameLoading: () => Promise<void>;
-  sendExpParamSelect: (page: number, item: number, blockIndex: number, paramIdx: number) => void;
+  sendAssignment: (change: AssignmentChange) => void;
   sendExpMinMax: (page: number, item: number, min: number, max: number) => void;
   setOnDeviceChange: (cb: ((slot: number | null) => void) | null) => void;
   setOnDeviceToggle: (cb: ((blockIndex: number, enabled: boolean) => void) | null) => void;
@@ -208,10 +215,15 @@ export function useMidiDevice(): UseMidiDeviceReturn {
     for (const l of Array.from(rawListenersRef.current)) {
       try { l(data); } catch { /* listener errors must not break device handling */ }
     }
-    // sub=0x08 D→H: multipurpose — preset change echo vs FX state response
-    // Distinguish by data[14]: 0x08 = preset change echo, other = FX state response
+    // Byte 9 is a length, not a command: messages of one size carry different
+    // records, so always check the record type before reading block + state.
+    const recordType = data.length >= 17
+      ? ((data[13] << 4) | data[14]) | (((data[15] << 4) | data[16]) << 8)
+      : -1;
+    // sub=0x08 D→H: slot change (0x1008) or block state (0x0015). Also seen here
+    // and ignored: patch settings (0x0006), tempo (0x1001), quick knobs (0x0010).
     if (isSysEx(data, 0x12, 0x08) && data.length >= 28) {
-      if (data[14] === 0x08) {
+      if (recordType === RECORD_SLOT_CHANGE) {
         // Preset change echo — slot nibble-encoded at data[25:26]
         const slot = ((data[25] & 0x0F) << 4) | (data[26] & 0x0F);
         if (slot >= 0 && slot < 256) {
@@ -219,7 +231,7 @@ export function useMidiDevice(): UseMidiDeviceReturn {
           setCurrentSlot(slot); currentSlotRef.current = slot;
           onDeviceChangeRef.current?.(slot);
         }
-      } else if (suppressFxCountRef.current === 0) {
+      } else if (recordType === RECORD_BLOCK_STATE && suppressFxCountRef.current === 0) {
         // FX state response — device reports effect toggle from hardware
         // data[22]=block_id (0=PRE..10=VOL), data[24]=state (0=OFF, non-zero=ON)
         // Suppressed during our own sends (responses are echoes, not hardware changes)
@@ -242,12 +254,11 @@ export function useMidiDevice(): UseMidiDeviceReturn {
       // Suppress FX state responses that follow (they report stale toggle states)
       suppressFxFor(500);
     }
-    // sub=0x10 D→H: toggle OR knob notification (46 bytes)
-    // Discriminator: bytes[29:37] all zeros = knob notification, otherwise = toggle
+    // sub=0x10 D→H (46 bytes): knob notification (0x0005) or a toggle in the
+    // host layout, which starts with an edit head (0x0000). EXP assignment
+    // reports (0x000C) have the same size and are ignored.
     if (isSysEx(data, 0x12, 0x10) && data.length >= 45) {
-      const isKnob = data[29] === 0 && data[30] === 0 && data[31] === 0 && data[32] === 0 &&
-                     data[33] === 0 && data[34] === 0 && data[35] === 0 && data[36] === 0;
-      if (isKnob) {
+      if (recordType === RECORD_PARAM) {
         // Knob notification: block at [22], param at [24], nibble float32 at [37:45]
         const blockId = data[22];
         const paramIdx = data[24];
@@ -258,7 +269,7 @@ export function useMidiDevice(): UseMidiDeviceReturn {
         if (blockId >= 0 && blockId <= 10) {
           onDeviceParamChangeRef.current?.(blockId, paramIdx, value);
         }
-      } else {
+      } else if (recordType === RECORD_EDIT_HEAD) {
         // Toggle notification: block at [38], state at [40]
         const blockId = data[38];
         const state = data[40];
@@ -511,6 +522,8 @@ export function useMidiDevice(): UseMidiDeviceReturn {
   }, [pauseNameLoading]);
 
   const saveToSlot = useCallback(async (presetName: string, slot?: number): Promise<void> => {
+    // A name read still being answered must not cross the commit.
+    await pauseNameLoading();
     if (!outputRef.current) return;
     // Save-commit persists the device's current editing buffer to flash.
     // Live edits (toggle, param, reorder) already updated the editing buffer.
@@ -520,9 +533,8 @@ export function useMidiDevice(): UseMidiDeviceReturn {
     const msg = SysExCodec.buildSaveCommit(presetName, targetSlot);
     console.log(`[GP-200] save-commit: name="${presetName}" slot=${targetSlot}`);
     outputRef.current.send(msg);
-    // Wait for device to write to flash
-    await new Promise(r => setTimeout(r, 300));
-  }, []);
+    await new Promise(r => setTimeout(r, POST_COMMIT_SETTLE_MS));
+  }, [pauseNameLoading]);
 
   const writePresetToSlot = useCallback(async (
     preset: GP200Preset,
@@ -656,7 +668,7 @@ export function useMidiDevice(): UseMidiDeviceReturn {
     sendPatchVolume: send.sendPatchVolume,
     sendPatchPan: send.sendPatchPan,
     sendPatchTempo: send.sendPatchTempo,
-    sendExpParamSelect: send.sendExpParamSelect,
+    sendAssignment: send.sendAssignment,
     sendExpMinMax: send.sendExpMinMax,
     sendRawChunks: send.sendRawChunks,
     sendRawSysEx: send.sendRawSysEx,

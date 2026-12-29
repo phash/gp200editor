@@ -142,6 +142,13 @@ export async function pushPresetToDevice(
   onProgress?.({ completed: total, total, phase: 'done' });
 }
 
+/**
+ * ms to stay off the device after a save-commit. The device confirms first and
+ * writes the flash afterwards, to the slot it is on by then: a slot change
+ * within about 300 ms redirected the write on a GP-200LT (issue #56).
+ */
+export const POST_COMMIT_SETTLE_MS = 600;
+
 /** The live-push sender plus the two messages a slot write adds around it. */
 export interface SlotWriteSender extends PresetPushSender {
   /** Select the target slot so the device loads it into its editing buffer. */
@@ -204,7 +211,7 @@ export async function writePresetToDeviceSlot(
   if (signal?.aborted) return false;
 
   sender.sendSaveCommit(preset.patchName, slot);
-  await sleep(options.postCommitSettleMs ?? 300);
+  await sleep(options.postCommitSettleMs ?? POST_COMMIT_SETTLE_MS);
   const total = preset.effects.length * 2;
   onProgress?.({ completed: total, total, phase: 'done' });
   return true;

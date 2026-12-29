@@ -540,22 +540,18 @@ describe('SysExCodec: parseStateDump', () => {
 });
 
 describe('SysExCodec: EXP Assignment', () => {
-  it('buildExpNavigation produces 62-byte message matching Valeton format', () => {
-    // VOL-Volume (block=10, param=0) on EXP1A — must match capture 204352/211645
-    const msg = SysExCodec.buildExpNavigation(0, 0, 10, 0);
+  it('buildAssignment wraps the stored record in the head the Valeton editor sends', () => {
+    // EXP 1 B, Para 1 -> block 7, param 0 (capture 20260323-200517)
+    const record = Uint8Array.from([0x0C, 0, 0x0C, 0, 0x10, 7, 0, 0, 0, 0, 0xC8, 0x42, 0, 0, 0, 0]);
+    const msg = SysExCodec.buildAssignment(record);
+    expect(Array.from(msg.slice(0, 13))).toEqual([0xF0, 0x21, 0x25, 0x7E, 0x47, 0x50, 0x2D, 0x32, 0x12, 0x18, 0, 0, 0]);
     expect(msg.length).toBe(62);
-    expect(msg[8]).toBe(0x12); // CMD
-    expect(msg[9]).toBe(0x18); // sub
     expect(msg[61]).toBe(0xF7);
-    // Nibble-decoded byte[2] should be 0x04 (not 0x40 — off-by-one analysis was wrong)
-    const decoded2 = (msg[13 + 4] << 4) | msg[13 + 5];
-    expect(decoded2).toBe(0x04);
-    // decoded[13] should be blockIndex=10=0x0A (not 0xA0)
-    const decoded13 = (msg[13 + 26] << 4) | msg[13 + 27];
-    expect(decoded13).toBe(0x0A);
-    // Verify key raw bytes match Valeton capture
-    expect(msg[18]).toBe(0x04); // nibble for decoded[2] low nibble
-    expect(msg[40]).toBe(0x0A); // nibble for decoded[13] low nibble
+    const decoded = Array.from({ length: 24 }, (_, i) => (msg[13 + 2 * i] << 4) | msg[14 + 2 * i]);
+    expect(decoded).toEqual([0, 0, 4, 0, 0, 0, 0, 0, ...record]);
+    // CTRL records give the 54-byte message, quick knobs the 46-byte one
+    expect(SysExCodec.buildAssignment(new Uint8Array(12)).length).toBe(54);
+    expect(SysExCodec.buildAssignment(new Uint8Array(8))[9]).toBe(0x10);
   });
 
   it('buildExpAssignment produces 54-byte message with float32 param', () => {

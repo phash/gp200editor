@@ -1,5 +1,6 @@
 import { useCallback, useRef } from 'react';
 import { SysExCodec } from '@/core/SysExCodec';
+import { assignmentRecord, type AssignmentChange } from '@/core/controllerAssignments';
 
 // Minimal output shape — the same interface useMidiDevice uses internally.
 // Kept local to avoid a cross-import just for a 1-field type.
@@ -38,8 +39,8 @@ export interface UseMidiSendReturn {
   sendPatchVolume: (value: number) => void;
   sendPatchPan: (deviceValue: number) => void;
   sendPatchTempo: (bpm: number) => void;
-  // Expression pedal
-  sendExpParamSelect: (page: number, item: number, blockIndex: number, paramIdx: number) => void;
+  // Quick knobs, CTRL switches, expression pedals
+  sendAssignment: (change: AssignmentChange) => void;
   sendExpMinMax: (page: number, item: number, min: number, max: number) => void;
   // Bulk
   sendRawChunks: (
@@ -210,19 +211,12 @@ export function useMidiSend(opts: UseMidiSendOpts): UseMidiSendReturn {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const sendExpParamSelect = useCallback(
-    (page: number, item: number, blockIndex: number, paramIdx: number) => {
-      if (!outputRef.current) return;
-      suppressFxBriefly();
-      // Only navigation — confirmed: capture 204352 sends ONLY sub=0x18 for param change
-      // decoded[12]=item<<4 selects Para slot (0/1/2), confirmed: capture 200517
-      const msg = SysExCodec.buildExpNavigation(page, item, blockIndex, paramIdx);
-      console.log(`[GP-200] EXP nav: page=${page} item=${item} block=${blockIndex} param=${paramIdx}`);
-      outputRef.current.send(msg);
-      // eslint-disable-next-line react-hooks/exhaustive-deps
-    },
-    [],
-  );
+  const sendAssignment = useCallback((change: AssignmentChange) => {
+    if (!outputRef.current) return;
+    suppressFxBriefly();
+    outputRef.current.send(SysExCodec.buildAssignment(assignmentRecord(change)));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const sendExpMinMax = useCallback(
     (page: number, item: number, min: number, max: number) => {
@@ -275,7 +269,7 @@ export function useMidiSend(opts: UseMidiSendOpts): UseMidiSendReturn {
     sendPatchVolume,
     sendPatchPan,
     sendPatchTempo,
-    sendExpParamSelect,
+    sendAssignment,
     sendExpMinMax,
     sendRawChunks,
     sendRawSysEx,

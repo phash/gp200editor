@@ -262,7 +262,9 @@ Offset  Value         Description
 [45]    F7            SysEx end
 ```
 
-Device also sends sub=0x10 (D->H) to notify the host of hardware-initiated toggles (e.g., footswitch press). Same byte layout: block at [38], state at [40].
+The device reports block states as record `15 00 04 00 | block | state | xx xx` in a sub=0x08 message. The 46-byte D->H messages in our captures are only knob movements (record `0x0005`) and EXP assignments (record `0x000C`), never toggles.
+
+**Check the record type, not the message size.** Until 2026-12-29 the editor read patch settings (`0x0006`), tempo (`0x1001`), quick knobs (`0x0010`) and EXP assignments (`0x000C`) as "block on/off".
 
 ### 6.13 Patch Settings (CMD=0x12, sub=0x10, 46 bytes, raw)
 
@@ -391,6 +393,8 @@ Nibble-decoded payload (24 bytes):
 **Important:** this is the absolute slot, not `slot % 4` (captures 231056: slot 250, 075856: slot 81).
 
 Typical flow after live edits: Save Commit -> Preset Change (re-select slot to confirm).
+
+**After the commit, wait.** On a GP-200LT the device confirmed first and wrote the flash afterwards, to the slot it was on by then; a slot change within about 300 ms sent the preset to the wrong slot. About 1 in 10 saves also lost an edit although the device confirmed it (both reported in issue #56, custom firmware). The editor waits 600 ms. It does not read the slot back yet.
 
 ### 6.19 Effect Change (CMD=0x12, sub=0x14, 54 bytes, raw)
 
@@ -565,6 +569,23 @@ Assignment responses contain controller name and configuration data. Also used f
 IR upload is a multi-chunk transfer (23+ chunks for a full IR). Not yet reliably implemented due to USB timing issues.
 
 SnapTone (VTSI) upload uses the same `sub=0x1C` path (kind `0x40`, 183 stream bytes per chunk); container, upload stream, chunking and device signal model are specified in [`docs/snaptone-vtsi.md`](snaptone-vtsi.md).
+
+### 6.28 Quick knob, CTRL and EXP assignments (CMD=0x12)
+
+H->D: the head `00 00 04 00 00 00 00 00` plus the record exactly as the preset stores it (`src/core/controllerAssignments.ts`). D->H: the record without the head.
+
+| Record | Host sub | Bytes |
+|--------|----------|-------|
+| Quick knob 1-3 | `0x10` | `10 00 04 00 id block param 00` (block `0B` = patch volume, `FF` = none) |
+| CTRL 1-8 | `0x14` | `0F 00 08 00 id state xx xx mask(u32)` (bit 0 = PRE .. bit 10 = VOL) |
+| EXP | `0x18` | `0C 00 0C 00 (page<<4 or item) block param 00 max(f32) min(f32)` (page 0 = EXP 1 A, 1 = EXP 1 B, 2 = EXP 2) |
+| EXP min / max alone | `0x14` | `0E 00 08 00 (0 = min, 1 = max) (page<<4 or item) xx xx value(f32)` |
+
+- `xx` and the CTRL mask bits above bit 10 are uninitialised memory. Mask them out.
+- Unassigning an EXP parameter: block and param `FF`, max and min 0 (capture 203246).
+- After a slot change the device reports the assignments of the new slot.
+
+Sources: EXP from capture 200517, CTRL from captures 103852 and 122704 (all Valeton editor, H->D). For the quick knob our captures only hold the device report. Sending it was worked out and tested by [fenderberg](https://github.com/phash/gp200editor/issues/56) on a GP-200LT with the ANLX custom firmware (sent, saved, read back). Not tested yet on a GP-200 with stock firmware.
 
 ---
 
