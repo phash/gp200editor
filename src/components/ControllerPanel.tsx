@@ -124,19 +124,18 @@ function RangeInput({ label, name, value, disabled, onChange }: RangeInputProps)
 
 interface ControllerPanelProps {
   preset: GP200Preset | null;
-  connected: boolean;
   onAssign: (change: AssignmentChange) => void;
   /** New min/max of an already assigned EXP parameter (own device message). */
   onExpRange: (page: number, item: number, target: ExpTarget) => void;
 }
 
-export function ControllerPanel({ preset, connected, onAssign, onExpRange }: ControllerPanelProps) {
+export function ControllerPanel({ preset, onAssign, onExpRange }: ControllerPanelProps) {
   const t = useTranslations('editor');
   const [collapsed, setCollapsed] = useState(true);
 
   return (
     <div className="rounded-lg mb-4"
-      style={{ border: '1px solid rgba(255,255,255,0.06)', background: 'rgba(255,255,255,0.02)', opacity: connected ? 1 : 0.5 }}>
+      style={{ border: '1px solid rgba(255,255,255,0.06)', background: 'rgba(255,255,255,0.02)' }}>
       {/* Header / collapse toggle */}
       <button
         onClick={() => setCollapsed(!collapsed)}

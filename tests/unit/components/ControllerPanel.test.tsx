@@ -26,7 +26,7 @@ const expSelect = (page: number, para: number) =>
 function open(p: GP200Preset) {
   const onAssign = vi.fn();
   const onExpRange = vi.fn();
-  render(<ControllerPanel preset={p} connected onAssign={onAssign} onExpRange={onExpRange} />);
+  render(<ControllerPanel preset={p} onAssign={onAssign} onExpRange={onExpRange} />);
   fireEvent.click(screen.getByRole('button', { name: 'controllersCollapse' }));
   return { onAssign, onExpRange };
 }
@@ -74,7 +74,7 @@ describe('ControllerPanel', () => {
     // Move the DST block (slotIndex 2, Penesas) to the front of the chain
     p.effects = [p.effects[2], ...p.effects.filter((s) => s.slotIndex !== 2)];
     const onAssign = vi.fn();
-    render(<ControllerPanel preset={p} connected onAssign={onAssign} onExpRange={vi.fn()} />);
+    render(<ControllerPanel preset={p} onAssign={onAssign} onExpRange={vi.fn()} />);
     fireEvent.click(screen.getByRole('button', { name: 'controllersCollapse' }));
 
     const select = expSelect(0, 1);
@@ -86,7 +86,7 @@ describe('ControllerPanel', () => {
   });
 
   it('labels a shared effect with the module of its block', () => {
-    render(<ControllerPanel preset={preset()} connected onAssign={vi.fn()} onExpRange={vi.fn()} />);
+    render(<ControllerPanel preset={preset()} onAssign={vi.fn()} onExpRange={vi.fn()} />);
     fireEvent.click(screen.getByRole('button', { name: 'controllersCollapse' }));
     const labels = within(expSelect(0, 1)).getAllByRole('option').map((o) => o.textContent ?? '');
     expect(labels.some((l) => l.startsWith('DST-Penesas-'))).toBe(true);
@@ -97,7 +97,7 @@ describe('ControllerPanel', () => {
     const p = preset();
     p.effects[0] = { ...p.effects[0], effectId: 0x01000023 }; // Pitch: Hi Vol is 4th on screen, slot 4
     const onAssign = vi.fn();
-    render(<ControllerPanel preset={p} connected onAssign={onAssign} onExpRange={vi.fn()} />);
+    render(<ControllerPanel preset={p} onAssign={onAssign} onExpRange={vi.fn()} />);
     fireEvent.click(screen.getByRole('button', { name: 'controllersCollapse' }));
 
     const select = expSelect(0, 1);

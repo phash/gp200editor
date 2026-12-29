@@ -953,7 +953,6 @@ export default function EditorPage() {
       {showController && (
         <ControllerPanel
           preset={preset}
-          connected={midiDevice.status === 'connected'}
           onAssign={(change) => {
             setAssignment(change);
             if (midiDevice.status === 'connected') midiDevice.sendAssignment(change);

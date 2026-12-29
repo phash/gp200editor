@@ -42,12 +42,13 @@ export function DeviceStatusBar({
   onCancelSlotWrite,
 }: DeviceStatusBarProps) {
   const t = useTranslations('device');
-  const { status, errorMessage, currentSlot, connect, disconnect } = midiDevice;
+  const { status, errorMessage, connectionReport, currentSlot, connect, disconnect } = midiDevice;
   const [webMidiSupported, setWebMidiSupported] = useState(false);
   const [editingName, setEditingName] = useState(false);
   const [nameInput, setNameInput] = useState('');
   const [saveConfirm, setSaveConfirm] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [showReport, setShowReport] = useState(false);
 
   useEffect(() => {
     setWebMidiSupported('requestMIDIAccess' in navigator);
@@ -67,7 +68,7 @@ export function DeviceStatusBar({
 
   return (
     <div
-      className="flex items-center gap-3 px-3 py-2 rounded-lg text-sm"
+      className="flex flex-wrap items-center gap-3 px-3 py-2 rounded-lg text-sm"
       style={{
         border: `1px solid ${status === 'connected' ? 'rgba(74,222,128,0.25)' : 'rgba(255,255,255,0.08)'}`,
         background: status === 'connected' ? 'rgba(74,222,128,0.04)' : 'rgba(255,255,255,0.02)',
@@ -205,6 +206,15 @@ export function DeviceStatusBar({
             {t('connect')}
           </button>
         )}
+        {status === 'error' && connectionReport && !showReport && (
+          <button
+            onClick={() => setShowReport(true)}
+            className="font-label text-xs font-bold px-3 py-1 rounded"
+            style={{ border: '1px solid rgba(232,220,192,0.4)', color: 'var(--accent-bone)', background: 'transparent' }}
+          >
+            {t('showDiagnostics')}
+          </button>
+        )}
         {status === 'error' && (
           <button
             onClick={connect}
@@ -265,6 +275,21 @@ export function DeviceStatusBar({
           </>
         )}
       </div>
+
+      {status === 'error' && connectionReport && showReport && (
+        <div className="basis-full">
+          <p className="text-xs mb-1" style={{ color: 'var(--text-secondary)' }}>{t('diagnosticsHint')}</p>
+          <textarea
+            readOnly
+            rows={8}
+            aria-label={t('diagnostics')}
+            value={connectionReport}
+            onFocus={(e) => e.currentTarget.select()}
+            className="w-full rounded p-2 font-mono text-xs"
+            style={{ background: 'var(--bg-input)', border: '1px solid var(--border-subtle)', color: 'var(--text-primary)' }}
+          />
+        </div>
+      )}
 
       {/* Save confirm overlay */}
       {saveConfirm && (

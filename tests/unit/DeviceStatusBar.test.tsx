@@ -114,3 +114,27 @@ describe('DeviceStatusBar during a slot write', () => {
     expect(screen.queryByRole('button', { name: messages.device.cancelSlotWrite })).toBeNull();
   });
 });
+
+describe('DeviceStatusBar connection report', () => {
+  const failed = (connectionReport: string | null) => render(
+    <NextIntlClientProvider locale="en" messages={messages}>
+      <DeviceStatusBar
+        midiDevice={{ ...connectedDevice(), status: 'error', errorMessage: 'Chunk collection timeout', connectionReport }}
+        currentPresetName={null}
+        hasPreset={false}
+      />
+    </NextIntlClientProvider>,
+  );
+
+  it('shows the report on request, ready to copy', () => {
+    failed('REPORT TEXT');
+    expect(screen.queryByRole('textbox')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Show diagnostics' }));
+    expect(screen.getByRole('textbox', { name: 'Diagnostics' })).toHaveValue('REPORT TEXT');
+  });
+
+  it('offers nothing when there is no report', () => {
+    failed(null);
+    expect(screen.queryByRole('button', { name: 'Show diagnostics' })).toBeNull();
+  });
+});

@@ -29,10 +29,23 @@ function makeMockMidi() {
     inputs: { values: () => [mockInput] },
     outputs: { values: () => [mockOutput] },
   };
+  // How the MIDI layer hands messages over. Browsers deliver one complete SysEx
+  // per event; apps that add Web MIDI to iPadOS may split, join or drop them.
+  const delivery: { mode: 'whole' | 'split' | 'joined' | 'no-large' } = { mode: 'whole' };
+  let pending: number[] = [];
   function emit(data: Uint8Array) {
-    if (currentHandler) currentHandler({ data });
+    if (delivery.mode === 'split') {
+      for (let i = 0; i < data.length; i += 100) currentHandler?.({ data: data.slice(i, i + 100) });
+    } else if (delivery.mode === 'joined') {
+      if (pending.length === 0) {
+        setTimeout(() => { const all = new Uint8Array(pending); pending = []; currentHandler?.({ data: all }); }, 5);
+      }
+      pending.push(...data);
+    } else if (delivery.mode === 'whole' || data.length < 256) {
+      currentHandler?.({ data });
+    }
   }
-  return { access, mockInput, mockOutput, sentMessages, emit };
+  return { access, mockInput, mockOutput, sentMessages, emit, delivery };
 }
 
 function enableAutoHandshake(mock: ReturnType<typeof makeMockMidi>) {
@@ -142,6 +155,27 @@ describe('useMidiDevice', () => {
     await waitFor(() => expect(result.current.status).toBe('connected'));
     expect(result.current.deviceName).toContain('GP-200');
   });
+
+  it.each(['split', 'joined'] as const)('connects and reads complete presets when messages arrive %s', async (mode) => {
+    mockMidi.delivery.mode = mode;
+    const parse = vi.spyOn(SysExCodec, 'parseReadChunks');
+    const { result } = renderHook(() => useMidiDevice());
+    await act(async () => { result.current.connect(); });
+    await waitFor(() => expect(result.current.status).toBe('connected'), { timeout: 5000 });
+    expect(parse.mock.calls[0][0].map((c) => c.length)).toEqual([384, 384, 384, 384, 384, 384, 186]);
+    expect(result.current.connectionReport).toBeNull();
+    parse.mockRestore();
+  }, 10000);
+
+  it('offers a report of what arrived when the handshake fails', async () => {
+    mockMidi.delivery.mode = 'no-large';
+    const { result } = renderHook(() => useMidiDevice());
+    await act(async () => { result.current.connect(); });
+    await waitFor(() => expect(result.current.status).toBe('error'), { timeout: 5000 });
+    expect(result.current.errorMessage).toBe('Chunk collection timeout');
+    expect(result.current.connectionReport).toContain('State Dump');
+    expect(result.current.connectionReport).toMatch(/30 bytes {2}f0 21 25/);
+  }, 10000);
 
   it('connect() fails when no GP-200 found', async () => {
     vi.stubGlobal('navigator', {
