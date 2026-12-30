@@ -199,6 +199,18 @@ describe('useMidiDevice', () => {
     await waitFor(() => expect(result.current.status).toBe('error'));
   });
 
+  it('stays disconnected after disconnect()', async () => {
+    const { result } = renderHook(() => useMidiDevice());
+    await act(async () => { result.current.connect(); });
+    await waitFor(() => expect(result.current.status).toBe('connected'));
+    vi.useFakeTimers();
+    try {
+      act(() => { result.current.disconnect(); });
+      await act(async () => { await vi.advanceTimersByTimeAsync(10_000); });
+      expect(result.current.status).toBe('disconnected');
+    } finally { vi.useRealTimers(); }
+  });
+
   it('disconnect() resets to disconnected', async () => {
     const { result } = renderHook(() => useMidiDevice());
     await act(async () => { result.current.connect(); });
