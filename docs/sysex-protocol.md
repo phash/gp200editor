@@ -307,6 +307,11 @@ Where `SH = (slot >> 4) & 0x0F` and `SL = slot & 0x0F`.
 
 Device responds with 7 chunks of sub=0x18.
 
+**Reading another slot.** Same device and firmware as the notes on checking a save (6.18), not tested on a GP-200:
+
+- Change to a slot before reading it. When a slot was read while the device was on another one, its EXP assignment sometimes came back changed. It looked as if it had been checked against the effects that were still loaded.
+- Send one Read Request at a time. A second request before all 7 chunks have arrived garbles the answer.
+
 ### 6.15 Read Response Chunks (CMD=0x12, sub=0x18, D->H, variable, nibble)
 
 Device sends 7 chunks per preset in response to a Read Request.
@@ -395,6 +400,13 @@ Nibble-decoded payload (24 bytes):
 Typical flow after live edits: Save Commit -> Preset Change (re-select slot to confirm).
 
 **After the commit, wait.** On a GP-200LT the device confirmed first and wrote the flash afterwards, to the slot it was on by then; a slot change within about 300 ms sent the preset to the wrong slot. About 1 in 10 saves also lost an edit although the device confirmed it (both reported in issue #56, custom firmware). The editor waits 600 ms. It does not read the slot back yet.
+
+**Checking a save.** Measured by [fenderberg](https://github.com/phash/gp200editor/issues/56) on one GP-200LT with the ANLX custom firmware (based on LT 1.8.0), 2026-12-28. Not tested on a GP-200 or with stock firmware.
+
+- The acknowledgement (sub=0x08) arrived after about 60 ms, before the write was finished.
+- 2 of 20 saves missed an edit. The messages sent for those saves were identical to those of good saves, so the host cannot see it without reading back.
+- What worked: save, wait, read the slot back while the device is still on it, compare, send only the missing edits again, save again. Change slot only after that.
+- Leave these out of the comparison: parameters on an expression pedal (the device stores the position the pedal is in) and the unused fields among the 15 parameters of a block (they hold noise).
 
 ### 6.19 Effect Change (CMD=0x12, sub=0x14, 54 bytes, raw)
 
